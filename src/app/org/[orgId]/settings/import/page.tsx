@@ -76,6 +76,31 @@ export default async function OpeningImportPage({ params }: PageProps<"/org/[org
             )}
           </div>
         )}
+        {(done.haptaDuePaise ?? 0) > 0 && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-500/8 p-4 text-sm ring-1 ring-amber-500/20">
+            <p className="min-w-0 flex-1">
+              <b>
+                {t("close.imp.hapta")} <Money paise={done.haptaDuePaise ?? 0} />
+              </b>
+              <span className="block text-xs text-muted-foreground">{done.haptaInSavings ? t("close.imp.haptaIn") : t("close.imp.haptaSaved")}</span>
+            </p>
+            {org.status === "active" && (
+              <ActionButton
+                path={`/orgs/${orgId}/opening-import/hapta-in-savings`}
+                body={{ inSavings: !done.haptaInSavings }}
+                variant={done.haptaInSavings ? "outline" : "default"}
+                successMessage={done.haptaInSavings ? t("close.imp.okHaptaSaved") : t("close.imp.okCash")}
+                confirm={{
+                  title: done.haptaInSavings ? t("close.imp.qHaptaSave") : t("close.imp.qHaptaIn"),
+                  description: done.haptaInSavings ? t("close.imp.dHaptaSave") : t("close.imp.dHaptaIn"),
+                  confirmLabel: done.haptaInSavings ? t("close.imp.cHaptaSave") : t("close.imp.cIn"),
+                }}
+              >
+                {done.haptaInSavings ? t("close.imp.undo") : t("close.imp.already")}
+              </ActionButton>
+            )}
+          </div>
+        )}
         <FormNote>
           {t("close.imp.keep", { date: formatDate(done.cutoverDate) })}
         </FormNote>

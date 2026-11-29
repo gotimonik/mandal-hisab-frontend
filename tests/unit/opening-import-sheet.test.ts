@@ -48,4 +48,16 @@ describe("closing sheet helpers", () => {
     expect(problems.join(" | ")).toMatch(/Line 3: no name/);
     expect(problems.join(" | ")).toMatch(/upad date/);
   });
+
+  it("reads the unpaid hapta column (by header, by position, and in the sample)", () => {
+    const byHeader = parseSheet("Name\tSavings\tBaki hapta\nA B\t1000\t1,500\nC D\t200\tx");
+    expect(byHeader.rows[0]).toMatchObject({ name: "A B", savings: "1000", haptaDue: "1500" });
+    expect(byHeader.problems.join(" | ")).toMatch(/Line 3 \(C D\): haptaDue is not a number/);
+    const byPosition = parseSheet("A B,,1,1000,,,,,700");
+    expect(byPosition.rows[0].haptaDue).toBe("700");
+    const sample = parseSheet(TEMPLATE_CSV).rows;
+    expect(sample.find((r) => r.name === "Suresh Shah")?.haptaDue).toBe("1000");
+    const merged = mergeRows([emptyMember()], byHeader.rows.slice(0, 1));
+    expect(merged.members[0]).toMatchObject({ name: "A B", haptaDue: "1500" });
+  });
 });

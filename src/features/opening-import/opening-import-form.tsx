@@ -37,7 +37,7 @@ interface CheckResult {
   imported: boolean;
   cutoverDate: string;
   haptaStartMonth: string;
-  totals: { members: number; newMembers: number; shares: number; savingsPaise: number; upadCount: number; upadPaise: number; interestDuePaise: number; cashPaise: number; mandalOwnPaise: number; haptaPerMonthPaise: number };
+  totals: { members: number; newMembers: number; shares: number; savingsPaise: number; upadCount: number; upadPaise: number; interestDuePaise: number; haptaDuePaise: number; haptaDueMembers: number; cashPaise: number; mandalOwnPaise: number; haptaPerMonthPaise: number };
   errors: Issue[];
   warnings: Issue[];
   rows: { row: number; name: string; matched: { _id: string; name: string; membershipNumber: string } | null }[];
@@ -52,8 +52,13 @@ interface Draft {
   note: string;
   /** the unpaid upad interest is already added to members' savings on paper */
   interestInSavings?: boolean;
+  /** the unpaid hapta is already added to members' savings on paper */
+  haptaInSavings?: boolean;
   members: MemberDraft[];
 }
+
+/** amount boxes the same size and style as the other inputs beside them */
+const plain = "h-11 rounded-xl text-left text-base font-normal md:h-9 md:rounded-lg md:text-sm";
 
 const rupees = (paise: number) => (paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2));
 const draftKey = (orgId: string) => `mh-opening-import:${orgId}`;
@@ -96,6 +101,7 @@ function toBody(d: Draft, dryRun: boolean) {
     haptaDueDay: Number(d.haptaDueDay) || 10,
     upadRate: d.upadRate.trim() || undefined,
     interestInSavings: !!d.interestInSavings,
+    haptaInSavings: !!d.haptaInSavings,
     note: d.note.trim() || undefined,
     members: d.members
       .filter((m) => m.name.trim() || m.memberId)
@@ -105,6 +111,7 @@ function toBody(d: Draft, dryRun: boolean) {
         phone: m.phone.trim(),
         shares: Number(m.shares) || 1,
         savings: cleanAmount(m.savings) || "0",
+        haptaDue: cleanAmount(m.haptaDue ?? "") || "0",
         upads: m.upads
           .filter((u) => cleanAmount(u.amount))
           .map((u) => ({ amount: cleanAmount(u.amount), monthlyRate: u.monthlyRate.trim() || undefined, givenOn: u.givenOn || undefined, interestDue: cleanAmount(u.interestDue) || "0" })),
@@ -173,14 +180,15 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
     const p = (v: string) => toPaise(v) ?? 0;
     const listed = d.members.filter((m) => m.name.trim() || m.memberId);
     const savings = listed.reduce((s, m) => s + p(m.savings), 0);
+    const hapta = listed.reduce((s, m) => s + p(m.haptaDue ?? ""), 0);
     const upads = listed.flatMap((m) => m.upads.filter((u) => p(u.amount) > 0));
     const upad = upads.reduce((s, u) => s + p(u.amount), 0);
     const interest = upads.reduce((s, u) => s + p(u.interestDue), 0);
     const shares = listed.reduce((s, m) => s + (Number(m.shares) || 1), 0);
     const cash = p(d.cash);
-    const bad = [d.cash, d.haptaAmount, ...listed.flatMap((m) => [m.savings, ...m.upads.flatMap((u) => [u.amount, u.interestDue])])].some((v) => toPaise(v) === null);
-    const own = cash + upad + (d.interestInSavings ? interest : 0) - savings;
-    return { count: listed.length, shares, savings, upad, upadCount: upads.length, interest, cash, own, perMonth: shares * p(d.haptaAmount), bad, inSavings: !!d.interestInSavings };
+    const bad = [d.cash, d.haptaAmount, ...listed.flatMap((m) => [m.savings, m.haptaDue ?? "", ...m.upads.flatMap((u) => [u.amount, u.interestDue])])].some((v) => toPaise(v) === null);
+    const own = cash + upad + (d.interestInSavings ? interest : 0) + (d.haptaInSavings ? hapta : 0) - savings;
+    return { count: listed.length, shares, savings, upad, upadCount: upads.length, interest, hapta, cash, own, perMonth: shares * p(d.haptaAmount), bad, inSavings: !!d.interestInSavings, haptaInSavings: !!d.haptaInSavings };
   }, [d]);
 
   const body = JSON.stringify(toBody(d, true));
@@ -264,7 +272,7 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
             />
           </Field>
           <Field label={status.cashAccount ? tr("oimp.cashDayNamed", { name: status.cashAccount.name }) : tr("oimp.cashDay")} htmlFor="oi-cash" hint={tr("oimp.cashHint")} error={toPaise(d.cash) === null ? tr("oimp.validAmount") : undefined}>
-            <AmountInput id="oi-cash" value={d.cash} onChange={(e) => set("cash", e.target.value)} placeholder="0" />
+            <AmountInput className={plain} id="oi-cash" value={d.cash} onChange={(e) => set("cash", e.target.value)} placeholder="0" />
           </Field>
         </div>
       </FormSection>
@@ -272,7 +280,7 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
       <FormSection icon={<Banknote />} tone="emerald" title={tr("oimp.s2")} description={tr("oimp.s2d")}>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={tr("oimp.haptaPerShare")} htmlFor="oi-hapta">
-            <AmountInput id="oi-hapta" value={d.haptaAmount} onChange={(e) => set("haptaAmount", e.target.value)} placeholder="500" />
+            <AmountInput className={plain} id="oi-hapta" value={d.haptaAmount} onChange={(e) => set("haptaAmount", e.target.value)} placeholder="500" />
           </Field>
           <Field label={tr("oimp.dueDay")} htmlFor="oi-due">
             <Input id="oi-due" type="number" inputMode="numeric" min={1} max={28} value={d.haptaDueDay} onChange={(e) => set("haptaDueDay", e.target.value)} />
@@ -341,7 +349,7 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
                   </Button>
                 </div>
                 {(m.memberId || match) && <p className="mb-2 text-xs text-muted-foreground">{match ? tr("oimp.inAppAs", { name: match.name, no: match.membershipNumber }) : tr("oimp.inApp")}</p>}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Field label={tr("oimp.phone")} className="col-span-2 sm:col-span-1">
                     <Input inputMode="tel" value={m.phone} onChange={(e) => setMember(m.key, { phone: e.target.value })} placeholder={tr("oimp.optional")} />
                   </Field>
@@ -349,7 +357,10 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
                     <Input type="number" inputMode="numeric" min={1} max={50} value={m.shares} onChange={(e) => setMember(m.key, { shares: e.target.value })} />
                   </Field>
                   <Field label={tr("oimp.savings")} error={toPaise(m.savings) === null ? tr("oimp.notValid") : undefined}>
-                    <AmountInput value={m.savings} onChange={(e) => setMember(m.key, { savings: e.target.value })} placeholder="0" />
+                    <AmountInput className={plain} value={m.savings} onChange={(e) => setMember(m.key, { savings: e.target.value })} placeholder="0" />
+                  </Field>
+                  <Field label={tr("oimp.haptaDue")} hint={tr("oimp.haptaDueHint")} error={toPaise(m.haptaDue ?? "") === null ? tr("oimp.notValid") : undefined}>
+                    <AmountInput className={plain} value={m.haptaDue ?? ""} onChange={(e) => setMember(m.key, { haptaDue: e.target.value })} placeholder="0" />
                   </Field>
                 </div>
 
@@ -365,13 +376,13 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       <Field label={tr("oimp.stillOwed")} error={toPaise(u.amount) === null ? tr("oimp.notValid") : undefined}>
-                        <AmountInput value={u.amount} onChange={(e) => setUpad(m.key, u.key, { amount: e.target.value })} placeholder="0" />
+                        <AmountInput className={plain} value={u.amount} onChange={(e) => setUpad(m.key, u.key, { amount: e.target.value })} placeholder="0" />
                       </Field>
                       <Field label={tr("oimp.rate")}>
                         <Input inputMode="decimal" value={u.monthlyRate} onChange={(e) => setUpad(m.key, u.key, { monthlyRate: e.target.value })} placeholder={d.upadRate || "1.5"} />
                       </Field>
                       <Field label={tr("oimp.interestUnpaid")} error={toPaise(u.interestDue) === null ? tr("oimp.notValid") : undefined}>
-                        <AmountInput value={u.interestDue} onChange={(e) => setUpad(m.key, u.key, { interestDue: e.target.value })} placeholder="0" />
+                        <AmountInput className={plain} value={u.interestDue} onChange={(e) => setUpad(m.key, u.key, { interestDue: e.target.value })} placeholder="0" />
                       </Field>
                       <Field label={tr("oimp.givenOn")}>
                         <Input type="date" max={d.cutoverDate || undefined} value={u.givenOn} onChange={(e) => setUpad(m.key, u.key, { givenOn: e.target.value })} />
@@ -402,6 +413,16 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
           <span>
             <b>{tr("oimp.interestIn")}</b>
             <span className="block text-xs text-muted-foreground">{tr("oimp.interestInHint", { amount: money.fmt(t.interest) })}</span>
+          </span>
+        </label>
+      )}
+
+      {t.hapta > 0 && (
+        <label className="flex items-start gap-2.5 rounded-2xl bg-amber-500/8 px-3.5 py-3 text-sm ring-1 ring-amber-500/20">
+          <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={!!d.haptaInSavings} onChange={(e) => set("haptaInSavings", e.target.checked)} />
+          <span>
+            <b>{tr("oimp.haptaIn")}</b>
+            <span className="block text-xs text-muted-foreground">{tr("oimp.haptaInHint", { amount: money.fmt(t.hapta) })}</span>
           </span>
         </label>
       )}
@@ -450,6 +471,7 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
           <ul className="list-disc pl-5 text-sm text-muted-foreground">
             <li>{tr("oimp.r1", { date: checked.cutoverDate })}</li>
             <li>{tr("oimp.r2", { month: mn(checked.haptaStartMonth), amount: money.fmt(checked.totals.interestDuePaise) })}</li>
+            {checked.totals.haptaDuePaise > 0 && <li>{tr("oimp.r5", { amount: money.fmt(checked.totals.haptaDuePaise), n: checked.totals.haptaDueMembers, month: mn(checked.cutoverDate.slice(0, 7)) })}</li>}
             <li>{tr("oimp.r3", { month: mn(checked.haptaStartMonth), amount: money.fmt(checked.totals.haptaPerMonthPaise), shares: checked.totals.shares })}</li>
             <li>{tr("oimp.r4")}</li>
           </ul>
@@ -466,7 +488,7 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
   );
 }
 
-function Tally({ t, cashName }: { t: { count: number; shares: number; savings: number; upad: number; upadCount: number; interest: number; cash: number; own: number; perMonth: number; inSavings: boolean }; cashName?: string }) {
+function Tally({ t, cashName }: { t: { count: number; shares: number; savings: number; upad: number; upadCount: number; interest: number; hapta: number; cash: number; own: number; perMonth: number; inSavings: boolean; haptaInSavings: boolean }; cashName?: string }) {
   const tr = useT();
   const short = t.own < 0;
   return (
@@ -491,6 +513,14 @@ function Tally({ t, cashName }: { t: { count: number; shares: number; savings: n
             </dd>
           </>
         )}
+        {t.haptaInSavings && t.hapta > 0 && (
+          <>
+            <dt className="text-muted-foreground">{tr("oimp.unpaidHapta")}</dt>
+            <dd className="text-right">
+              <Money paise={t.hapta} />
+            </dd>
+          </>
+        )}
         <dt className="text-muted-foreground">{tr("oimp.minusSavings", { n: t.count })}</dt>
         <dd className="text-right">
           <Money paise={-t.savings} />
@@ -511,6 +541,12 @@ function Tally({ t, cashName }: { t: { count: number; shares: number; savings: n
           <>
             {" "}
             · {tr("oimp.interestUnpaidShared")} <Money paise={t.interest} /> {tr("oimp.sharedWhenPaid")}
+          </>
+        )}
+        {!t.haptaInSavings && t.hapta > 0 && (
+          <>
+            {" "}
+            · {tr("oimp.haptaUnpaidSaved")} <Money paise={t.hapta} /> {tr("oimp.savedWhenPaid")}
           </>
         )}
       </p>

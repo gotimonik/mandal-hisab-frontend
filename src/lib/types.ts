@@ -114,6 +114,10 @@ export interface OpeningImportDone {
   mandalOwnPaise: number;
   /** the unpaid upad interest was already added to members' savings on paper */
   interestInSavings?: boolean;
+  /** hapta still unpaid on paper, brought in as a due in the closing month */
+  haptaDuePaise?: number;
+  /** that unpaid hapta was already added to members' savings on paper */
+  haptaInSavings?: boolean;
   note?: string;
 }
 

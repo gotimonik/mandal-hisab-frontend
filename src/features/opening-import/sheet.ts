@@ -1,5 +1,5 @@
 /**
- * The closing sheet of a Mandal that ran on paper: members, shares, savings and running upads.
+ * The closing sheet of a Mandal that ran on paper: members, shares, savings, unpaid hapta and running upads.
  * Pure helpers (no React) so they can be tested: amounts, dates, and reading a sheet pasted from
  * Excel / Google Sheets or a CSV file.
  */
@@ -19,6 +19,8 @@ export interface MemberDraft {
   phone: string;
   shares: string;
   savings: string;
+  /** hapta still unpaid on the closing date (old months together); may be missing in drafts saved before it existed */
+  haptaDue?: string;
   upads: UpadDraft[];
 }
 
@@ -34,7 +36,7 @@ export function moveClosingDate(members: MemberDraft[], from: string, to: string
   if (!from || from === to) return members;
   return members.map((m) => (m.upads.some((u) => u.givenOn === from) ? { ...m, upads: m.upads.map((u) => (u.givenOn === from ? { ...u, givenOn: to } : u)) } : m));
 }
-export const emptyMember = (): MemberDraft => ({ key: newKey(), name: "", phone: "", shares: "1", savings: "", upads: [] });
+export const emptyMember = (): MemberDraft => ({ key: newKey(), name: "", phone: "", shares: "1", savings: "", haptaDue: "", upads: [] });
 
 /** "1,20,000.50" / "₹ 500" → paise. Empty → 0. Not a valid amount → null. */
 export function toPaise(v: string | number | null | undefined): number | null {
@@ -74,8 +76,8 @@ export const monthAfter = (iso: string) => {
 
 /* ------------------------------------------------------------------ reading a pasted sheet */
 
-type Col = "name" | "phone" | "shares" | "savings" | "upad" | "rate" | "interestDue" | "givenOn";
-export const COLUMNS: Col[] = ["name", "phone", "shares", "savings", "upad", "rate", "interestDue", "givenOn"];
+type Col = "name" | "phone" | "shares" | "savings" | "upad" | "rate" | "interestDue" | "givenOn" | "haptaDue";
+export const COLUMNS: Col[] = ["name", "phone", "shares", "savings", "upad", "rate", "interestDue", "givenOn", "haptaDue"];
 
 const ALIASES: [RegExp, Col][] = [
   [/^(name|member|member name|full name|નામ|सदस्य|नाम)$/, "name"],
@@ -86,6 +88,7 @@ const ALIASES: [RegExp, Col][] = [
   [/^(rate|interest rate|rate %|monthly rate|% per month|વ્યાજ દર|ब्याज दर)$/, "rate"],
   [/^(interest due|unpaid interest|vyaj baki|interest baki|બાકી વ્યાજ|बकाया ब्याज)$/, "interestDue"],
   [/^(upad date|given on|date|loan date|ઉપાડ તારીખ|तारीख)$/, "givenOn"],
+  [/^(hapta due|unpaid hapta|hapta unpaid|hapta baki|baki hapta|pending hapta|બાકી હપ્તો|હપ્તો બાકી|बकाया हफ़्ता|बकाया हफ्ता|हफ़्ता बाकी)$/, "haptaDue"],
 ];
 
 function splitLine(line: string): string[] {
@@ -115,12 +118,13 @@ export interface SheetRow {
   phone?: string;
   shares?: string;
   savings?: string;
+  haptaDue?: string;
   upad?: { amount: string; monthlyRate: string; interestDue: string; givenOn: string };
 }
 
 /**
  * Read rows pasted from a spreadsheet or a CSV file. With a header row the columns can be in any
- * order; without one they are taken as: name, phone, shares, savings, upad, rate, interest due, upad date.
+ * order; without one they are taken as: name, phone, shares, savings, upad, rate, interest due, upad date, hapta due.
  * A member with two upads is simply two rows with the same name.
  */
 export function parseSheet(text: string): { rows: SheetRow[]; problems: string[] } {
@@ -143,7 +147,7 @@ export function parseSheet(text: string): { rows: SheetRow[]; problems: string[]
       problems.push(`Line ${l.i}: no name`);
       continue;
     }
-    const bad = (["shares", "savings", "upad", "interestDue"] as Col[]).filter((c) => v[c] !== undefined && toPaise(v[c]) === null);
+    const bad = (["shares", "savings", "upad", "interestDue", "haptaDue"] as Col[]).filter((c) => v[c] !== undefined && toPaise(v[c]) === null);
     if (bad.length) problems.push(`Line ${l.i} (${v.name}): ${bad.join(", ")} is not a number`);
     if (v.givenOn && !toIsoDate(v.givenOn)) problems.push(`Line ${l.i} (${v.name}): upad date "${v.givenOn}" — use DD-MM-YYYY`);
     const upadPaise = toPaise(v.upad);
@@ -153,6 +157,7 @@ export function parseSheet(text: string): { rows: SheetRow[]; problems: string[]
       phone: v.phone,
       shares: v.shares,
       savings: v.savings !== undefined ? cleanAmount(v.savings) : undefined,
+      haptaDue: v.haptaDue !== undefined ? cleanAmount(v.haptaDue) : undefined,
       upad: upadPaise ? { amount: cleanAmount(v.upad!), monthlyRate: (v.rate ?? "").replace("%", "").trim(), interestDue: cleanAmount(v.interestDue ?? ""), givenOn: toIsoDate(v.givenOn ?? "") } : undefined,
     });
   }
@@ -186,6 +191,7 @@ export function mergeRows(members: MemberDraft[], rows: SheetRow[], givenOn = ""
       if (r.phone) m.phone = r.phone;
       if (r.shares) m.shares = r.shares;
       if (r.savings !== undefined) m.savings = r.savings;
+      if (r.haptaDue !== undefined) m.haptaDue = r.haptaDue;
       // a fresh paste replaces the upads typed for this member before
       if (r.upad) m.upads = [];
       touched.add(m.key);
@@ -231,7 +237,7 @@ export function addExisting(members: MemberDraft[], existing: ExistingMember[]):
       continue;
     }
     const m: MemberDraft = { ...emptyMember(), memberId: e._id, name: e.name, phone: e.phone ?? "", shares: String(e.shares || 1) };
-    const blank = out.findIndex((x) => !x.name.trim() && !x.memberId && !x.savings.trim() && !x.upads.length);
+    const blank = out.findIndex((x) => !x.name.trim() && !x.memberId && !x.savings.trim() && !(x.haptaDue ?? "").trim() && !x.upads.length);
     if (blank >= 0) out.splice(blank, 1, m);
     else out.push(m);
     added++;
@@ -240,8 +246,8 @@ export function addExisting(members: MemberDraft[], existing: ExistingMember[]):
 }
 
 export const TEMPLATE_CSV = [
-  "Name,Phone,Shares,Savings,Upad,Rate,Interest due,Upad date",
-  "Ramesh Patel,9876500001,3,54000,20000,1.5,600,10-03-2025",
-  "Ramesh Patel,,,,5000,2,0,05-08-2026",
-  "Suresh Shah,9876500002,2,36000,,,,",
+  "Name,Phone,Shares,Savings,Upad,Rate,Interest due,Upad date,Hapta due",
+  "Ramesh Patel,9876500001,3,54000,20000,1.5,600,10-03-2025,",
+  "Ramesh Patel,,,,5000,2,0,05-08-2026,",
+  "Suresh Shah,9876500002,2,36000,,,,,1000",
 ].join("\n");
