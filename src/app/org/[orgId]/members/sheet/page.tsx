@@ -185,7 +185,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
             <thead className="text-[13px] leading-tight">
               <tr data-row className="bg-emerald-50 text-emerald-900">
                 <th scope="col" rowSpan={2} className="px-2 py-2.5 text-center font-semibold">{t("sheet.colNo")}</th>
-                <th scope="col" rowSpan={2} className="px-2 py-2.5 text-center font-semibold">{t("sheet.colName")}</th>
+                <th scope="col" rowSpan={2} className="px-2 py-2.5 text-left font-semibold">{t("sheet.colName")}</th>
                 <th scope="col" rowSpan={2} className="px-2 py-2.5 text-center font-semibold">{t("sheet.colSavings")}</th>
                 <th scope="col" rowSpan={2} className="px-2 py-2.5 text-center font-semibold">{t("sheet.colUpad")}</th>
                 <th scope="colgroup" colSpan={3} className="bg-amber-50 px-2 pt-2.5 pb-1 text-center font-bold text-amber-950">{t("sheet.intGroup")}</th>
@@ -210,7 +210,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
                 return (
                   <tr key={r.memberId} data-row className={cn("border-t border-zinc-100", i % 2 === 1 && "bg-zinc-50/60")}>
                     <td className={cn(td, "text-[13px] text-zinc-500 tabular-nums")}>{r.membershipNumber.replace(/^M0*/, "")}</td>
-                    <th scope="row" className={cn(td, "font-semibold")}>
+                    <th scope="row" className={cn(td, "text-left font-semibold")}>
                       <span className="inline-flex max-w-full items-center gap-2">
                         <span aria-hidden className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", AVATAR[i % AVATAR.length])}>{r.name.slice(0, 1)}</span>
                         <span className="truncate">{r.name}</span>
@@ -233,7 +233,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
             <tfoot>
               <tr data-row className="bg-emerald-50 text-[15px] font-bold text-emerald-950">
                 <td className={td} />
-                <td className={td}>{t("sheet.total")}</td>
+                <td className={cn(td, "text-left")}>{t("sheet.total")}</td>
                 <td className={cn(td, "tabular-nums")}>{money.short(s.totals.savingsPaise)}</td>
                 <td className={cn(td, "tabular-nums")}>{money.short(s.totals.upadPaise)}</td>
                 <td className={cn(td, "tabular-nums text-rose-700")}>{money.short(s.totals.interestPrevDuePaise)}</td>
