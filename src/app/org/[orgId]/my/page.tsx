@@ -22,6 +22,20 @@ import type { Key } from "@/i18n/core";
 
 export const metadata = { title: "My savings" };
 
+/** the member's own line of the hisab sheet (GET /orgs/:orgId/me/share) */
+interface MyShare {
+  totalPaise: number;
+  members: number;
+  byShares: boolean;
+  eachPaise: number;
+  shares: number;
+  sharePaise: number;
+  upadPaise: number;
+  interestDuePaise: number;
+  haptaDuePaise: number;
+  netPaise: number;
+}
+
 export default async function MyPage({ params, searchParams }: PageProps<"/org/[orgId]/my">) {
   const { orgId } = await params;
   const sp = await searchParams;
@@ -47,7 +61,9 @@ export default async function MyPage({ params, searchParams }: PageProps<"/org/[
   // Only what the header needs plus the active tab's own data is fetched, so each tab loads fast.
   const base = `/orgs/${orgId}/me`;
   const paged = qs({ page, pageSize: PAGE_SIZE });
-  const [ledger, fundLoans, upadReqs, loans, schemes, withdrawals, payments, receipts, statement, upadClaims] = await Promise.all([
+  const [share, ledger, fundLoans, upadReqs, loans, schemes, withdrawals, payments, receipts, statement, upadClaims] = await Promise.all([
+    // a card on top: never let it break the page (e.g. a backend not updated yet)
+    api<MyShare | null>(`${base}/share`).catch(() => null),
     api<MemberLedger>(`${base}/ledger`),
     api<FundLoanList>(`${base}/fund-loans`),
     api<MyUpadRequests>(`${base}/upad-requests`),
@@ -81,6 +97,40 @@ export default async function MyPage({ params, searchParams }: PageProps<"/org/[
       <div className="mb-4">
         <SavingsSummary l={ledger} currency={money.code} />
       </div>
+      {share && share.totalPaise > 0 && (
+        <section aria-label={t("my.shareTitle")} className="mb-4 flex flex-col overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/[0.06] sm:flex-row">
+          <div className="flex shrink-0 flex-col justify-center gap-0.5 px-4 py-4 text-white sm:w-64 sm:px-5" style={{ backgroundImage: "linear-gradient(135deg, #12805f 0%, #0d6b72 100%)" }}>
+            <p className="text-sm text-white/85">{t("my.shareTitle")}</p>
+            <p className="text-3xl leading-tight font-extrabold tabular-nums">{money.short(share.sharePaise)}</p>
+            <p className="text-xs text-white/85">{share.byShares ? t("my.shareCalc", { n: share.shares, each: money.short(share.eachPaise) }) : t("my.shareCalcOne", { total: money.short(share.totalPaise), members: share.members })}</p>
+          </div>
+          <div className="min-w-0 flex-1 px-4 py-3 sm:px-5">
+            {(share.upadPaise > 0 || share.interestDuePaise > 0 || share.haptaDuePaise > 0) && (
+              <ul className="divide-y text-sm">
+                {(
+                  [
+                    [t("my.shareLessUpad"), share.upadPaise],
+                    [t("my.shareLessInterest"), share.interestDuePaise],
+                    [t("my.shareLessHapta"), share.haptaDuePaise],
+                  ] as const
+                )
+                  .filter(([, v]) => v > 0)
+                  .map(([k, v]) => (
+                    <li key={k} className="flex items-center justify-between gap-3 py-1.5">
+                      <span className="text-muted-foreground">{k}</span>
+                      <span className="font-semibold tabular-nums text-rose-700 dark:text-rose-300">− {money.short(v)}</span>
+                    </li>
+                  ))}
+                <li className="flex items-center justify-between gap-3 py-1.5 font-bold">
+                  <span>{t("my.shareNet")}</span>
+                  <span className={share.netPaise < 0 ? "tabular-nums text-rose-700 dark:text-rose-300" : "tabular-nums text-emerald-700 dark:text-emerald-300"}>{money.short(share.netPaise)}</span>
+                </li>
+              </ul>
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">{t("my.shareNote")}</p>
+          </div>
+        </section>
+      )}
       {fundLoans.totals.activeLoans > 0 && (
         <div className="mb-4 flex items-center gap-3 rounded-2xl bg-card p-3.5 text-sm shadow-card ring-2 ring-orange-400/30">
           <IconChip tone="orange">
