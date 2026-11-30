@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { api } from "@/lib/server/api";
 import { getMoney, getOrg } from "@/lib/server/data";
 import { PageHeader } from "@/components/app/page-header";
@@ -62,6 +63,73 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
   const showCash = s.holders.length > 1 || s.movements.length > 0;
   const td = "px-1.5 py-3 text-center";
 
+  /** a phone: one card per member instead of the wide table (not printed, never in the shared copy) */
+  const memberCards = () => {
+    const cell = (label: string, value: ReactNode) => (
+      <div className="min-w-0">
+        <dt className="text-[11.5px] text-zinc-500">{label}</dt>
+        <dd className="text-[14px]">{value}</dd>
+      </div>
+    );
+    return (
+      <ul className="mt-6 flex flex-col gap-2.5 @3xl:hidden print:!hidden" aria-label={t("sheet.title")}>
+        {s.rows.length === 0 && <li className="rounded-2xl py-8 text-center text-zinc-500 ring-1 ring-zinc-200">{t("sheet.none")}</li>}
+        {s.rows.map((r, i) => {
+          const interest = r.interestPrevDuePaise || r.interestMonthDuePaise || r.interestPaidMonthPaise;
+          return (
+            <li key={r.memberId} className="rounded-2xl bg-white p-3 ring-1 ring-zinc-200">
+              <div className="flex items-center gap-2">
+                <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", AVATAR[i % AVATAR.length])}>{r.name.slice(0, 1)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5">
+                    <b className="truncate text-[15px] font-semibold">{r.name}</b>
+                    {r.shares > 1 && <span className="shrink-0 rounded-md bg-violet-100 px-1.5 text-[12px] font-semibold text-violet-800">{t("sheet.sharesX", { n: r.shares })}</span>}
+                  </span>
+                  <span className="block text-[12px] text-zinc-500 tabular-nums">
+                    {t("sheet.colNo")} {r.membershipNumber.replace(/^M0*/, "")}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[11px] text-zinc-500">{t("sheet.colNet")}</span>
+                  <span className={cn("inline-block rounded-full px-2.5 py-0.5 text-[14px] font-bold whitespace-nowrap tabular-nums", r.netPaise < 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-900")}>{money.short(r.netPaise)}</span>
+                </span>
+              </div>
+              <dl className="mt-2.5 grid grid-cols-3 gap-x-3 gap-y-2 border-t border-zinc-100 pt-2.5">
+                {cell(t("sheet.colSavings"), amount(r.savingsPaise, "font-semibold"))}
+                {cell(t("sheet.colUpad"), amount(r.upadPaise, "font-semibold text-orange-800"))}
+                {showHapta && cell(t("sheet.colHapta"), amount(r.haptaDuePaise, "font-semibold text-rose-600"))}
+              </dl>
+              {interest > 0 && (
+                <div className="mt-2 rounded-xl bg-amber-50/60 px-2.5 py-2 ring-1 ring-amber-100">
+                  <p className="text-[11.5px] font-semibold text-amber-950">{t("sheet.intGroup")}</p>
+                  <dl className="mt-1 grid grid-cols-3 gap-x-3">
+                    {cell(t("sheet.subPrev"), amount(r.interestPrevDuePaise, "font-semibold text-rose-700"))}
+                    {cell(t("sheet.subMonth"), amount(r.interestMonthDuePaise, "font-semibold text-amber-800"))}
+                    {cell(t("sheet.subPaid"), amount(r.interestPaidMonthPaise, "font-semibold text-emerald-800"))}
+                  </dl>
+                </div>
+              )}
+            </li>
+          );
+        })}
+        <li className="rounded-2xl bg-emerald-50 p-3 text-emerald-950 ring-1 ring-emerald-200">
+          <div className="flex items-center justify-between gap-2">
+            <b className="text-[15px]">{t("sheet.total")}</b>
+            <span className="font-bold tabular-nums">{money.short(s.netTotalPaise)}</span>
+          </div>
+          <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2 border-t border-emerald-100 pt-2 font-semibold tabular-nums">
+            {cell(t("sheet.colSavings"), money.short(tot.savingsPaise))}
+            {cell(t("sheet.colUpad"), money.short(tot.upadPaise))}
+            {showHapta && cell(t("sheet.colHapta"), <span className="text-rose-600">{money.short(tot.haptaDuePaise)}</span>)}
+            {cell(t("sheet.subPrev"), <span className="text-rose-700">{money.short(tot.interestPrevDuePaise)}</span>)}
+            {cell(t("sheet.subMonth"), <span className="text-amber-800">{money.short(tot.interestMonthDuePaise)}</span>)}
+            {cell(t("sheet.subPaid"), <span className="text-emerald-800">{money.short(tot.interestPaidMonthPaise)}</span>)}
+          </dl>
+        </li>
+      </ul>
+    );
+  };
+
   return (
     <div className="max-w-4xl">
       <PageHeader
@@ -74,18 +142,21 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
           </div>
         }
       />
-      <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 print:overflow-visible">
-        <article id="hisab-sheet" className="w-[960px] max-w-none rounded-3xl bg-white px-8 py-7 text-zinc-900 shadow-card ring-1 ring-zinc-200 md:w-auto md:min-w-[760px] print:w-auto print:min-w-0 print:rounded-none print:p-0 print:shadow-none print:ring-0">
+      {/* laid out by its own width (@container): cards on a phone, the full table when wide — and the
+          shared image / PDF is always drawn 960px wide, so it is the table whatever the screen */}
+      <div className="pb-2">
+        <article id="hisab-sheet" className="@container w-full rounded-3xl bg-white text-zinc-900 shadow-card ring-1 ring-zinc-200 print:rounded-none print:shadow-none print:ring-0">
+          <div className="px-4 py-5 @3xl:px-8 @3xl:py-7 print:p-0">
           {/* the Mandal */}
-          <header data-row className="-mx-3 -mt-2 mb-5 flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-white px-4 py-4 ring-1 ring-emerald-100">
+          <header data-row className="-mx-1 -mt-1 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl @3xl:-mx-3 @3xl:-mt-2 @3xl:flex-nowrap @3xl:gap-4 bg-gradient-to-r from-emerald-50 via-teal-50 to-white px-4 py-4 ring-1 ring-emerald-100">
             <div className="flex min-w-0 items-center gap-3.5">
-              <OrgLogo logoUrl={org.logoUrl} className="size-14 rounded-full shadow-sm ring-2 ring-white">
-                <span className="flex size-14 items-center justify-center rounded-full text-2xl font-bold text-white" style={{ backgroundColor: GREEN }}>
+              <OrgLogo logoUrl={org.logoUrl} className="size-12 rounded-full shadow-sm ring-2 ring-white @3xl:size-14">
+                <span className="flex size-12 @3xl:size-14 items-center justify-center rounded-full text-2xl font-bold text-white" style={{ backgroundColor: GREEN }}>
                   {s.mandal.slice(0, 1)}
                 </span>
               </OrgLogo>
               <div className="min-w-0">
-                <h2 className="truncate text-[26px] leading-tight font-bold" style={{ color: GREEN }}>
+                <h2 className="truncate text-[21px] leading-tight font-bold @3xl:text-[26px]" style={{ color: GREEN }}>
                   {s.mandal}
                 </h2>
                 <p className="text-[15px] text-zinc-500">
@@ -97,15 +168,15 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
           </header>
 
           {/* each member's share, and what it's made of (same layout as the dashboard card) */}
-          <section data-row aria-label={s.byShares ? t("dash.shareHapta") : t("dash.shareMember")} className="flex overflow-hidden rounded-2xl ring-1 ring-zinc-200">
-            <div className="flex w-64 shrink-0 flex-col justify-center gap-1 px-5 py-5 text-white" style={{ backgroundImage: "linear-gradient(135deg, #12805f 0%, #0d6b72 100%)" }}>
+          <section data-row aria-label={s.byShares ? t("dash.shareHapta") : t("dash.shareMember")} className="flex flex-col overflow-hidden rounded-2xl ring-1 ring-zinc-200 @2xl:flex-row">
+            <div className="flex shrink-0 flex-col @2xl:w-64 justify-center gap-1 px-5 py-5 text-white" style={{ backgroundImage: "linear-gradient(135deg, #12805f 0%, #0d6b72 100%)" }}>
               <p className="text-[14px] text-white/85">{s.byShares ? t("dash.shareHapta") : t("dash.shareMember")}</p>
-              <p className="text-[34px] leading-tight font-extrabold tabular-nums">{money.short(s.eachPaise)}</p>
+              <p className="text-[30px] leading-tight font-extrabold tabular-nums @2xl:text-[34px]">{money.short(s.eachPaise)}</p>
               <p className="text-[13.5px] text-white/85">
                 {s.byShares ? t("dash.shareDivShares", { total: money.short(s.totalPaise), shares: s.parts, n: s.members }) : t("dash.shareDiv", { total: money.short(s.totalPaise), n: s.parts })}
               </p>
             </div>
-            <div className="min-w-0 flex-1 px-5 py-3">
+            <div className="min-w-0 flex-1 px-4 py-3 @2xl:px-5">
               <ul className="divide-y divide-zinc-100 text-[14.5px]">
                 {parts.map((x) => (
                   <li key={x.label} className="py-2">
@@ -130,7 +201,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
 
           {/* who holds the cash, and how it moved between them */}
           {showCash && (
-            <section data-row className={cn("mt-5 grid gap-3", moves.length > 0 ? "grid-cols-2" : "grid-cols-1")}>
+            <section data-row className={cn("mt-5 grid grid-cols-1 gap-3", moves.length > 0 && "@2xl:grid-cols-2")}>
               <div className="rounded-2xl px-4 py-3.5 ring-1 ring-zinc-200">
                 <h3 className="text-[15px] font-bold text-zinc-900">{t("sheet.holdersTitle")}</h3>
                 <ul className="mt-2 divide-y divide-zinc-100 text-[14px]">
@@ -168,7 +239,8 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
           )}
 
           {/* every member */}
-          <div className="mt-6 overflow-hidden rounded-2xl ring-1 ring-emerald-200">
+          {memberCards()}
+          <div className="mt-6 hidden overflow-hidden rounded-2xl ring-1 ring-emerald-200 @3xl:block print:!block">
           <table className="w-full table-fixed border-collapse text-[14.5px]">
             <caption className="sr-only">{t("sheet.title")}</caption>
             <colgroup>
@@ -246,7 +318,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
           </table>
           </div>
 
-          <footer data-row className="mt-5 flex items-center justify-between gap-3 text-[13px] text-zinc-600">
+          <footer data-row className="mt-5 flex flex-wrap items-center justify-between gap-3 text-[13px] text-zinc-600">
             <span>
               {t("sheet.legendNet")} · <span className="text-rose-700">{t("sheet.legendRed")}</span>
             </span>
@@ -254,6 +326,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
               MandalHisab
             </span>
           </footer>
+          </div>
         </article>
       </div>
     </div>
