@@ -113,6 +113,16 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
   const [error, setError] = useState<string | null>(null);
   const googleBox = useRef<HTMLDivElement>(null);
 
+  // Next keeps a page it leaves alive but hidden (cacheComponents): when the person signs in and
+  // later comes back here (e.g. after signing out), don't show the old spinner or error.
+  useEffect(
+    () => () => {
+      setBusy(null);
+      setError(null);
+    },
+    [],
+  );
+
   const showGoogle = where === "web" ? !!GOOGLE_WEB : where === "ios" ? !!GOOGLE_IOS && !!GOOGLE_WEB : where === "android" ? !!GOOGLE_WEB : false;
   const showApple = where === "web" ? !!APPLE_SERVICES : where === "ios";
   const any = showGoogle || showApple;
