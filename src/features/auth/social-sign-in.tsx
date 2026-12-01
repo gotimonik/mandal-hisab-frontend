@@ -83,7 +83,10 @@ function nativeReady(where: Exclude<Where, "web">): Promise<void> {
     .initialize(
       where === "ios"
         ? { google: GOOGLE_IOS ? { iOSClientId: GOOGLE_IOS, iOSServerClientId: GOOGLE_WEB, mode: "online" } : undefined, apple: { clientId: APPLE_BUNDLE } }
-        : { google: { webClientId: GOOGLE_WEB, mode: "online" } },
+        : // Android: only Google's ID token is needed. Without this the plugin runs a second
+          // "authorization" step after sign-in (a second account picker) that a standard Capacitor
+          // app can't finish, so sign-in failed.
+          { google: { webClientId: GOOGLE_WEB, mode: "online", skipAuthOnlyAuthorizationAfterSignIn: true } },
     )
     .catch((e) => {
       socialReady = undefined;
