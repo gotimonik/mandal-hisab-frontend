@@ -1,6 +1,7 @@
 "use client";
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 // Types only: the plugin's web code is never bundled (the app talks to it by name, like the others).
@@ -111,6 +112,26 @@ const noSubscribe = () => () => {};
  */
 const appleReturnPath = () => (typeof window !== "undefined" && window.location.pathname === "/register" ? "/register" : "/login");
 
+/**
+ * Apple sends the person's name only the first time they use Sign in with Apple here. If that
+ * first time was on the sign-in page (no account yet), keep the name for the sign-up page.
+ */
+const APPLE_NAME_KEY = "mh.appleName";
+const keepAppleName = (name: string) => {
+  try {
+    sessionStorage.setItem(APPLE_NAME_KEY, name);
+  } catch {
+    /* private mode */
+  }
+};
+const keptAppleName = () => {
+  try {
+    return sessionStorage.getItem(APPLE_NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+
 /** The person closed the sheet / popup: nothing to report. */
 const cancelled = (e: unknown) => {
   const m = String((e as { error?: string; message?: string })?.error ?? (e as Error)?.message ?? e).toLowerCase();
@@ -135,6 +156,8 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
   const [nonce, setNonce] = useState<string | null>(null);
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // signing in with Google / Apple without an account: point to Create account
+  const [noAccount, setNoAccount] = useState(false);
   const googleBox = useRef<HTMLDivElement>(null);
 
   // Next keeps a page it leaves alive but hidden (cacheComponents): when the person signs in and
@@ -143,6 +166,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
     () => () => {
       setBusy(null);
       setError(null);
+      setNoAccount(false);
     },
     [],
   );
@@ -175,10 +199,22 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
 
   const finish = useCallback(
     async (provider: Provider, idToken: string, usedNonce: string, name?: string, code?: string) => {
-      const r = await oauthLoginAction({ provider, idToken, nonce: usedNonce, name: name || undefined, code: code || undefined, web: where === "web" ? appleReturnPath() : undefined });
+      const fullName = name || (provider === "apple" ? keptAppleName() : "");
+      const r = await oauthLoginAction({
+        provider,
+        idToken,
+        nonce: usedNonce,
+        name: fullName || undefined,
+        code: code || undefined,
+        web: where === "web" ? appleReturnPath() : undefined,
+        // the sign-in page only signs in; the sign-up page may create the account
+        intent: signUp ? "signup" : "signin",
+      });
       if (!r.ok) {
         setBusy(null);
         setError(r.error);
+        setNoAccount(r.code === "NO_ACCOUNT");
+        if (r.code === "NO_ACCOUNT" && provider === "apple" && fullName) keepAppleName(fullName);
         void refreshNonce();
         return;
       }
@@ -208,6 +244,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
           callback: (res) => {
             if (!res.credential) return;
             setError(null);
+            setNoAccount(false);
             setBusy("google");
             void finish("google", res.credential, nonce);
           },
@@ -228,6 +265,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
 
   async function apple() {
     setError(null);
+    setNoAccount(false);
     const n = nonce ?? (await refreshNonce());
     if (!n) return setError(t("auth.socialFailed"));
     setBusy("apple");
@@ -258,6 +296,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
 
   async function googleNative() {
     setError(null);
+    setNoAccount(false);
     const n = nonce ?? (await refreshNonce());
     if (!n) return setError(t("auth.socialFailed"));
     setBusy("google");
@@ -277,6 +316,11 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
   return (
     <div className="flex flex-col gap-2.5">
       <FormError message={error} />
+      {noAccount && (
+        <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} replace className="-mt-1 text-center text-sm font-semibold text-primary underline-offset-4 hover:underline">
+          {t("auth.createAccount")} →
+        </Link>
+      )}
       {showApple && (
         <Button type="button" size="lg" disabled={!!busy} onClick={apple} className="bg-black text-white hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/85">
           {busy === "apple" ? <Loader2 className="animate-spin" /> : <AppleLogo />} {t("auth.continueApple")}
