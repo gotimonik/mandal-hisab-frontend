@@ -85,5 +85,18 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<!-- Sign in with Google: Google sends the person back to the app through this scheme
+	     (the iOS client's reversed client ID; features/auth/social-sign-in.tsx). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google-sign-in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.798809014639-quknu0u6op1llsildfll9ofctpb47jqq</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

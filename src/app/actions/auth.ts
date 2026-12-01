@@ -36,6 +36,27 @@ export async function registerAction(input: { name: string; email: string; phone
   }
 }
 
+/** A nonce for one Google / Apple sign-in: the provider puts it in the ID token, the API checks it. */
+export async function oauthNonceAction(): Promise<ActionResult<{ nonce: string }>> {
+  try {
+    return { ok: true, data: await apiCall<{ nonce: string }>("/auth/oauth/nonce", { method: "POST", body: {}, token: null }) };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+/** Sign in — or sign up — with the ID token Google / Apple gave the browser or the app. */
+export async function oauthLoginAction(input: { provider: "google" | "apple"; idToken: string; nonce: string; name?: string }): Promise<ActionResult<null>> {
+  try {
+    const r = await apiCall<{ token: string; expiresAt: string; user?: { language?: string | null } }>("/auth/oauth", { method: "POST", body: input, token: null });
+    await setSession(r.token, r.expiresAt);
+    await syncLanguageAfterSignIn(r.token, r.user?.language);
+  } catch (e) {
+    return toActionError(e);
+  }
+  return { ok: true, data: null };
+}
+
 /** Resend the verification link to someone who can't sign in yet. */
 export async function resendVerificationEmailAction(email: string): Promise<ActionResult<null>> {
   try {

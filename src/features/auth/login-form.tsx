@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/app/field";
 import { loginAction } from "@/app/actions/auth";
 import { AuthCard } from "./auth-card";
+import { SocialSignIn } from "./social-sign-in";
 import { LoginSchema } from "./schemas";
 import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
@@ -76,6 +77,7 @@ export function LoginForm() {
             <CheckCircle2 className="size-4 shrink-0" /> {t("auth.verifiedBanner")}
           </p>
         )}
+        <SocialSignIn next={next && next.startsWith("/") && !next.startsWith("//") ? next : null} />
         <FormError message={error} />
         <Field label={t("auth.email")} htmlFor="email" error={form.formState.errors.email?.message}>
           <Input id="email" type="email" autoComplete="email" inputMode="email" aria-invalid={!!form.formState.errors.email} {...form.register("email")} />

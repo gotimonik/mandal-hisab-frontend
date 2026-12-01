@@ -51,6 +51,8 @@ const config: CapacitorConfig = {
     SystemBars: { insetsHandling: "css", initialViewportFitValueHint: "cover" },
     // Push notifications (components/app/native-push.tsx): also show them while the app is open.
     FirebaseMessaging: { presentationOptions: ["alert", "badge", "sound"] },
+    // Sign in with Google / Apple (features/auth/social-sign-in.tsx): only those two are built in.
+    SocialLogin: { providers: { google: true, apple: true, facebook: false, twitter: false }, logLevel: 1 },
   },
   ios: { contentInset: "never" },
   android: { allowMixedContent: false },

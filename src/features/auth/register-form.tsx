@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/app/field";
 import { registerAction } from "@/app/actions/auth";
 import { AuthCard } from "./auth-card";
+import { SocialSignIn } from "./social-sign-in";
 import { RegisterSchema } from "./schemas";
 import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
@@ -76,6 +77,7 @@ export function RegisterForm() {
             <KeyRound className="mt-0.5 size-4 shrink-0" /> {t("auth.joinHint")}
           </p>
         )}
+        <SocialSignIn next={next} signUp />
         <FormError message={error} />
         <Field label={t("auth.fullName")} htmlFor="name" error={e.name?.message}>
           <Input id="name" autoComplete="name" aria-invalid={!!e.name} {...form.register("name")} />
