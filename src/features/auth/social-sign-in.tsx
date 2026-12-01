@@ -1,16 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 // Types only: the plugin's web code is never bundled (the app talks to it by name, like the others).
-import type { SocialLoginPlugin } from "@capgo/capacitor-social-login";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { FormError } from "@/components/app/field";
 import { oauthLoginAction, oauthNonceAction } from "@/app/actions/auth";
+import { FormError } from "@/components/app/field";
+import { Button } from "@/components/ui/button";
 import { useLang, useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
+import type { SocialLoginPlugin } from "@capgo/capacitor-social-login";
+import { Loader2 } from "lucide-react";
 
 /**
  * "Continue with Google / Apple" on the sign-in and sign-up pages.
