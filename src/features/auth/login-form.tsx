@@ -13,6 +13,7 @@ import { Field, FormError } from "@/components/app/field";
 import { loginAction } from "@/app/actions/auth";
 import { AuthCard } from "./auth-card";
 import { SocialSignIn } from "./social-sign-in";
+import { AuthSwitch, PasswordInput } from "./auth-switch";
 import { LoginSchema } from "./schemas";
 import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
@@ -68,6 +69,7 @@ export function LoginForm() {
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <AuthSwitch current="signin" next={next} />
         {joining && !justVerified && (
           <p role="note" className="flex items-start gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-sky-900 dark:text-sky-100">
             <KeyRound className="mt-0.5 size-4 shrink-0" /> {t("auth.joinHint")}
@@ -89,7 +91,7 @@ export function LoginForm() {
           <Input id="email" type="email" autoComplete="email" inputMode="email" aria-invalid={!!form.formState.errors.email} {...form.register("email")} />
         </Field>
         <Field label={t("auth.password")} htmlFor="password" error={form.formState.errors.password?.message}>
-          <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
+          <PasswordInput id="password" autoComplete="current-password" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
         </Field>
         <Button type="submit" disabled={pending} size="lg">
           {pending && <Loader2 className="animate-spin" />} {t("auth.signIn")}

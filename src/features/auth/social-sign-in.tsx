@@ -114,6 +114,15 @@ const cancelled = (e: unknown) => {
   return m.includes("cancel") || m.includes("closed") || m.includes("1001");
 };
 
+/** Whether a Google / Apple button shows here (sign-up keeps its email form open when none does). */
+export function useSocialAvailable() {
+  const where = useSyncExternalStore(noSubscribe, detectWhere, () => null);
+  if (where === "web") return !!GOOGLE_WEB || !!APPLE_SERVICES;
+  if (where === "ios") return true;
+  if (where === "android") return !!GOOGLE_WEB;
+  return false;
+}
+
 export function SocialSignIn({ next, signUp = false }: { next: string | null; signUp?: boolean }) {
   const router = useRouter();
   const t = useT();

@@ -6,13 +6,14 @@ import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { KeyRound, Loader2 } from "lucide-react";
+import { Check, KeyRound, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/app/field";
 import { registerAction } from "@/app/actions/auth";
 import { AuthCard } from "./auth-card";
-import { SocialSignIn } from "./social-sign-in";
+import { SocialSignIn, useSocialAvailable } from "./social-sign-in";
+import { AuthSwitch, PasswordInput } from "./auth-switch";
 import { RegisterSchema } from "./schemas";
 import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
@@ -28,7 +29,12 @@ export function RegisterForm() {
   const invited = !!next?.startsWith("/invite");
   const invitedEmail = sp.get("email") ?? "";
   const invitedName = sp.get("name") ?? "";
-  const form = useForm<z.infer<typeof RegisterSchema>>({ resolver: zodResolver(RegisterSchema), defaultValues: { name: invitedName, email: invitedEmail, phone: "", password: "", confirm: "" } });
+  const form = useForm<z.infer<typeof RegisterSchema>>({ resolver: zodResolver(RegisterSchema), defaultValues: { name: invitedName, email: invitedEmail, phone: "", password: "" } });
+  // Google / Apple first: the email form opens on a tap — or straight away for an invitation,
+  // or when neither button is offered here
+  const social = useSocialAvailable();
+  const [emailOpen, setEmailOpen] = useState(false);
+  const showEmail = emailOpen || invited || !social;
   // the page can be served from a static shell: make sure the invited name/email land in the fields
   useEffect(() => {
     if (invitedEmail && !form.getValues("email")) form.setValue("email", invitedEmail);
@@ -37,7 +43,7 @@ export function RegisterForm() {
   const lockEmail = invited && !!invitedEmail;
   const e = form.formState.errors;
 
-  const onSubmit = form.handleSubmit(({ confirm: _c, phone, ...values }) =>
+  const onSubmit = form.handleSubmit(({ phone, ...values }) =>
     start(async () => {
       setError(null);
       // Registering from an invitation link: its token proves the email, so no verification step.
@@ -72,31 +78,46 @@ export function RegisterForm() {
       }
     >
       <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        {!invited && <AuthSwitch current="signup" next={next} />}
+        {!invited && (
+          <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+            {[t("auth.perk1"), t("auth.perk2"), t("auth.perk3")].map((p) => (
+              <li key={p} className="flex items-center gap-1">
+                <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" /> {p}
+              </li>
+            ))}
+          </ul>
+        )}
         {next?.startsWith("/onboarding?join") && (
           <p role="note" className="flex items-start gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-sky-900 dark:text-sky-100">
             <KeyRound className="mt-0.5 size-4 shrink-0" /> {t("auth.joinHint")}
           </p>
         )}
-        <SocialSignIn next={next} signUp />
+        {!invited && <SocialSignIn next={next} signUp />}
         <FormError message={error} />
-        <Field label={t("auth.fullName")} htmlFor="name" error={e.name?.message}>
-          <Input id="name" autoComplete="name" aria-invalid={!!e.name} {...form.register("name")} />
-        </Field>
-        <Field label={t("auth.email")} htmlFor="email" error={e.email?.message} hint={lockEmail ? t("auth.invitedEmailHint") : undefined}>
-          <Input id="email" type="email" autoComplete="email" inputMode="email" readOnly={lockEmail} className={lockEmail ? "bg-muted/60 text-muted-foreground" : undefined} aria-invalid={!!e.email} {...form.register("email")} />
-        </Field>
-        <Field label={t("auth.mobileOptional")} htmlFor="phone" error={e.phone?.message}>
-          <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" aria-invalid={!!e.phone} {...form.register("phone")} />
-        </Field>
-        <Field label={t("auth.password")} htmlFor="password" error={e.password?.message} hint={t("auth.passwordHint")}>
-          <Input id="password" type="password" autoComplete="new-password" aria-invalid={!!e.password} {...form.register("password")} />
-        </Field>
-        <Field label={t("auth.confirmPassword")} htmlFor="confirm" error={e.confirm?.message}>
-          <Input id="confirm" type="password" autoComplete="new-password" aria-invalid={!!e.confirm} {...form.register("confirm")} />
-        </Field>
-        <Button type="submit" disabled={pending} size="lg">
-          {pending && <Loader2 className="animate-spin" />} {t("auth.createAccountBtn")}
-        </Button>
+        {!showEmail ? (
+          <Button type="button" variant="outline" size="lg" onClick={() => setEmailOpen(true)}>
+            <Mail /> {t("auth.emailSignUp")}
+          </Button>
+        ) : (
+          <>
+            <Field label={t("auth.fullName")} htmlFor="name" error={e.name?.message}>
+              <Input id="name" autoComplete="name" aria-invalid={!!e.name} {...form.register("name")} />
+            </Field>
+            <Field label={t("auth.email")} htmlFor="email" error={e.email?.message} hint={lockEmail ? t("auth.invitedEmailHint") : undefined}>
+              <Input id="email" type="email" autoComplete="email" inputMode="email" readOnly={lockEmail} className={lockEmail ? "bg-muted/60 text-muted-foreground" : undefined} aria-invalid={!!e.email} {...form.register("email")} />
+            </Field>
+            <Field label={t("auth.mobileOptional")} htmlFor="phone" error={e.phone?.message}>
+              <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" aria-invalid={!!e.phone} {...form.register("phone")} />
+            </Field>
+            <Field label={t("auth.password")} htmlFor="password" error={e.password?.message} hint={t("auth.passwordHint")}>
+              <PasswordInput id="password" autoComplete="new-password" aria-invalid={!!e.password} {...form.register("password")} />
+            </Field>
+            <Button type="submit" disabled={pending} size="lg">
+              {pending && <Loader2 className="animate-spin" />} {t("auth.createAccountBtn")}
+            </Button>
+          </>
+        )}
       </form>
     </AuthCard>
   );

@@ -19,6 +19,4 @@ export const RegisterSchema = z
       .optional()
       .or(z.literal("")),
     password,
-    confirm: z.string(),
-  })
-  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords do not match" });
+  });

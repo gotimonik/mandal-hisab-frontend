@@ -8,10 +8,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
     <PublicShell>
       <div className="relative flex flex-col items-center px-4 pb-12 sm:pb-16">
         {/* colourful brand band behind the form */}
-        <div aria-hidden className="bg-hero absolute inset-x-0 top-0 h-64 rounded-b-[2.5rem] sm:h-72" />
+        <div aria-hidden className="bg-hero absolute inset-x-0 top-0 h-52 rounded-b-[2.5rem] sm:h-72" />
         {/* While the language loads, hold a card-sized space so the footer doesn't jump up and back down. */}
         <LangBoundary fallback={<AuthPlaceholder />}>
-          <div className="relative w-full max-w-sm pt-8 sm:pt-10">
+          <div className="relative w-full max-w-sm pt-6 sm:pt-10">
             <AuthBrand />
             {children}
           </div>
