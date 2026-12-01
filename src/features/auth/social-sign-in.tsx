@@ -68,18 +68,23 @@ function loadScript(src: string) {
 }
 
 let social: SocialLoginPlugin | undefined;
-let socialReady: Promise<SocialLoginPlugin> | undefined;
-/** The native plugin, set up once. */
-function nativeSocial(where: Exclude<Where, "web">) {
+let socialReady: Promise<void> | undefined;
+/** The native plugin (talked to by name). */
+function nativePlugin(): SocialLoginPlugin {
   social ??= registerPlugin<SocialLoginPlugin>("SocialLogin");
-  const s = social;
-  socialReady ??= s
+  return social;
+}
+/**
+ * Set the plugin up once. Never resolve a Promise *with* the plugin: Capacitor plugin objects look
+ * "thenable", so awaiting one calls a native method named "then" that doesn't exist and hangs.
+ */
+function nativeReady(where: Exclude<Where, "web">): Promise<void> {
+  socialReady ??= nativePlugin()
     .initialize(
       where === "ios"
         ? { google: GOOGLE_IOS ? { iOSClientId: GOOGLE_IOS, iOSServerClientId: GOOGLE_WEB, mode: "online" } : undefined, apple: { clientId: APPLE_BUNDLE } }
         : { google: { webClientId: GOOGLE_WEB, mode: "online" } },
     )
-    .then(() => s)
     .catch((e) => {
       socialReady = undefined;
       throw e;
@@ -223,8 +228,8 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
         const nm = res.user?.name;
         await finish("apple", res.authorization.id_token, n, [nm?.firstName, nm?.lastName].filter(Boolean).join(" "), res.authorization.code);
       } else {
-        const s = await nativeSocial(where as Exclude<Where, "web">);
-        const res = await s.login({ provider: "apple", options: { scopes: ["name", "email"], nonce: n } });
+        await nativeReady(where as Exclude<Where, "web">);
+        const res = await nativePlugin().login({ provider: "apple", options: { scopes: ["name", "email"], nonce: n } });
         // Apple's one-time code (the plugin returns it as the "access token" by default): the API keeps
         // a refresh token from it, so deleting the account can revoke the Apple sign-in
         const r = res.result as { idToken: string | null; authorizationCode?: string; accessToken?: { token?: string } | null; profile?: { givenName: string | null; familyName: string | null } };
@@ -243,8 +248,8 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
     if (!n) return setError(t("auth.socialFailed"));
     setBusy("google");
     try {
-      const s = await nativeSocial(where as Exclude<Where, "web">);
-      const res = await s.login({ provider: "google", options: { nonce: n } });
+      await nativeReady(where as Exclude<Where, "web">);
+      const res = await nativePlugin().login({ provider: "google", options: { nonce: n } });
       const r = res.result as { idToken?: string | null };
       if (!r.idToken) throw new Error("No ID token");
       await finish("google", r.idToken, n);
