@@ -23,8 +23,11 @@ android {
         }
         release {
             manifestPlaceholders = [usesCleartextTraffic: "false"]
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8: shrink, optimize and obfuscate the release code (Play's "DEX code optimization").
+            // Capacitor, its plugins and Firebase ship their own keep rules; ours are in proguard-rules.pro.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

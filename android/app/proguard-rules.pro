@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ---- MandalHisab ----
+# Readable crash reports in Play Console (the bundle carries R8's mapping file).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+# The app's own few classes (MainActivity, the WebPrint plugin): keep them as they are.
+-keep class com.mandalhisab.app.** { *; }
