@@ -229,7 +229,9 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
         await finish("apple", res.authorization.id_token, n, [nm?.firstName, nm?.lastName].filter(Boolean).join(" "), res.authorization.code);
       } else {
         await nativeReady(where as Exclude<Where, "web">);
-        const res = await nativePlugin().login({ provider: "apple", options: { scopes: ["name", "email"], nonce: n } });
+        // no scopes: the plugin then asks Apple for full name + email itself (iOS names them
+        // "full_name" / "email" — passing "name" made Apple leave the email out of the token)
+        const res = await nativePlugin().login({ provider: "apple", options: { nonce: n } });
         // Apple's one-time code (the plugin returns it as the "access token" by default): the API keeps
         // a refresh token from it, so deleting the account can revoke the Apple sign-in
         const r = res.result as { idToken: string | null; authorizationCode?: string; accessToken?: { token?: string } | null; profile?: { givenName: string | null; familyName: string | null } };
