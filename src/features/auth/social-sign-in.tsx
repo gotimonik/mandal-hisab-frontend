@@ -96,6 +96,13 @@ function detectWhere(): Where | null {
 }
 const noSubscribe = () => () => {};
 
+/**
+ * Sign in with Apple on the website: the return URL is the page the person is on. Apple's popup
+ * hands its answer back to the page that opened it only when that page is the return URL —
+ * otherwise it sends the popup itself there. Both pages are return URLs of the Services ID.
+ */
+const appleReturnPath = () => (typeof window !== "undefined" && window.location.pathname === "/register" ? "/register" : "/login");
+
 /** The person closed the sheet / popup: nothing to report. */
 const cancelled = (e: unknown) => {
   const m = String((e as { error?: string; message?: string })?.error ?? (e as Error)?.message ?? e).toLowerCase();
@@ -151,7 +158,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
 
   const finish = useCallback(
     async (provider: Provider, idToken: string, usedNonce: string, name?: string, code?: string) => {
-      const r = await oauthLoginAction({ provider, idToken, nonce: usedNonce, name: name || undefined, code: code || undefined, web: where === "web" });
+      const r = await oauthLoginAction({ provider, idToken, nonce: usedNonce, name: name || undefined, code: code || undefined, web: where === "web" ? appleReturnPath() : undefined });
       if (!r.ok) {
         setBusy(null);
         setError(r.error);
@@ -211,7 +218,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
       if (where === "web") {
         await loadScript(APPLE_SRC);
         const a = (window as W).AppleID!.auth;
-        a.init({ clientId: APPLE_SERVICES, scope: "name email", redirectURI: `${window.location.origin}/login`, usePopup: true, nonce: n });
+        a.init({ clientId: APPLE_SERVICES, scope: "name email", redirectURI: `${window.location.origin}${appleReturnPath()}`, usePopup: true, nonce: n });
         const res = await a.signIn();
         const nm = res.user?.name;
         await finish("apple", res.authorization.id_token, n, [nm?.firstName, nm?.lastName].filter(Boolean).join(" "), res.authorization.code);

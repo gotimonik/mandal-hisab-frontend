@@ -55,7 +55,8 @@ Use the Google Cloud project that already holds the app's Firebase setup.
    `com.apple.developer.applesignin` entitlement in `ios/App/App/App.entitlements`).
 2. **Identifiers → + → Services IDs** (for the website), e.g. `com.mandalhisab.web`:
    tick **Sign in with Apple → Configure** → primary App ID `com.mandalhisab.app`,
-   domain `mandalhisab.com`, return URL `https://mandalhisab.com/login`.
+   domain `mandalhisab.com`, return URLs `https://mandalhisab.com/login` and `https://mandalhisab.com/register`
+   (Apple's popup only hands its answer back to the page it was opened from).
    This Services ID is what the website uses.
 
 ## 3. Environment variables

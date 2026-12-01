@@ -46,7 +46,7 @@ export async function oauthNonceAction(): Promise<ActionResult<{ nonce: string }
 }
 
 /** Sign in — or sign up — with the ID token Google / Apple gave the browser or the app. */
-export async function oauthLoginAction(input: { provider: "google" | "apple"; idToken: string; nonce: string; name?: string; code?: string; web?: boolean }): Promise<ActionResult<null>> {
+export async function oauthLoginAction(input: { provider: "google" | "apple"; idToken: string; nonce: string; name?: string; code?: string; web?: "/login" | "/register" }): Promise<ActionResult<null>> {
   try {
     const r = await apiCall<{ token: string; expiresAt: string; user?: { language?: string | null } }>("/auth/oauth", { method: "POST", body: input, token: null });
     await setSession(r.token, r.expiresAt);
