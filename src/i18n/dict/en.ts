@@ -164,7 +164,7 @@ export const en = {
     confirmPassword: "Confirm password",
     invitedEmailHint: "The invitation was sent to this email — you'll sign in with it.",
     already: "Already registered?",
-    expired: "Your session expired. Please sign in again.",
+    expired: "You were signed out on this device. Please sign in again.",
     checkTitle: "Check your email",
     checkDesc: "We've sent a link to {email}. Open it to activate your account, then sign in.",
     checkDescNoEmail: "Enter your email and we'll send a new link to activate your account.",

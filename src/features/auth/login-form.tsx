@@ -6,7 +6,7 @@ import { useState, useTransition, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { CheckCircle2, Loader2, KeyRound } from "lucide-react";
+import { CheckCircle2, Info, Loader2, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/app/field";
@@ -23,7 +23,11 @@ export function LoginForm() {
   const t = useT();
   const sp = useSearchParams();
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(sp.get("expired") ? t("auth.expired") : null);
+  const [error, setError] = useState<string | null>(null);
+  // The API no longer accepted this device's session (it ran out, or "sign out everywhere", a
+  // password change …): a calm note — not an error — gone once they start signing in.
+  const [dismissed, setDismissed] = useState(false);
+  const expired = sp.get("expired") === "1" && !dismissed;
   const justVerified = sp.get("verified") === "1";
   const justDeleted = sp.get("deleted") === "1";
   const form = useForm<z.infer<typeof LoginSchema>>({ resolver: zodResolver(LoginSchema), defaultValues: { email: sp.get("email") ?? "", password: "" } });
@@ -39,6 +43,7 @@ export function LoginForm() {
   const onSubmit = form.handleSubmit((values) =>
     start(async () => {
       setError(null);
+      setDismissed(true);
       const res = await loginAction(values);
       if (!res.ok) {
         // Account exists but the email isn't verified yet: show the "check your email" screen.
@@ -73,6 +78,11 @@ export function LoginForm() {
         {joining && !justVerified && (
           <p role="note" className="flex items-start gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-sky-900 dark:text-sky-100">
             <KeyRound className="mt-0.5 size-4 shrink-0" /> {t("auth.joinHint")}
+          </p>
+        )}
+        {expired && !error && (
+          <p role="status" className="flex items-start gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-sky-900 dark:text-sky-100">
+            <Info className="mt-0.5 size-4 shrink-0" /> {t("auth.expired")}
           </p>
         )}
         {justDeleted && !error && (
