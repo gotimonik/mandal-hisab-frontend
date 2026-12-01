@@ -43,7 +43,7 @@ interface GoogleId {
 }
 interface AppleIdAuth {
   init(o: { clientId: string; scope: string; redirectURI: string; usePopup: boolean; nonce: string }): void;
-  signIn(): Promise<{ authorization: { id_token: string }; user?: { name?: { firstName?: string; lastName?: string } } }>;
+  signIn(): Promise<{ authorization: { id_token: string; code?: string }; user?: { name?: { firstName?: string; lastName?: string } } }>;
 }
 type W = Window & { google?: { accounts: { id: GoogleId } }; AppleID?: { auth: AppleIdAuth } };
 
@@ -150,8 +150,8 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
   }, [any]);
 
   const finish = useCallback(
-    async (provider: Provider, idToken: string, usedNonce: string, name?: string) => {
-      const r = await oauthLoginAction({ provider, idToken, nonce: usedNonce, name: name || undefined });
+    async (provider: Provider, idToken: string, usedNonce: string, name?: string, code?: string) => {
+      const r = await oauthLoginAction({ provider, idToken, nonce: usedNonce, name: name || undefined, code: code || undefined, web: where === "web" });
       if (!r.ok) {
         setBusy(null);
         setError(r.error);
@@ -162,7 +162,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
       router.replace(next ?? "/onboarding?auto=1");
       router.refresh();
     },
-    [next, refreshNonce, router, signUp],
+    [next, refreshNonce, router, signUp, where],
   );
 
   // website: Google draws its own button (its branding rules), with our nonce
@@ -214,13 +214,15 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
         a.init({ clientId: APPLE_SERVICES, scope: "name email", redirectURI: `${window.location.origin}/login`, usePopup: true, nonce: n });
         const res = await a.signIn();
         const nm = res.user?.name;
-        await finish("apple", res.authorization.id_token, n, [nm?.firstName, nm?.lastName].filter(Boolean).join(" "));
+        await finish("apple", res.authorization.id_token, n, [nm?.firstName, nm?.lastName].filter(Boolean).join(" "), res.authorization.code);
       } else {
         const s = await nativeSocial(where as Exclude<Where, "web">);
         const res = await s.login({ provider: "apple", options: { scopes: ["name", "email"], nonce: n } });
-        const r = res.result as { idToken: string | null; profile?: { givenName: string | null; familyName: string | null } };
+        // Apple's one-time code (the plugin returns it as the "access token" by default): the API keeps
+        // a refresh token from it, so deleting the account can revoke the Apple sign-in
+        const r = res.result as { idToken: string | null; authorizationCode?: string; accessToken?: { token?: string } | null; profile?: { givenName: string | null; familyName: string | null } };
         if (!r.idToken) throw new Error("No ID token");
-        await finish("apple", r.idToken, n, [r.profile?.givenName, r.profile?.familyName].filter(Boolean).join(" "));
+        await finish("apple", r.idToken, n, [r.profile?.givenName, r.profile?.familyName].filter(Boolean).join(" "), r.authorizationCode ?? r.accessToken?.token);
       }
     } catch (e) {
       setBusy(null);
@@ -265,7 +267,7 @@ export function SocialSignIn({ next, signUp = false }: { next: string | null; si
             )}
           </div>
         ) : (
-          <Button type="button" size="lg" variant="outline" disabled={!!busy} onClick={googleNative} className="bg-white text-[#1f1f1f] hover:bg-zinc-50">
+          <Button type="button" size="lg" variant="outline" disabled={!!busy} onClick={googleNative} className="border-[#747775] bg-white text-[#1f1f1f] hover:bg-zinc-50 hover:text-[#1f1f1f] dark:border-[#8e918f] dark:bg-[#131314] dark:text-[#e3e3e3] dark:hover:bg-[#1f1f20] dark:hover:text-[#e3e3e3]">
             {busy === "google" ? <Loader2 className="animate-spin" /> : <GoogleLogo />} {t("auth.continueGoogle")}
           </Button>
         ))}

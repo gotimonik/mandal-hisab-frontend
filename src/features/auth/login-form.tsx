@@ -24,6 +24,7 @@ export function LoginForm() {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(sp.get("expired") ? t("auth.expired") : null);
   const justVerified = sp.get("verified") === "1";
+  const justDeleted = sp.get("deleted") === "1";
   const form = useForm<z.infer<typeof LoginSchema>>({ resolver: zodResolver(LoginSchema), defaultValues: { email: sp.get("email") ?? "", password: "" } });
   const next = sp.get("next");
   // came from "Join with a code": sign in (or sign up) first, then enter the code
@@ -70,6 +71,11 @@ export function LoginForm() {
         {joining && !justVerified && (
           <p role="note" className="flex items-start gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-sky-900 dark:text-sky-100">
             <KeyRound className="mt-0.5 size-4 shrink-0" /> {t("auth.joinHint")}
+          </p>
+        )}
+        {justDeleted && !error && (
+          <p role="status" className="flex items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm text-emerald-800 dark:text-emerald-200">
+            <CheckCircle2 className="size-4 shrink-0" /> {t("auth.deletedBanner")}
           </p>
         )}
         {justVerified && !error && (

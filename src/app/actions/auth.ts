@@ -46,7 +46,7 @@ export async function oauthNonceAction(): Promise<ActionResult<{ nonce: string }
 }
 
 /** Sign in — or sign up — with the ID token Google / Apple gave the browser or the app. */
-export async function oauthLoginAction(input: { provider: "google" | "apple"; idToken: string; nonce: string; name?: string }): Promise<ActionResult<null>> {
+export async function oauthLoginAction(input: { provider: "google" | "apple"; idToken: string; nonce: string; name?: string; code?: string; web?: boolean }): Promise<ActionResult<null>> {
   try {
     const r = await apiCall<{ token: string; expiresAt: string; user?: { language?: string | null } }>("/auth/oauth", { method: "POST", body: input, token: null });
     await setSession(r.token, r.expiresAt);
@@ -65,6 +65,17 @@ export async function resendVerificationEmailAction(email: string): Promise<Acti
   } catch (e) {
     return toActionError(e);
   }
+}
+
+/** Delete the signed-in person's account (they typed DELETE), then forget the session. */
+export async function deleteAccountAction(): Promise<ActionResult<null>> {
+  try {
+    await apiCall("/auth/delete-account", { method: "POST", body: { confirm: "DELETE" } });
+  } catch (e) {
+    return toActionError(e);
+  }
+  await clearSession();
+  return { ok: true, data: null };
 }
 
 export async function logoutAction() {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyRound, LogOut, MailWarning, UserRound } from "lucide-react";
+import { KeyRound, LogOut, MailWarning, Trash2, UserRound } from "lucide-react";
 import { api } from "@/lib/server/api";
 import type { Me } from "@/lib/types";
 import { PageHeader } from "@/components/app/page-header";
@@ -8,6 +8,7 @@ import { ProfileForm, PasswordForm } from "@/features/account/account-forms";
 import { ActionButton } from "@/components/app/action-button";
 import { PhoneSettings } from "@/features/account/phone-settings";
 import { PushSetting } from "@/features/account/push-setting";
+import { DeleteAccount, type DeletePreview } from "@/features/account/delete-account";
 import { cn } from "@/lib/utils";
 import { getT } from "@/i18n/server";
 import type { Tone } from "@/lib/tones";
@@ -31,7 +32,7 @@ function Block({ tone, icon, title, description, children, className }: { tone: 
 }
 
 export default async function AccountPage() {
-  const me = await api<Me>("/auth/me");
+  const [me, deletion] = await Promise.all([api<Me>("/auth/me"), api<DeletePreview>("/auth/delete-account")]);
   const { t } = await getT();
   return (
     <>
@@ -80,6 +81,9 @@ export default async function AccountPage() {
           <ActionButton path="/auth/logout-all" redirectTo="/login" successMessage={t("setx.acc.signedOutAll")} confirm={{ title: t("setx.acc.signOutAllQ"), destructive: true, confirmLabel: t("setx.acc.signOutAll") }}>
             {t("setx.acc.signOutAllBtn")}
           </ActionButton>
+        </Block>
+        <Block tone="rose" icon={<Trash2 />} title={t("del.title")} description={t("del.desc")} className="ring-rose-500/20">
+          <DeleteAccount preview={deletion} />
         </Block>
       </div>
     </>
