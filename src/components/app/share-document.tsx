@@ -18,17 +18,24 @@ type Kind = "image" | "pdf";
  */
 const MAX_PIXELS = 16_000_000;
 
-/** How sharp to draw: about 3× (print quality on A4), never below 1.5×, never over the pixel limit. */
-export function snapshotScale(widthPx: number, heightPx: number) {
-  const wanted = Math.min(4, Math.max(3, 2400 / Math.max(1, widthPx)));
+/**
+ * How sharp to draw.
+ *   - PDF: about 3× (print quality on A4).
+ *   - Picture: about 2,000 px wide. WhatsApp and other chat apps shrink photos to ~1,600 px anyway,
+ *     and a 3× picture took a phone several seconds to draw, encode and hand to the share sheet.
+ * Never below 1.5×, never over the pixel limit.
+ */
+export function snapshotScale(widthPx: number, heightPx: number, kind: Kind = "pdf") {
+  const w = Math.max(1, widthPx);
+  const wanted = kind === "image" ? Math.min(3, 2000 / w) : Math.min(4, Math.max(3, 2400 / w));
   const fits = Math.sqrt(MAX_PIXELS / Math.max(1, widthPx * heightPx));
   return Math.max(1.5, Math.min(wanted, fits));
 }
 
 /** A picture of the document on screen (light paper colours, sharp on any phone). */
-async function snapshot(el: HTMLElement) {
+async function snapshot(el: HTMLElement, kind: Kind = "pdf") {
   const { domToCanvas } = await import("modern-screenshot");
-  const opts = { scale: snapshotScale(el.offsetWidth, el.offsetHeight), backgroundColor: "#ffffff" };
+  const opts = { scale: snapshotScale(el.offsetWidth, el.offsetHeight, kind), backgroundColor: "#ffffff" };
   try {
     return await domToCanvas(el, opts);
   } catch {
@@ -39,6 +46,12 @@ async function snapshot(el: HTMLElement) {
 
 const toBlob = (c: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob>((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error("empty"))), type, quality));
+
+/**
+ * A shared picture: JPEG at high quality — several times smaller and much quicker for a phone to
+ * make than PNG (chat apps turn pictures into JPEG anyway), and text stays crisp at 0.92.
+ */
+const pictureFile = async (c: HTMLCanvasElement, name: string) => new File([await toBlob(c, "image/jpeg", 0.92)], `${name}.jpg`, { type: "image/jpeg" });
 
 /**
  * A long document cut into A4-shaped pages: only between rows — the elements marked `data-row` —
@@ -107,23 +120,24 @@ async function makeFiles(el: HTMLElement, kind: Kind, base: string, title: strin
     return atPageWidth(
       el,
       async (copy) => {
-        const canvas = await snapshot(copy);
+        const canvas = await snapshot(copy, kind);
         const parts = pageCanvases(copy, canvas);
         if (kind === "pdf") return [new File([(await pagedPdf(parts, title)) as BlobPart], `${base}.pdf`, { type: "application/pdf" })];
-        if (parts.length <= 1) return [new File([await toBlob(canvas, "image/png")], `${base}.png`, { type: "image/png" })];
-        return Promise.all(parts.map(async (part, i) => new File([await toBlob(part, "image/png")], `${base}-${i + 1}.png`, { type: "image/png" })));
+        if (parts.length <= 1) return [await pictureFile(canvas, base)];
+        return Promise.all(parts.map((part, i) => pictureFile(part, `${base}-${i + 1}`)));
       },
       pageWidth,
     );
-  const canvas = await snapshot(el);
-  if (kind === "image") return [new File([await toBlob(canvas, "image/png")], `${base}.png`, { type: "image/png" })];
+  const canvas = await snapshot(el, kind);
+  if (kind === "image") return [await pictureFile(canvas, base)];
   const jpeg = new Uint8Array(await (await toBlob(canvas, "image/jpeg", 0.96)).arrayBuffer());
   return [new File([pdfFromJpeg(jpeg, canvas.width, canvas.height, title) as BlobPart], `${base}.pdf`, { type: "application/pdf" })];
 }
 
 /** One picture of the whole document (for the clipboard). */
 async function wholeImage(el: HTMLElement, base: string, paged = false, pageWidth = PAGE_WIDTH): Promise<File> {
-  const shot = async (node: HTMLElement) => new File([await toBlob(await snapshot(node), "image/png")], `${base}.png`, { type: "image/png" });
+  // the clipboard takes PNG only
+  const shot = async (node: HTMLElement) => new File([await toBlob(await snapshot(node, "image"), "image/png")], `${base}.png`, { type: "image/png" });
   return paged ? atPageWidth(el, shot, pageWidth) : shot(el);
 }
 
@@ -147,8 +161,8 @@ async function base64(file: Blob) {
 async function deliver(files: File[], title: string) {
   if (isNativeApp()) {
     const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
-    const uris: string[] = [];
-    for (const file of files) uris.push((await Filesystem.writeFile({ path: file.name, data: await base64(file), directory: Directory.Cache })).uri);
+    // through the native bridge as text: all files at once
+    const uris = await Promise.all(files.map(async (file) => (await Filesystem.writeFile({ path: file.name, data: await base64(file), directory: Directory.Cache })).uri));
     try {
       await Share.share({ files: uris, dialogTitle: title });
     } catch (e) {
