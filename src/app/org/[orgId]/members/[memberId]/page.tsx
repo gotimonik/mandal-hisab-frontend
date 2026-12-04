@@ -21,6 +21,16 @@ import { SavingsLedgerTable } from "@/features/savings/savings-ledger";
 import { AdjustBalanceDialog, OpeningBalanceDialog } from "@/features/savings/balance-dialogs";
 import { WithdrawalDialog } from "@/features/withdrawals/withdrawal-form";
 import { JoiningDueCard, LeaveMandalDialog } from "@/features/members/membership-dialogs";
+import { WhatsAppButton } from "@/components/app/whatsapp-button";
+import { monthName } from "@/i18n/core";
+
+/** what the member owes now (GET …/dues) — only what the WhatsApp reminder needs */
+interface Dues {
+  hapta: { duePaise: number; months: { period: string; dueDate: string; outstandingPaise: number }[] };
+  interest: { toPayPaise: number } | null;
+  installment: { duePaise: number } | null;
+  totalPaise: number;
+}
 
 /** A small card: coloured icon chip + title, then its content. */
 function InfoCard({ tone, icon, title, children }: { tone: Tone; icon: React.ReactNode; title: string; children: React.ReactNode }) {
@@ -54,7 +64,24 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/o
   ]);
   // getOrg is already in flight above (and cached), so this resolves without a second wait
   const money = await getMoney(orgId);
-  const { t: tr } = await getT();
+  const { t: tr, lang } = await getT();
+  const dues = can(org, "payments.record") && detail.member.status !== "left" ? await api<Dues>(`/orgs/${orgId}/members/${memberId}/dues`).catch(() => null) : null;
+  const remind =
+    dues && dues.totalPaise > 0
+      ? tr("wa.remindText", {
+          name: detail.member.name,
+          mandal: org.name,
+          amount: money.fmt(dues.totalPaise),
+          date: formatDate(dues.hapta.months.at(-1)?.dueDate ?? new Date().toISOString()),
+          details: [
+            ...dues.hapta.months.map((h) => tr("wa.hapta", { month: monthName(lang, h.dueDate.slice(0, 7), "short"), amount: money.fmt(h.outstandingPaise) })),
+            (dues.interest?.toPayPaise ?? 0) > 0 && tr("wa.interest", { amount: money.fmt(dues.interest!.toPayPaise) }),
+            (dues.installment?.duePaise ?? 0) > 0 && tr("wa.installment", { amount: money.fmt(dues.installment!.duePaise) }),
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        })
+      : null;
   const pendingInvite = invitations.find((i) => i.memberId === memberId);
   const canInvite = can(org, "memberships.manage") && org.status !== "archived";
   const memberLoans = fundLoans.items.filter((l) => l.status !== "cancelled");
@@ -99,6 +126,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/o
         <div className="no-print flex flex-wrap items-center gap-2">
           <>
             {can(org, "members.manage") && <MemberDialog orgId={orgId} member={m} />}
+            {remind && <WhatsAppButton phone={m.phone} text={remind} label={tr("wa.remind")} size="default" />}
             {can(org, "payments.record") && (
               <Link href={`/org/${orgId}/collections?new=1&memberId=${m._id}`} className={buttonVariants({ variant: "outline" })}>
                 <HandCoins /> {tr("mem.recordPay")}

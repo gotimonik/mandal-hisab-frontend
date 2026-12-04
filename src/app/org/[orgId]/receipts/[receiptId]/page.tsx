@@ -7,13 +7,14 @@ import { getMoney } from "@/lib/server/data";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { getT } from "@/i18n/server";
 import { methodLabel } from "@/i18n/labels";
+import { WhatsAppButton } from "@/components/app/whatsapp-button";
 
 export const metadata = { title: "Receipt" };
 
 interface ReceiptView {
   receipt: Receipt;
   issuedByName: string | null;
-  member: { name: string; membershipNumber: string } | null;
+  member: { name: string; membershipNumber: string; phone?: string | null } | null;
   organization: { name: string; address: string; contactPhone: string | null; contactEmail: string | null; registrationNumber: string | null; logoUrl: string | null };
 }
 
@@ -31,6 +32,21 @@ export default async function ReceiptPage({ params }: PageProps<"/org/[orgId]/re
           text={`${member ? t("doc.rShareFrom", { org: o.name, number: r.receiptNumber, amount: money.fmt(r.amountPaise), name: member.name, date: formatDate(r.date) }) : t("doc.rShare", { org: o.name, number: r.receiptNumber, amount: money.fmt(r.amountPaise), date: formatDate(r.date) })}${r.status === "cancelled" ? t("doc.cancelledTag") : ""}`}
           path={`/org/${orgId}/receipts/${receiptId}`}
         />
+        {r.status !== "cancelled" && (
+          <WhatsAppButton
+            size="default"
+            phone={member?.phone}
+            label={t("wa.sendReceipt")}
+            text={t("wa.receiptText", {
+              name: member?.name ?? r.payerName,
+              mandal: o.name,
+              amount: money.fmt(r.amountPaise),
+              date: formatDate(r.date),
+              number: r.receiptNumber,
+              details: r.lines.map((l) => `${l.description}: ${money.fmt(l.amountPaise)}`).join("\n"),
+            })}
+          />
+        )}
         <PrintButton label={t("doc.printSave")} />
       </div>
       {/* Paper colours in light and dark mode: this is what's printed and shared as an image / PDF. */}

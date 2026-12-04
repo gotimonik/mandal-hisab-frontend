@@ -611,6 +611,17 @@ export const en = {
     loading: "Loading what is due…",
     badAmount: "Not a valid amount",
   },
+  wa: {
+    remind: "Remind on WhatsApp",
+    sendReceipt: "Send on WhatsApp",
+    remindText: "Namaste {name} 🙏\n{mandal}: please pay {amount} by {date}.\n{details}\nThank you.",
+    receiptText: "Namaste {name} 🙏\n{mandal}: received {amount} on {date}, with thanks. Receipt no. {number}.\n{details}",
+    hapta: "Hapta {month}: {amount}",
+    earlierHapta: "Hapta of earlier months: {amount}",
+    interest: "Upad interest: {amount}",
+    earlierInterest: "Upad interest of earlier months: {amount}",
+    installment: "Upad installment: {amount}",
+  },
   sheet: {
     eqCash: "Cash",
     eqUpad: "Upad out",

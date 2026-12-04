@@ -144,7 +144,7 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
         </section>
       )}
 
-      <MonthList key={filter} orgId={orgId} rows={view.rows} period={monthName(m)} canCollect={canCollect} initialFilter={filter} collectAll={m <= thisMonth} />
+      <MonthList key={filter} orgId={orgId} rows={view.rows} period={monthName(m)} canCollect={canCollect} initialFilter={filter} collectAll={m <= thisMonth} mandalName={org.name} />
 
       {loans.rows.length > 0 && (
         <section className="mt-8" aria-label={t("ax.upadInterest")}>

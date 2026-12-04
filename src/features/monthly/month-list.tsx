@@ -17,6 +17,8 @@ import { CollectDialog } from "./collect-dialog";
 import { CollectDuesDialog } from "@/features/members/collect-dues-dialog";
 import { useLang, useT } from "@/i18n/client";
 import { monthName } from "@/i18n/core";
+import { WhatsAppButton } from "@/components/app/whatsapp-button";
+import { formatDate as fmtDate } from "@/lib/format";
 import { useMoney } from "@/components/app/currency";
 
 type Filter = "" | "due" | "paid" | "earlier";
@@ -67,7 +69,7 @@ export function MonthSwitcher({ month, label, base, prev, next }: { month: strin
  * still owes hapta or upad interest from earlier months has it shown on their row, and — for this
  * month or a past one (`collectAll`) — the Collect button takes everything they owe in one go.
  */
-export function MonthList({ orgId, rows, period, canCollect, initialFilter, collectAll = false }: { orgId: string; rows: MonthRow[]; period: string; canCollect: boolean; initialFilter: string; collectAll?: boolean }) {
+export function MonthList({ orgId, rows, period, canCollect, initialFilter, collectAll = false, mandalName }: { orgId: string; rows: MonthRow[]; period: string; canCollect: boolean; initialFilter: string; collectAll?: boolean; mandalName?: string }) {
   const money = useMoney();
   const lang = useLang();
   const [filter, setFilter] = useState<Filter>(initialFilter === "due" || initialFilter === "paid" || initialFilter === "earlier" ? initialFilter : "");
@@ -134,6 +136,24 @@ export function MonthList({ orgId, rows, period, canCollect, initialFilter, coll
             const receipt = r.payments.at(-1)?.receiptId;
             const earlier = earlierOf(r);
             const months = (r.earlier?.haptaMonths ?? []).map((m) => monthName(lang, m, "short")).join(", ");
+            const owed = (r.state === "active" ? r.outstandingPaise : 0) + earlier;
+            // the reminder, typed out for WhatsApp: what's due this month and from before
+            const remind =
+              canCollect && owed > 0
+                ? t("wa.remindText", {
+                    name,
+                    mandal: mandalName ?? "",
+                    amount: money.fmt(owed),
+                    date: fmtDate(r.dueDate),
+                    details: [
+                      r.outstandingPaise > 0 && t("wa.hapta", { month: period, amount: money.fmt(r.outstandingPaise) }),
+                      (r.earlier?.haptaPaise ?? 0) > 0 && t("wa.earlierHapta", { amount: money.fmt(r.earlier!.haptaPaise) }),
+                      (r.earlier?.interestPaise ?? 0) > 0 && t("wa.earlierInterest", { amount: money.fmt(r.earlier!.interestPaise) }),
+                    ]
+                      .filter(Boolean)
+                      .join("\n"),
+                  })
+                : null;
             return (
               <li key={r.installmentId} className={cn("flex items-center gap-3 rounded-2xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.06] md:rounded-none md:px-4 md:shadow-none md:ring-0", !due && "bg-card/70")}>
                 <MemberAvatar name={name} />
@@ -171,6 +191,8 @@ export function MonthList({ orgId, rows, period, canCollect, initialFilter, coll
                     </p>
                   )}
                 </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {remind && <WhatsAppButton phone={r.member?.phone} text={remind} label={t("wa.remind")} iconOnly variant="ghost" />}
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {canCollect && collectAll && earlier > 0 ? (
                     <CollectDuesDialog memberId={r.memberId} memberName={name} duePaise={earlier + (r.state === "active" ? r.outstandingPaise : 0)} />
@@ -185,6 +207,7 @@ export function MonthList({ orgId, rows, period, canCollect, initialFilter, coll
                   ) : (
                     <Money paise={r.collectedPaise} className="text-sm text-muted-foreground" />
                   )}
+                </div>
                 </div>
               </li>
             );

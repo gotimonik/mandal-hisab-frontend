@@ -613,6 +613,17 @@ export const hi: Dict = {
     loading: "बकाया रकम ला रहे हैं…",
     badAmount: "रकम सही नहीं है",
   },
+  wa: {
+    remind: "WhatsApp पर याद दिलाएँ",
+    sendReceipt: "WhatsApp पर भेजें",
+    remindText: "नमस्ते {name} 🙏\n{mandal}: कृपया {date} तक {amount} भरें।\n{details}\nधन्यवाद।",
+    receiptText: "नमस्ते {name} 🙏\n{mandal}: {date} को {amount} मिले, धन्यवाद। रसीद नं. {number}।\n{details}",
+    hapta: "हफ़्ता {month}: {amount}",
+    earlierHapta: "पिछले महीनों का हफ़्ता: {amount}",
+    interest: "उपाड़ का ब्याज: {amount}",
+    earlierInterest: "पिछले महीनों का उपाड़ ब्याज: {amount}",
+    installment: "उपाड़ की किस्त: {amount}",
+  },
   sheet: {
     eqCash: "नकद",
     eqUpad: "उपाड़ बाहर",
