@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownToLine, BarChart3, CalendarDays } from "lucide-react";
+import { ArrowDownToLine, BarChart3, CalendarClock, CalendarDays } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
 import { can, getOrg, getMoney } from "@/lib/server/data";
 import type { FundLoanMonth, MonthView } from "@/lib/types";
@@ -72,6 +72,11 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
             {can(org, "reports.view") && (
               <Link href={`${base}/report?month=${m}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <BarChart3 /> {t("monthly.summary")}
+              </Link>
+            )}
+            {can(org, "members.view") && (
+              <Link href={`/org/${orgId}/members/collect${m > thisMonth ? `?month=${m}` : ""}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <CalendarClock /> {t("collectSheet.button")}
               </Link>
             )}
             {isAdmin && <ChangeHaptaDialog currentRupees={paiseToRupeeInput(hapta.amountPaise)} nextMonth={addMonths(thisMonth, 1)} />}
