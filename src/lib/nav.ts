@@ -64,6 +64,7 @@ export function buildNav(orgId: string, perms: string[], role: string, t: T = tr
     { href: `${base}/donations`, label: t("nav.donations"), icon: "donations", more: true, when: can("payments.view") },
     { href: `${base}/accounts`, label: t("nav.accounts"), icon: "accounts", more: true, when: can("accounts.view") },
     { href: `${base}/transactions`, label: t("nav.transactions"), icon: "transactions", more: true, when: can("transactions.view") },
+    { href: `${base}/changes`, label: t("chg.title"), icon: "audit", more: true, when: true },
     { href: `${base}/audit`, label: t("nav.audit"), icon: "audit", more: true, when: can("audit.view") && staff },
   ];
   return items.filter((i) => i.when).map(({ when: _w, ...rest }) => rest);

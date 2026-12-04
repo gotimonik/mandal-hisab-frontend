@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, Clock, MapPin, Sparkles } from "lucide-react";
+import { CalendarCheck, CheckSquare, Clock, MapPin, NotebookPen, Sparkles } from "lucide-react";
 import { IconChip } from "@/components/app/bits";
 import { cn } from "@/lib/utils";
 import type { Lang, T } from "@/i18n/core";
@@ -44,6 +44,36 @@ export function MeetingCard({ m, lang, tr, today, actions, className }: { m: Mee
             </p>
           )}
           {cancelled && m.cancelReason && <p className="mt-2 text-xs text-muted-foreground">{m.cancelReason}</p>}
+          {(m.minutes || (m.decisions?.length ?? 0) > 0 || (m.photos?.length ?? 0) > 0) && (
+            <div className="mt-3 rounded-xl bg-emerald-500/6 p-3 ring-1 ring-emerald-500/15">
+              <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
+                <NotebookPen className="size-4 text-emerald-700" /> {tr("meetings.minutes")}
+              </p>
+              {m.minutes && <p className="text-sm break-words whitespace-pre-line">{m.minutes}</p>}
+              {(m.decisions?.length ?? 0) > 0 && (
+                <>
+                  <p className="mt-2 text-xs font-semibold text-muted-foreground uppercase">{tr("meetings.decisions")}</p>
+                  <ul className="mt-1 flex flex-col gap-1 text-sm">
+                    {m.decisions!.map((d, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <CheckSquare className="mt-0.5 size-3.5 shrink-0 text-emerald-700" /> <span className="min-w-0 break-words">{d}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {(m.photos?.length ?? 0) > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {m.photos!.map((p) => (
+                    <a key={p.url} href={p.url} target="_blank" rel="noopener noreferrer" className="block size-20 overflow-hidden rounded-lg ring-1 ring-foreground/10">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a stored photo, shown small */}
+                      <img src={p.url} alt={tr("meetings.photo")} className="size-full object-cover" loading="lazy" />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
       {actions && <div className="mt-2 flex flex-wrap items-center justify-end gap-1 empty:hidden">{actions}</div>}

@@ -10,6 +10,10 @@ export interface Meeting {
   events?: string;
   status: "scheduled" | "cancelled";
   cancelReason?: string;
+  /** what happened (written after the meeting), what was decided, and photos */
+  minutes?: string;
+  decisions?: string[];
+  photos?: { url: string; uploadedAt: string }[];
 }
 
 /** "Sunday, 15 November 2026" */

@@ -105,6 +105,26 @@ export async function scanPersonalBill(formData: FormData): Promise<ActionResult
   }
 }
 
+/** Forward a meeting photo (JPEG / PNG / WEBP, max 3 MB — made smaller on the phone first) to the API. */
+export async function uploadMeetingPhoto(orgId: string, meetingId: string, formData: FormData): Promise<ActionResult<unknown>> {
+  if (!/^[a-f0-9]{24}$/.test(orgId) || !/^[a-f0-9]{24}$/.test(meetingId)) return { ok: false, error: "Not allowed" };
+  const file = formData.get("file");
+  if (!(file instanceof File)) return { ok: false, error: "Choose a photo" };
+  if (file.size > 3 * 1024 * 1024) return { ok: false, error: "A photo must be 3 MB or smaller" };
+  const { getSessionToken } = await import("@/lib/server/session");
+  const token = await getSessionToken();
+  const fd = new FormData();
+  fd.set("file", file);
+  try {
+    const res = await fetch(`${process.env.API_URL ?? "http://localhost:4000/api/v1"}/orgs/${orgId}/meetings/${meetingId}/photos`, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: fd, cache: "no-store" });
+    const json = (await res.json().catch(() => ({}))) as { data?: unknown; error?: { message: string } };
+    if (!res.ok || !json.data) return { ok: false, error: json.error?.message ?? "Upload failed" };
+    return { ok: true, data: json.data };
+  } catch {
+    return { ok: false, error: "Upload failed" };
+  }
+}
+
 /** Forward a Mandal logo (PNG / JPEG / WEBP, max 1 MB) to the API, which stores it in Vercel Blob. */
 export async function uploadOrgLogo(orgId: string, formData: FormData): Promise<ActionResult<{ logoUrl: string }>> {
   if (!/^[a-f0-9]{24}$/.test(orgId)) return { ok: false, error: "Not allowed" };

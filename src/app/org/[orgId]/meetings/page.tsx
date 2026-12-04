@@ -9,6 +9,7 @@ import { todayISO } from "@/lib/format";
 import { getT } from "@/i18n/server";
 import { MeetingDialog } from "@/features/meetings/meeting-dialog";
 import { MeetingCard } from "@/features/meetings/meeting-card";
+import { MinutesDialog } from "@/features/meetings/minutes-dialog";
 import type { Meeting } from "@/features/meetings/format";
 
 export const metadata = { title: "Meetings" };
@@ -42,6 +43,8 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
                 today={today}
                 actions={
                   canManage && m.status === "scheduled" ? (
+                    <>
+                    <MinutesDialog orgId={orgId} m={m} />
                     <ActionButton
                       path={`/orgs/${orgId}/meetings/${m._id}/cancel`}
                       size="xs"
@@ -51,6 +54,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
                     >
                       {tr("meetings.cancel")}
                     </ActionButton>
+                    </>
                   ) : null
                 }
               />
@@ -63,7 +67,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
           <SectionTitle>{tr("meetings.past")}</SectionTitle>
           <div className="grid gap-3 md:grid-cols-2">
             {data.past.map((m) => (
-              <MeetingCard key={m._id} m={m} lang={lang} tr={tr} className="opacity-80" />
+              <MeetingCard key={m._id} m={m} lang={lang} tr={tr} className={m.minutes || m.decisions?.length ? undefined : "opacity-80"} actions={canManage && m.status === "scheduled" ? <MinutesDialog orgId={orgId} m={m} /> : null} />
             ))}
           </div>
         </section>
