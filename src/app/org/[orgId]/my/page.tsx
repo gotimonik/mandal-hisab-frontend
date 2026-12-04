@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { HandCoins } from "lucide-react";
+import { Calculator, HandCoins } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { IconChip } from "@/components/app/bits";
 import { api, qs } from "@/lib/server/api";
 import { getOrg, getMoney } from "@/lib/server/data";
@@ -93,7 +94,14 @@ export default async function MyPage({ params, searchParams }: PageProps<"/org/[
   const pager = (total: number) => <Pagination page={page} pageSize={PAGE_SIZE} total={total} baseHref={`/org/${orgId}/my`} params={{ tab }} />;
   return (
     <>
-      <PageHeader title={me.member!.name} description={t("my.memberNo", { no: me.member!.membershipNumber })} actions={<PaymentRequestDialog methods={org.settings.paymentMethods} defaultOpen={sp.pay === "1"} />} />
+      <PageHeader title={me.member!.name} description={t("my.memberNo", { no: me.member!.membershipNumber })} actions={
+          <>
+            <Link href={`/org/${orgId}/tools/upad-calculator`} className={buttonVariants({ variant: "outline" })}>
+              <Calculator /> {t("ucalc.button")}
+            </Link>
+            <PaymentRequestDialog methods={org.settings.paymentMethods} defaultOpen={sp.pay === "1"} />
+          </>
+        } />
       <div className="mb-4">
         <SavingsSummary l={ledger} currency={money.code} />
       </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { HandCoins } from "lucide-react";
+import { Calculator, HandCoins } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { api, qs } from "@/lib/server/api";
 import { can, getAccounts, getActiveMembers, getOrg, getMoney } from "@/lib/server/data";
 import type { FundLoanList, UpadPaymentClaim, UpadRequest } from "@/lib/types";
@@ -57,7 +58,11 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
         title={tr("upad.title")}
         description={tr("upad.desc")}
         actions={
-          canGive ? (
+          <>
+          <Link href={`/org/${orgId}/tools/upad-calculator`} className={buttonVariants({ variant: "outline" })}>
+            <Calculator /> {tr("ucalc.button")}
+          </Link>
+          {canGive ? (
             <GiveLoanDialog
               members={members.map((m) => ({ _id: m._id, name: m.name, membershipNumber: m.membershipNumber }))}
               accounts={accounts.filter((a) => a.isActive).sort((a, b) => (a.type === "cash" ? -1 : 0) - (b.type === "cash" ? -1 : 0)).map((a) => ({ _id: a._id, name: a.name, balancePaise: a.balancePaise }))}
@@ -65,7 +70,8 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
               installments={data.installments}
               defaultOpen={sp.new === "1"}
             />
-          ) : null
+          ) : null}
+          </>
         }
       />
       <section aria-label={tr("ax.upadTotals")} className="bg-hero-warm relative mb-5 overflow-hidden rounded-3xl p-5 shadow-lg shadow-orange-500/20">
