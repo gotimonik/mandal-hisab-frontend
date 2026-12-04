@@ -97,10 +97,12 @@ function ImportForm({ orgId }: { orgId: string }) {
   );
 }
 
-export function ImportMembersDialog({ orgId }: { orgId: string }) {
+/** The import dialog. With `open` it has no button of its own (opened from the Members "More" menu). */
+export function ImportMembersDialog({ orgId, open, onOpenChange }: { orgId: string; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const t = useT();
+  const controlled = open !== undefined;
   return (
-    <FormDialog trigger={<><Upload /> {t("members.importCsv")}</>} triggerVariant="outline" title={t("mem.importTitle")} wide icon={<FileSpreadsheet />} tone="sky">
+    <FormDialog trigger={controlled ? null : <><Upload /> {t("members.importCsv")}</>} triggerVariant="outline" title={t("mem.importTitle")} wide icon={<FileSpreadsheet />} tone="sky" open={open} onOpenChange={onOpenChange}>
       <ImportForm orgId={orgId} />
     </FormDialog>
   );

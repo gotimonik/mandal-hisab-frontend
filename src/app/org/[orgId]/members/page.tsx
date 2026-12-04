@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpDown, CalendarClock, FileSpreadsheet, Languages, Phone, Users } from "lucide-react";
+import { CalendarClock, FileSpreadsheet, Phone, Users } from "lucide-react";
 import { SearchBox } from "@/components/app/filter-bar";
 import { MemberAvatar } from "@/components/app/bits";
 import { SharesChip } from "@/features/monthly/month-list";
@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/table";
 import { MemberDialog } from "@/features/members/member-form";
 import { CollectDuesDialog } from "@/features/members/collect-dues-dialog";
-import { ImportMembersDialog } from "@/features/members/import-dialog";
+import { MembersMoreMenu } from "@/features/members/members-more-menu";
 import { getT } from "@/i18n/server";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -67,13 +67,7 @@ export default async function MembersPage({
             </Link>
             {manage && (
               <>
-                <Link href={`/org/${orgId}/members/order`} className={buttonVariants({ variant: "outline" })}>
-                  <ArrowUpDown /> {t("members.reorder")}
-                </Link>
-                <Link href={`/org/${orgId}/members/names`} className={buttonVariants({ variant: "outline" })}>
-                  <Languages /> {t("members.editNames")}
-                </Link>
-                <ImportMembersDialog orgId={orgId} />
+                <MembersMoreMenu orgId={orgId} />
                 <MemberDialog orgId={orgId} defaultOpen={sp.new === "1"} />
               </>
             )}

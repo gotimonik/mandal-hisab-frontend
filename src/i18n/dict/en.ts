@@ -666,6 +666,7 @@ export const en = {
     dueDays: "Last date: hapta on day {h}, upad interest on day {u} of the month",
   },
   members: {
+    more: "More",
     invEmailed: "Invitation emailed to {email}.",
     invCreated: "Invitation created. Email isn't set up yet, so share this link with them.",
     invExisting: "They already use MandalHisab and can join with one tap.",

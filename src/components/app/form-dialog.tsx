@@ -32,7 +32,10 @@ export function FormDialog({
   openParam = "new",
   icon,
   tone = "indigo",
+  open: openProp,
+  onOpenChange,
 }: {
+  /** null: no button of its own (opened from somewhere else, e.g. a menu, with `open`) */
   trigger: ReactNode;
   triggerVariant?: "default" | "outline" | "secondary" | "ghost" | "destructive";
   triggerSize?: "default" | "sm" | "xs" | "lg";
@@ -48,15 +51,20 @@ export function FormDialog({
   /** Coloured icon shown beside the title (same colour language as the pages: lib/tones). */
   icon?: ReactNode;
   tone?: Tone;
+  /** controlled from outside (with onOpenChange) */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  const [openState, setOpen] = useState(defaultOpen);
+  const open = openProp ?? openState;
   const change = (o: boolean) => {
     setOpen(o);
+    onOpenChange?.(o);
     if (!o && defaultOpen) dropQueryParam(openParam);
   };
   return (
     <Dialog open={open} onOpenChange={change}>
-      <DialogTrigger render={<Button type="button" variant={triggerVariant} size={triggerSize} className={triggerClassName} />}>{trigger}</DialogTrigger>
+      {trigger != null && <DialogTrigger render={<Button type="button" variant={triggerVariant} size={triggerSize} className={triggerClassName} />}>{trigger}</DialogTrigger>}
       <DialogContent className={cn(wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
         <DialogHeader className={cn(icon && "flex-row items-start gap-3")}>
           {icon && (
