@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, Banknote, CalendarCheck, Check, CheckCircle2, ClipboardPaste, Download, HandCoins, ListChecks, Loader2, Plus, Scale, Trash2, UserPlus, Users, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Banknote, CalendarCheck, Check, CheckCircle2, ClipboardPaste, Clock, Download, HandCoins, ListChecks, Loader2, Lock, Plus, Scale, Trash2, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +21,10 @@ import { TEMPLATE_CSV, addExisting, cleanAmount, emptyMember, emptyUpad, lastDay
 export interface ImportStatus {
   canImport: boolean;
   blockers: string[];
+  /** the Mandal waits for approval: fill in and check now, bring in once approved */
+  waitingApproval?: boolean;
+  /** closing date given when the running Mandal was registered */
+  closedOn?: string | null;
   today: string;
   monthlyHapta: { amountPaise: number; dueDay: number; startMonth: string } | null;
   upadRate: string | null;
@@ -65,7 +69,7 @@ const draftKey = (orgId: string) => `mh-opening-import:${orgId}`;
 
 function startingDraft(s: ImportStatus): Draft {
   return {
-    cutoverDate: lastDayOfPrevMonth(s.today),
+    cutoverDate: s.closedOn ?? lastDayOfPrevMonth(s.today),
     cash: "",
     haptaAmount: s.monthlyHapta ? rupees(s.monthlyHapta.amountPaise) : "",
     haptaDueDay: String(s.monthlyHapta?.dueDay ?? 10),
@@ -147,6 +151,13 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
   const [error, setError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [pending, start] = useTransition();
+  /** the setup goes in 4 short steps: closing date & cash → hapta & upad → members → check & bring in */
+  const [step, setStep] = useState(1);
+  const go = (n: number) => {
+    setError(null);
+    setStep(Math.min(4, Math.max(1, n)));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // keep a draft in this browser: 3 years of registers rarely get typed in one sitting
   useEffect(() => {
@@ -190,6 +201,20 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
     const own = cash + upad + (d.interestInSavings ? interest : 0) + (d.haptaInSavings ? hapta : 0) - savings;
     return { count: listed.length, shares, savings, upad, upadCount: upads.length, interest, hapta, cash, own, perMonth: shares * p(d.haptaAmount), bad, inSavings: !!d.interestInSavings, haptaInSavings: !!d.haptaInSavings };
   }, [d]);
+
+  /** Next: only when this step is filled in well enough to move on */
+  const next = () => {
+    if (step === 1) {
+      if (!d.cutoverDate) return setError(tr("oimp.needDate"));
+      if (toPaise(d.cash) === null) return setError(tr("oimp.validAmount"));
+    }
+    if (step === 2 && (!d.haptaAmount.trim() || toPaise(d.haptaAmount) === null)) return setError(tr("oimp.needHapta"));
+    if (step === 3) {
+      if (t.count === 0) return setError(tr("oimp.needMember"));
+      if (t.bad) return setError(tr("oimp.fixAmounts"));
+    }
+    go(step + 1);
+  };
 
   const body = JSON.stringify(toBody(d, true));
   const checked = check && check.body === body ? check.result : null;
@@ -261,6 +286,18 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
         </FormNote>
       )}
 
+      {status.waitingApproval && (
+        <FormNote tone="warn">
+          <Clock className="mr-1 inline size-4 align-text-bottom" /> {tr("oimp.waitApproval")}
+        </FormNote>
+      )}
+
+      <Stepper step={step} onGo={go} />
+      <p className="-mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Lock className="size-3.5" /> {tr("oimp.savedAsYouGo")}
+      </p>
+
+      {step === 1 && (
       <FormSection icon={<CalendarCheck />} tone="indigo" title={tr("oimp.s1")} description={tr("oimp.s1d")}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={tr("oimp.closingDate")} htmlFor="oi-date" hint={startMonth ? tr("oimp.fromMonth", { month: mn(startMonth) }) : undefined}>
@@ -276,7 +313,9 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
           </Field>
         </div>
       </FormSection>
+      )}
 
+      {step === 2 && (
       <FormSection icon={<Banknote />} tone="emerald" title={tr("oimp.s2")} description={tr("oimp.s2d")}>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label={tr("oimp.haptaPerShare")} htmlFor="oi-hapta">
@@ -290,7 +329,9 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
           </Field>
         </div>
       </FormSection>
+      )}
 
+      {step === 3 && (
       <FormSection icon={<Users />} tone="sky" title={tr("oimp.s3")} description={tr("oimp.s3d")}>
         {status.members.length > 0 && (
           <div className={cn("rounded-2xl p-3 text-sm ring-1", missing.length ? "bg-sky-500/8 ring-sky-500/25" : "bg-muted/40 ring-foreground/[0.06]")}>
@@ -406,7 +447,22 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
           <Plus /> {tr("oimp.addMember")}
         </Button>
       </FormSection>
+      )}
 
+      {step === 4 && (
+      <>
+      <div className="flex items-center gap-2.5 px-1">
+        <ListChecks className="size-5 text-primary" />
+        <div>
+          <h2 className="text-base font-bold">{tr("oimp.s4")}</h2>
+          <p className="text-xs text-muted-foreground">{tr("oimp.s4d")}</p>
+        </div>
+      </div>
+      {checked && checked.errors.some((e) => e.row > 0) && (
+        <Button variant="outline" className="sm:self-start" onClick={() => go(3)}>
+          <Users /> {tr("oimp.toMembers")}
+        </Button>
+      )}
       {t.interest > 0 && (
         <label className="flex items-start gap-2.5 rounded-2xl bg-amber-500/8 px-3.5 py-3 text-sm ring-1 ring-amber-500/20">
           <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={!!d.interestInSavings} onChange={(e) => set("interestInSavings", e.target.checked)} />
@@ -479,11 +535,22 @@ function Form({ orgId, status }: { orgId: string; status: ImportStatus }) {
             <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
             <span>{tr("oimp.agreed")}</span>
           </label>
-          <Button size="lg" className="h-12 rounded-2xl text-base sm:self-start sm:px-6" disabled={pending || !agreed} onClick={runImport}>
-            {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {tr("oimp.bringIn")}
-          </Button>
+          {status.waitingApproval ? (
+            <FormNote tone="warn">
+              <Clock className="mr-1 inline size-4 align-text-bottom" /> {tr("oimp.waitApprovalBringIn")}
+            </FormNote>
+          ) : (
+            <Button size="lg" className="h-12 rounded-2xl text-base sm:self-start sm:px-6" disabled={pending || !agreed} onClick={runImport}>
+              {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {tr("oimp.bringIn")}
+            </Button>
+          )}
         </div>
       )}
+      </>
+      )}
+
+      {step < 4 && <FormError message={error} />}
+      <StepNav step={step} onBack={() => go(step - 1)} onNext={next} />
     </div>
   );
 }
@@ -600,6 +667,56 @@ function PasteForm({ onRead }: { onRead: (rows: ReturnType<typeof parseSheet>["r
       >
         <ClipboardPaste /> {tr("oimp.putRows", { n: parsed?.rows.length ?? 0 })}
       </Button>
+    </div>
+  );
+}
+
+
+const STEP_KEYS = ["oimp.st1", "oimp.st2", "oimp.st3", "oimp.st4"] as const;
+
+/** 1 ─ 2 ─ 3 ─ 4: where the admin is in the setup; tapping a step goes back (or ahead) to it. */
+function Stepper({ step, onGo }: { step: number; onGo: (n: number) => void }) {
+  const tr = useT();
+  return (
+    <nav aria-label={tr("oimp.steps")} className="rounded-2xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.06]">
+      <ol className="grid grid-cols-4 gap-1.5">
+        {STEP_KEYS.map((k, i) => {
+          const n = i + 1;
+          const done = n < step;
+          const on = n === step;
+          return (
+            <li key={k}>
+              <button type="button" onClick={() => onGo(n)} aria-current={on ? "step" : undefined} className="flex w-full flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-center hover:bg-muted">
+                <span className={cn("flex size-8 items-center justify-center rounded-full text-sm font-bold", on ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30" : done ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground")}>
+                  {done ? <Check className="size-4" /> : n}
+                </span>
+                <span className={cn("text-[11.5px] leading-tight sm:text-xs", on ? "font-semibold text-foreground" : "text-muted-foreground")}>{tr(k)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Back / Next under each step (the last step has its own Check and Bring in buttons). */
+function StepNav({ step, onBack, onNext }: { step: number; onBack: () => void; onNext: () => void }) {
+  const tr = useT();
+  return (
+    <div className="flex items-center justify-between gap-2">
+      {step > 1 ? (
+        <Button variant="outline" size="lg" className="h-11 rounded-2xl" onClick={onBack}>
+          <ArrowLeft /> {tr("oimp.back")}
+        </Button>
+      ) : (
+        <span />
+      )}
+      {step < 4 && (
+        <Button size="lg" className="h-11 rounded-2xl px-6" onClick={onNext}>
+          {tr("oimp.next")} <ArrowRight />
+        </Button>
+      )}
     </div>
   );
 }

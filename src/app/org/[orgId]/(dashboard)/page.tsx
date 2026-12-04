@@ -175,15 +175,29 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
           }
         />
       )}
-      {isAdmin && !setupOpen && org.status === "active" && !org.settings.openingImport && (t.mandalCashPaise ?? 0) === 0 && (t.totalMemberBalancesPaise ?? 0) === 0 && (t.fundLoansOutstandingPaise ?? 0) === 0 && (
-        <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-sky-500/10 p-3.5 text-sm ring-1 ring-sky-500/25">
-          <History className="size-5 shrink-0 text-sky-700 dark:text-sky-300" />
+      {/* a Mandal created as "already running": its setup comes first (also while it waits for approval) */}
+      {isAdmin && org.settings.runningSetup && !org.settings.openingImport && (org.status === "active" || org.status === "pending") ? (
+        <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-emerald-500/10 p-4 text-sm ring-2 ring-emerald-500/30">
+          <History className="size-6 shrink-0 text-emerald-700 dark:text-emerald-300" />
           <span className="min-w-0 flex-1">
-            <b>{tr("dash.importTitle")}</b>
-            <span className="block text-xs text-muted-foreground">{tr("dash.importSub")}</span>
+            <b className="text-[15px]">{tr("dash.runningTitle")}</b>
+            <span className="block text-xs text-muted-foreground">{tr("dash.runningSub")}</span>
           </span>
-          <ArrowRight className="size-4" />
+          <span className={buttonVariants({ size: "sm" })}>
+            {tr("dash.runningGo")} <ArrowRight />
+          </span>
         </Link>
+      ) : (
+        isAdmin && !setupOpen && org.status === "active" && !org.settings.openingImport && (t.mandalCashPaise ?? 0) === 0 && (t.totalMemberBalancesPaise ?? 0) === 0 && (t.fundLoansOutstandingPaise ?? 0) === 0 && (
+          <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-sky-500/10 p-3.5 text-sm ring-1 ring-sky-500/25">
+            <History className="size-5 shrink-0 text-sky-700 dark:text-sky-300" />
+            <span className="min-w-0 flex-1">
+              <b>{tr("dash.importTitle")}</b>
+              <span className="block text-xs text-muted-foreground">{tr("dash.importSub")}</span>
+            </span>
+            <ArrowRight className="size-4" />
+          </Link>
+        )
       )}
       <NextMeeting orgId={orgId} meeting={d.nextMeeting} />
       <PushStatus variant="nudge" />

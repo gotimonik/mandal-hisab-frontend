@@ -100,6 +100,8 @@ export interface OrgSettings {
   settlement?: { startedAt: string; closedAt?: string | null; payouts: { memberId: string; netPaise: number }[] } | null;
   /** set once the paper hisab of an existing Mandal has been brought in */
   openingImport?: OpeningImportDone | null;
+  /** created as an already-running Mandal: the date its registers were closed (setup still to do until openingImport is set) */
+  runningSetup?: { closedOn: string } | null;
 }
 
 export interface OpeningImportDone {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, HandCoins, History, Lock, Users } from "lucide-react";
+import { CheckCircle2, HandCoins, Users } from "lucide-react";
 import { api } from "@/lib/server/api";
 import { can, getOrg } from "@/lib/server/data";
 import { PageHeader } from "@/components/app/page-header";
@@ -132,23 +132,7 @@ export default async function OpeningImportPage({ params }: PageProps<"/org/[org
           ))}
         </div>
       ) : (
-        <>
-          <div className="mb-4 rounded-2xl bg-card p-4 text-sm shadow-card ring-1 ring-foreground/[0.06]">
-            <p className="mb-2 flex items-center gap-2 font-semibold">
-              <History className="size-4" /> {t("close.imp.how")}
-            </p>
-            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
-              <li>{t("close.imp.h1")}</li>
-              <li>{t("close.imp.h2")}</li>
-              <li>{t("close.imp.h3")}</li>
-              <li>{t("close.imp.h4")}</li>
-            </ol>
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Lock className="size-3.5" /> {t("close.imp.saved")}
-            </p>
-          </div>
-          <OpeningImportForm orgId={orgId} status={status} />
-        </>
+        <OpeningImportForm orgId={orgId} status={status} />
       )}
     </div>
   );
