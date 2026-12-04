@@ -127,6 +127,9 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/o
         <div className="no-print flex flex-wrap items-center gap-2">
           <>
             {can(org, "members.manage") && <MemberDialog orgId={orgId} member={m} />}
+            <Link href={`/org/${orgId}/members/${m._id}/year`} className={buttonVariants({ variant: "outline" })}>
+              <CalendarDays /> {tr("ystmt.button")}
+            </Link>
             {remind && <WhatsAppButton phone={m.phone} text={remind} label={tr("wa.remind")} size="default" />}
             {can(org, "members.manage") && live && m.status !== "left" && <MemberLinkDialog orgId={orgId} memberId={m._id} memberName={m.name} phone={m.phone} mandalName={org.name} />}
             {can(org, "payments.record") && (

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, HandCoins } from "lucide-react";
+import { Calculator, CalendarDays, HandCoins } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { IconChip } from "@/components/app/bits";
 import { api, qs } from "@/lib/server/api";
@@ -96,6 +96,9 @@ export default async function MyPage({ params, searchParams }: PageProps<"/org/[
     <>
       <PageHeader title={me.member!.name} description={t("my.memberNo", { no: me.member!.membershipNumber })} actions={
           <>
+            <Link href={`/org/${orgId}/my/year`} className={buttonVariants({ variant: "outline" })}>
+              <CalendarDays /> {t("ystmt.button")}
+            </Link>
             <Link href={`/org/${orgId}/tools/upad-calculator`} className={buttonVariants({ variant: "outline" })}>
               <Calculator /> {t("ucalc.button")}
             </Link>
