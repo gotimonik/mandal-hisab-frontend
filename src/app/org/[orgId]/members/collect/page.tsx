@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { api, qs } from "@/lib/server/api";
 import { getMoney, getOrg } from "@/lib/server/data";
 import { PageHeader } from "@/components/app/page-header";
@@ -10,6 +9,7 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { getT } from "@/i18n/server";
 import { monthName as monthNameL } from "@/i18n/core";
+import { CollectMonthSelect } from "@/features/monthly/collect-month-select";
 
 export const metadata = { title: "Collection sheet" };
 
@@ -60,7 +60,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
   const sp = await searchParams;
   const want = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : undefined;
   const [org, s, money, { t, lang }] = await Promise.all([getOrg(orgId), api<CollectionSheet>(`/orgs/${orgId}/collection-sheet${qs({ month: want })}`), getMoney(orgId), getT()]);
-  const monthName = (x: string, style: "long" | "short" = "long") => monthNameL(lang, x, style);
+  const monthName = (x: string) => monthNameL(lang, x);
   const month = monthName(s.month);
   const date = formatDate(s.asOf);
   const tot = s.totals;
@@ -168,21 +168,12 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
       />
 
       {/* which month: this month and the next twelve */}
-      <nav aria-label={t("collectSheet.pickMonth")} className="no-print -mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 print:hidden">
-        {s.months.map((m) => {
-          const on = m === s.month;
-          return (
-            <Link
-              key={m}
-              href={`/org/${orgId}/members/collect?month=${m}`}
-              aria-current={on ? "page" : undefined}
-              className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-[14px] font-medium whitespace-nowrap ring-1 transition-colors", on ? "bg-primary text-primary-foreground ring-primary" : "bg-card text-foreground ring-foreground/10 hover:bg-muted")}
-            >
-              {m === s.currentMonth ? t("collectSheet.thisMonth") : monthName(m, "short")}
-            </Link>
-          );
-        })}
-      </nav>
+      <CollectMonthSelect
+        base={`/org/${orgId}/members/collect`}
+        month={s.month}
+        label={t("collectSheet.pickMonth")}
+        options={s.months.map((m) => ({ value: m, label: m === s.currentMonth ? `${monthName(m)} · ${t("collectSheet.thisMonth")}` : monthName(m) }))}
+      />
 
       <div className="pb-2">
         <article id="collect-sheet" className="@container w-full rounded-3xl bg-white text-zinc-900 shadow-card ring-1 ring-zinc-200 print:rounded-none print:shadow-none print:ring-0">
