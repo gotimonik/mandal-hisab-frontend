@@ -438,6 +438,13 @@ export const gu: Dict = {
     mySchemes: "મારી યોજનાઓ",
   },
   monthly: {
+    earlierTitle: "અગાઉના મહિનાનું હજી બાકી",
+    earlierDesc: "હપ્તો {h} · ઉપાડનું વ્યાજ {i} · {n} સભ્યો",
+    earlierShow: "તેમને બતાવો",
+    chipEarlier: "અગાઉનું બાકી",
+    rowEarlier: "અગાઉનું બાકી:",
+    rowEarlierHapta: "હપ્તો {amount} ({months})",
+    rowEarlierInterest: "ઉપાડનું વ્યાજ {amount}",
     title: "માસિક હપ્તો",
     perMember: "દરેક સભ્યના {amount}, દર મહિનાની {day} તારીખ સુધી",
     summary: "મહિનાનો સારાંશ",

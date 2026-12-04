@@ -14,10 +14,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CollectDialog } from "./collect-dialog";
-import { useT } from "@/i18n/client";
+import { CollectDuesDialog } from "@/features/members/collect-dues-dialog";
+import { useLang, useT } from "@/i18n/client";
+import { monthName } from "@/i18n/core";
 import { useMoney } from "@/components/app/currency";
 
-type Filter = "" | "due" | "paid";
+type Filter = "" | "due" | "paid" | "earlier";
+
+/** what the member still owes from the months before the one shown */
+const earlierOf = (r: MonthRow) => (r.earlier?.haptaPaise ?? 0) + (r.earlier?.interestPaise ?? 0);
 
 /** "×3" — this member pays 3 haptas a month */
 export function SharesChip({ n, className }: { n: number; className?: string }) {
@@ -57,21 +62,24 @@ export function MonthSwitcher({ month, label, base, prev, next }: { month: strin
 }
 
 /**
- * Who has paid this month. Search and the All / Due / Paid chips filter instantly on the phone;
- * each unpaid row has one big "Collect" button showing the amount.
+ * Who has paid this month. Search and the All / Due / Paid / Earlier pending chips filter instantly
+ * on the phone; each unpaid row has one big "Collect" button showing the amount. A member who
+ * still owes hapta or upad interest from earlier months has it shown on their row, and — for this
+ * month or a past one (`collectAll`) — the Collect button takes everything they owe in one go.
  */
-export function MonthList({ orgId, rows, period, canCollect, initialFilter }: { orgId: string; rows: MonthRow[]; period: string; canCollect: boolean; initialFilter: string }) {
+export function MonthList({ orgId, rows, period, canCollect, initialFilter, collectAll = false }: { orgId: string; rows: MonthRow[]; period: string; canCollect: boolean; initialFilter: string; collectAll?: boolean }) {
   const money = useMoney();
-  const [filter, setFilter] = useState<Filter>(initialFilter === "due" || initialFilter === "paid" ? initialFilter : "");
+  const lang = useLang();
+  const [filter, setFilter] = useState<Filter>(initialFilter === "due" || initialFilter === "paid" || initialFilter === "earlier" ? initialFilter : "");
   const [q, setQ] = useState("");
   const t = useT();
-  const counts = useMemo(() => ({ all: rows.length, due: rows.filter((r) => r.outstandingPaise > 0).length, paid: rows.filter((r) => r.status === "paid").length }), [rows]);
+  const counts = useMemo(() => ({ all: rows.length, due: rows.filter((r) => r.outstandingPaise > 0).length, paid: rows.filter((r) => r.status === "paid").length, earlier: rows.filter((r) => earlierOf(r) > 0).length }), [rows]);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows
-      .filter((r) => (filter === "due" ? r.outstandingPaise > 0 : filter === "paid" ? r.status === "paid" : true))
+      .filter((r) => (filter === "due" ? r.outstandingPaise > 0 : filter === "paid" ? r.status === "paid" : filter === "earlier" ? earlierOf(r) > 0 : true))
       .filter((r) => !needle || `${r.member?.name ?? ""} ${r.member?.membershipNumber ?? ""} ${r.member?.phone ?? ""}`.toLowerCase().includes(needle))
-      .sort((a, b) => Number(b.outstandingPaise > 0) - Number(a.outstandingPaise > 0));
+      .sort((a, b) => Number(b.outstandingPaise > 0 || earlierOf(b) > 0) - Number(a.outstandingPaise > 0 || earlierOf(a) > 0));
   }, [rows, filter, q]);
 
   const chip = (k: Filter, l: string, n: number) => (
@@ -106,6 +114,7 @@ export function MonthList({ orgId, rows, period, canCollect, initialFilter }: { 
           {chip("", t("monthly.chipAll"), counts.all)}
           {chip("due", t("monthly.chipToCollect"), counts.due)}
           {chip("paid", t("monthly.chipPaid"), counts.paid)}
+          {counts.earlier > 0 && chip("earlier", t("monthly.chipEarlier"), counts.earlier)}
         </div>
       </div>
 
@@ -123,6 +132,8 @@ export function MonthList({ orgId, rows, period, canCollect, initialFilter }: { 
             const name = r.member?.name ?? "—";
             const due = r.outstandingPaise > 0;
             const receipt = r.payments.at(-1)?.receiptId;
+            const earlier = earlierOf(r);
+            const months = (r.earlier?.haptaMonths ?? []).map((m) => monthName(lang, m, "short")).join(", ");
             return (
               <li key={r.installmentId} className={cn("flex items-center gap-3 rounded-2xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.06] md:rounded-none md:px-4 md:shadow-none md:ring-0", !due && "bg-card/70")}>
                 <MemberAvatar name={name} />
@@ -141,16 +152,29 @@ export function MonthList({ orgId, rows, period, canCollect, initialFilter }: { 
                         {t("monthly.paidOf", { a: money.fmt(r.collectedPaise), b: money.fmt(r.expectedPaise) })}
                       </span>
                     )}
-                    {r.lastPaymentDate && !due && (
+                    {r.lastPaymentDate && !due && !earlier && (
                       <span className="truncate">
                         {formatDate(r.lastPaymentDate)}
                         {r.recordedBy.length ? ` · ${r.recordedBy.join(", ")}` : ""}
                       </span>
                     )}
                   </div>
+                  {earlier > 0 && (
+                    <p className="mt-1 text-xs font-medium text-rose-700 dark:text-rose-300">
+                      {t("monthly.rowEarlier")}{" "}
+                      {[
+                        r.earlier!.haptaPaise > 0 && t("monthly.rowEarlierHapta", { amount: money.fmt(r.earlier!.haptaPaise), months }),
+                        r.earlier!.interestPaise > 0 && t("monthly.rowEarlierInterest", { amount: money.fmt(r.earlier!.interestPaise) }),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  {canCollect && r.state === "active" && due ? (
+                  {canCollect && collectAll && earlier > 0 ? (
+                    <CollectDuesDialog memberId={r.memberId} memberName={name} duePaise={earlier + (r.state === "active" ? r.outstandingPaise : 0)} />
+                  ) : canCollect && r.state === "active" && due ? (
                     <CollectDialog installmentId={r.installmentId} memberName={name} period={period} outstandingPaise={r.outstandingPaise} size="sm" showAmount />
                   ) : due ? (
                     <Money paise={r.outstandingPaise} className="font-bold text-destructive" />

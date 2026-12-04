@@ -436,6 +436,13 @@ export const en = {
     mySchemes: "My schemes",
   },
   monthly: {
+    earlierTitle: "Still pending from earlier months",
+    earlierDesc: "Hapta {h} · upad interest {i} · {n} members",
+    earlierShow: "Show them",
+    chipEarlier: "Earlier pending",
+    rowEarlier: "Earlier pending:",
+    rowEarlierHapta: "hapta {amount} ({months})",
+    rowEarlierInterest: "upad interest {amount}",
     title: "Monthly hapta",
     perMember: "{amount} per member, due by day {day} of each month",
     summary: "Month summary",

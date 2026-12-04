@@ -465,6 +465,8 @@ export interface MonthRow {
   lastPaymentDate: string | null;
   recordedBy: string[];
   payments: { _id: string; date: string; receiptId?: string; amountPaise: number }[];
+  /** still unpaid from the months before this one (YYYY-MM months) */
+  earlier?: { haptaPaise: number; haptaMonths: string[]; interestPaise: number; interestMonths: string[] };
 }
 
 export interface MonthView {
@@ -486,6 +488,10 @@ export interface MonthView {
     overdue: number;
     waived: number;
     cashReceivedInMonthPaise: number;
+    /** still unpaid from the months before this one, for everyone */
+    earlierHaptaPaise?: number;
+    earlierInterestPaise?: number;
+    earlierMembers?: number;
   };
 }
 

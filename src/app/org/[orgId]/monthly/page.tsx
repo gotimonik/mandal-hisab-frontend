@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownToLine, BarChart3, CalendarClock, CalendarDays } from "lucide-react";
+import { ArrowDownToLine, BarChart3, CalendarClock, CalendarDays, History } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
 import { can, getOrg, getMoney } from "@/lib/server/data";
 import type { FundLoanMonth, MonthView } from "@/lib/types";
@@ -127,7 +127,24 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
         </div>
       </div>
 
-      <MonthList orgId={orgId} rows={view.rows} period={monthName(m)} canCollect={canCollect} initialFilter={filter} />
+      {(s.earlierHaptaPaise ?? 0) + (s.earlierInterestPaise ?? 0) > 0 && (
+        <section aria-label={t("monthly.earlierTitle")} className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-rose-500/8 px-4 py-3 ring-1 ring-rose-500/20">
+          <IconChip tone="rose" size="sm">
+            <History />
+          </IconChip>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-rose-800 dark:text-rose-200">
+              {t("monthly.earlierTitle")} · <Money paise={(s.earlierHaptaPaise ?? 0) + (s.earlierInterestPaise ?? 0)} />
+            </p>
+            <p className="text-xs text-rose-700/90 dark:text-rose-300/90">{t("monthly.earlierDesc", { h: money.fmt(s.earlierHaptaPaise ?? 0), i: money.fmt(s.earlierInterestPaise ?? 0), n: s.earlierMembers ?? 0 })}</p>
+          </div>
+          <Link href={`${base}?month=${m}&show=earlier`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            {t("monthly.earlierShow")}
+          </Link>
+        </section>
+      )}
+
+      <MonthList key={filter} orgId={orgId} rows={view.rows} period={monthName(m)} canCollect={canCollect} initialFilter={filter} collectAll={m <= thisMonth} />
 
       {loans.rows.length > 0 && (
         <section className="mt-8" aria-label={t("ax.upadInterest")}>

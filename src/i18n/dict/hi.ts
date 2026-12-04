@@ -438,6 +438,13 @@ export const hi: Dict = {
     mySchemes: "मेरी योजनाएँ",
   },
   monthly: {
+    earlierTitle: "पिछले महीनों का अभी बकाया",
+    earlierDesc: "हफ़्ता {h} · उपाड़ का ब्याज {i} · {n} सदस्य",
+    earlierShow: "उन्हें दिखाएँ",
+    chipEarlier: "पिछला बकाया",
+    rowEarlier: "पिछला बकाया:",
+    rowEarlierHapta: "हफ़्ता {amount} ({months})",
+    rowEarlierInterest: "उपाड़ का ब्याज {amount}",
     title: "मासिक हफ़्ता",
     perMember: "हर सदस्य {amount}, हर महीने की {day} तारीख़ तक",
     summary: "महीने का सारांश",
