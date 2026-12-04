@@ -22,6 +22,7 @@ import { AdjustBalanceDialog, OpeningBalanceDialog } from "@/features/savings/ba
 import { WithdrawalDialog } from "@/features/withdrawals/withdrawal-form";
 import { JoiningDueCard, LeaveMandalDialog } from "@/features/members/membership-dialogs";
 import { WhatsAppButton } from "@/components/app/whatsapp-button";
+import { MemberLinkDialog } from "@/features/members/member-link-dialog";
 import { monthName } from "@/i18n/core";
 
 /** what the member owes now (GET …/dues) — only what the WhatsApp reminder needs */
@@ -127,6 +128,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/o
           <>
             {can(org, "members.manage") && <MemberDialog orgId={orgId} member={m} />}
             {remind && <WhatsAppButton phone={m.phone} text={remind} label={tr("wa.remind")} size="default" />}
+            {can(org, "members.manage") && live && m.status !== "left" && <MemberLinkDialog orgId={orgId} memberId={m._id} memberName={m.name} phone={m.phone} mandalName={org.name} />}
             {can(org, "payments.record") && (
               <Link href={`/org/${orgId}/collections?new=1&memberId=${m._id}`} className={buttonVariants({ variant: "outline" })}>
                 <HandCoins /> {tr("mem.recordPay")}
