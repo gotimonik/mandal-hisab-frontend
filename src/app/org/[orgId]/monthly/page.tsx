@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownToLine, BarChart3, CalendarClock, CalendarDays, History } from "lucide-react";
+import { ArrowDownToLine, BarChart3, CalendarClock, CalendarDays, HandCoins, History } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
 import { can, getOrg, getMoney } from "@/lib/server/data";
 import type { FundLoanMonth, MonthView } from "@/lib/types";
@@ -72,6 +72,11 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
             {can(org, "reports.view") && (
               <Link href={`${base}/report?month=${m}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <BarChart3 /> {t("monthly.summary")}
+              </Link>
+            )}
+            {canCollect && (
+              <Link href={`/org/${orgId}/collect`} className={buttonVariants({ size: "sm" })}>
+                <HandCoins /> {t("cday.title")}
               </Link>
             )}
             {can(org, "members.view") && (

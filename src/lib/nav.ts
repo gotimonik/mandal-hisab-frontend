@@ -89,7 +89,7 @@ export function buildQuickActions(orgId: string, perms: string[], role: string, 
   const base = `/org/${orgId}`;
   const live = opts.live;
   const items: (QuickAction & { when: boolean })[] = [
-    { key: "collect", label: t("quick.collect"), hint: "Cash from members", href: `${base}/monthly?show=due`, icon: "collect", tone: "indigo", when: live && can("payments.record") },
+    { key: "collect", label: t("quick.collect"), hint: "Cash from members", href: `${base}/collect`, icon: "collect", tone: "indigo", when: live && can("payments.record") },
     { key: "receive", label: t("quick.receive"), hint: "Interest or return", href: `${base}/fund-loans`, icon: "receive", tone: "orange", when: live && can("payments.record") && can("members.view") },
     { key: "give", label: t("quick.give"), hint: "From the fund", href: `${base}/fund-loans?new=1`, icon: "give", tone: "amber", when: live && can("withdrawals.record") },
     { key: "withdraw", label: t("quick.withdraw"), hint: "Pay out savings", href: `${base}/withdrawals?new=1`, icon: "withdraw", tone: "rose", when: live && can("withdrawals.record") },
