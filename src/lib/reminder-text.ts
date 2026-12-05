@@ -129,9 +129,9 @@ export function groupReminder(rows: ReminderRow[], c: ReminderContext, opts: { n
       r.interestPaise > 0 && t("remind.shortInterest", { amount: money.fmt(r.interestPaise) }),
       r.installmentPaise > 0 && t("remind.shortInstallment", { amount: money.fmt(r.installmentPaise) }),
     ].filter(Boolean);
-    if (earlier.length) out.push(`   🔴 ${t("remind.groupEarlier", { parts: earlier.join(" · ") })}`);
-    if (current.length) out.push(`   🟢 ${t("remind.groupThis", { parts: current.join(" · ") })}`);
-    out.push(`   👉 ${t("remind.groupItemTotal", { amount: money.fmt(r.totalPaise) })}`, "");
+    if (earlier.length) out.push(`   ▸ ${t("remind.groupEarlier", { parts: earlier.join(" · ") })}`);
+    if (current.length) out.push(`   ▸ ${t("remind.groupThis", { parts: current.join(" · ") })}`);
+    out.push(`   ➤ ${t("remind.groupItemTotal", { amount: money.fmt(r.totalPaise) })}`, "");
   });
 
   if (opts.namePaid && paid.length) out.push(t("remind.groupAllPaid", { names: paid.map((r) => r.name).join(", ") }), "");

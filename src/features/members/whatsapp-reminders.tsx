@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 type Ctx = Omit<ReminderContext, "t" | "lang" | "money">;
 
-/** past this a wa.me link can arrive without its text on some phones: Copy is the safe way then */
+/** past this a WhatsApp link can arrive without its text on some phones: Copy is the safe way then */
 const LONG = 3500;
 
 async function copyText(text: string) {

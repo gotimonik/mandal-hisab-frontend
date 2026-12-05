@@ -12,7 +12,11 @@ export function waNumber(phone?: string | null): string {
   return d.length >= 11 && d.length <= 15 ? d : "";
 }
 
+/**
+ * api.whatsapp.com rather than wa.me: wa.me's redirect to WhatsApp Web / desktop breaks emoji
+ * (they arrive as "�"); this address passes the text on as it is.
+ */
 export function waLink(phone: string | null | undefined, text: string): string {
   const n = waNumber(phone);
-  return `https://wa.me/${n}?text=${encodeURIComponent(text)}`;
+  return `https://api.whatsapp.com/send?${n ? `phone=${n}&` : ""}text=${encodeURIComponent(text)}`;
 }

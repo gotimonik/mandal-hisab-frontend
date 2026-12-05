@@ -37,7 +37,7 @@ export function AnalyticsClicks() {
       const href = (el as HTMLAnchorElement).getAttribute("href") ?? "";
       if (href.startsWith("mailto:")) track("contact_click", { channel: "email", page: pagePath() });
       else if (href.startsWith("tel:")) track("contact_click", { channel: "phone", page: pagePath() });
-      else if (href.includes("wa.me/")) track("contact_click", { channel: "whatsapp", page: pagePath() });
+      else if ((href.includes("wa.me/") || href.includes("api.whatsapp.com/"))) track("contact_click", { channel: "whatsapp", page: pagePath() });
       else if (href.startsWith("/api/export")) {
         const report = (decodeURIComponent(href).match(/\/(?:reports\/)?([a-z-]+)(?:\?|&|$)/)?.[1] ?? "export").replace(/-/g, "_");
         track("export_csv", { report, page: pagePath() });
