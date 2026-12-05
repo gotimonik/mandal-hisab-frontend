@@ -23,15 +23,7 @@ import { WithdrawalDialog } from "@/features/withdrawals/withdrawal-form";
 import { JoiningDueCard, LeaveMandalDialog } from "@/features/members/membership-dialogs";
 import { WhatsAppButton } from "@/components/app/whatsapp-button";
 import { MemberLinkDialog } from "@/features/members/member-link-dialog";
-import { monthName } from "@/i18n/core";
-
-/** what the member owes now (GET …/dues) — only what the WhatsApp reminder needs */
-interface Dues {
-  hapta: { duePaise: number; months: { period: string; dueDate: string; outstandingPaise: number }[] };
-  interest: { toPayPaise: number } | null;
-  installment: { duePaise: number } | null;
-  totalPaise: number;
-}
+import { memberReminder, type ReminderRow } from "@/lib/reminder-text";
 
 /** A small card: coloured icon chip + title, then its content. */
 function InfoCard({ tone, icon, title, children }: { tone: Tone; icon: React.ReactNode; title: string; children: React.ReactNode }) {
@@ -66,23 +58,13 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/o
   // getOrg is already in flight above (and cached), so this resolves without a second wait
   const money = await getMoney(orgId);
   const { t: tr, lang } = await getT();
-  const dues = can(org, "payments.record") && detail.member.status !== "left" ? await api<Dues>(`/orgs/${orgId}/members/${memberId}/dues`).catch(() => null) : null;
-  const remind =
-    dues && dues.totalPaise > 0
-      ? tr("wa.remindText", {
-          name: detail.member.name,
-          mandal: org.name,
-          amount: money.fmt(dues.totalPaise),
-          date: formatDate(dues.hapta.months.at(-1)?.dueDate ?? new Date().toISOString()),
-          details: [
-            ...dues.hapta.months.map((h) => tr("wa.hapta", { month: monthName(lang, h.dueDate.slice(0, 7), "short"), amount: money.fmt(h.outstandingPaise) })),
-            (dues.interest?.toPayPaise ?? 0) > 0 && tr("wa.interest", { amount: money.fmt(dues.interest!.toPayPaise) }),
-            (dues.installment?.duePaise ?? 0) > 0 && tr("wa.installment", { amount: money.fmt(dues.installment!.duePaise) }),
-          ]
-            .filter(Boolean)
-            .join("\n"),
-        })
+  // the WhatsApp reminder: earlier dues, this month and the total, in sections
+  const sheet =
+    can(org, "payments.record") && detail.member.status === "active"
+      ? await api<{ month: string; haptaDueDay: number | null; upadDueDay: number; rows: ReminderRow[] }>(`/orgs/${orgId}/collection-sheet${qs({ month: "current", memberId })}`).catch(() => null)
       : null;
+  const due = sheet?.rows[0];
+  const remind = sheet && due && due.totalPaise > 0 ? memberReminder(due, { t: tr, lang, money, mandal: org.name, month: sheet.month, haptaDueDay: sheet.haptaDueDay, upadDueDay: sheet.upadDueDay }) : null;
   const pendingInvite = invitations.find((i) => i.memberId === memberId);
   const canInvite = can(org, "memberships.manage") && org.status !== "archived";
   const memberLoans = fundLoans.items.filter((l) => l.status !== "cancelled");

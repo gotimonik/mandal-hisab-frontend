@@ -18,6 +18,14 @@ import { ChangeHaptaDialog, HaptaSetupForm } from "@/features/monthly/hapta-setu
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { getT } from "@/i18n/server";
 import { monthName as monthNameL } from "@/i18n/core";
+import type { ReminderRow } from "@/lib/reminder-text";
+
+interface RemindSheet {
+  month: string;
+  haptaDueDay: number | null;
+  upadDueDay: number;
+  rows: ReminderRow[];
+}
 
 export const metadata = { title: "Monthly hapta" };
 
@@ -37,6 +45,8 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
   const money = await getMoney(orgId);
   const base = `/org/${orgId}/monthly`;
   const canCollect = can(org, "payments.record") && org.status === "active";
+  // each member's WhatsApp reminder: what is due now (earlier months and this month), in sections
+  const remindSheet = canCollect ? await api<RemindSheet>(`/orgs/${orgId}/collection-sheet${qs({ month: "current" })}`).catch(() => null) : null;
   const isAdmin = can(org, "org.settings.manage");
   const hapta = org.settings.monthlyHapta;
   const { t, lang } = await getT();
@@ -154,7 +164,9 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
         </section>
       )}
 
-      <MonthList key={filter} orgId={orgId} rows={view.rows} period={monthName(m)} canCollect={canCollect} initialFilter={filter} collectAll={m <= thisMonth} mandalName={org.name} />
+      <MonthList key={filter} orgId={orgId} rows={view.rows} period={monthName(m)} canCollect={canCollect} initialFilter={filter} collectAll={m <= thisMonth} mandalName={org.name}
+        reminders={remindSheet ? { month: remindSheet.month, haptaDueDay: remindSheet.haptaDueDay, upadDueDay: remindSheet.upadDueDay, rows: remindSheet.rows } : undefined}
+      />
 
       {loans.rows.length > 0 && (
         <section className="mt-8" aria-label={t("ax.upadInterest")}>

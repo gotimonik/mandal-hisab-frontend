@@ -20,6 +20,7 @@ import { monthName } from "@/i18n/core";
 import { WhatsAppButton } from "@/components/app/whatsapp-button";
 import { formatDate as fmtDate } from "@/lib/format";
 import { useMoney } from "@/components/app/currency";
+import { memberReminder, type ReminderRow } from "@/lib/reminder-text";
 
 type Filter = "" | "due" | "paid" | "earlier";
 
@@ -69,12 +70,32 @@ export function MonthSwitcher({ month, label, base, prev, next }: { month: strin
  * still owes hapta or upad interest from earlier months has it shown on their row, and — for this
  * month or a past one (`collectAll`) — the Collect button takes everything they owe in one go.
  */
-export function MonthList({ orgId, rows, period, canCollect, initialFilter, collectAll = false, mandalName }: { orgId: string; rows: MonthRow[]; period: string; canCollect: boolean; initialFilter: string; collectAll?: boolean; mandalName?: string }) {
+export function MonthList({
+  orgId,
+  rows,
+  period,
+  canCollect,
+  initialFilter,
+  collectAll = false,
+  mandalName,
+  reminders,
+}: {
+  orgId: string;
+  rows: MonthRow[];
+  period: string;
+  canCollect: boolean;
+  initialFilter: string;
+  collectAll?: boolean;
+  mandalName?: string;
+  /** what each member has to pay now (the collection sheet for this month), for the WhatsApp reminder */
+  reminders?: { month: string; haptaDueDay: number | null; upadDueDay: number; rows: ReminderRow[] };
+}) {
   const money = useMoney();
   const lang = useLang();
   const [filter, setFilter] = useState<Filter>(initialFilter === "due" || initialFilter === "paid" || initialFilter === "earlier" ? initialFilter : "");
   const [q, setQ] = useState("");
   const t = useT();
+  const remindRows = useMemo(() => new Map((reminders?.rows ?? []).map((r) => [r.memberId, r])), [reminders]);
   const counts = useMemo(() => ({ all: rows.length, due: rows.filter((r) => r.outstandingPaise > 0).length, paid: rows.filter((r) => r.status === "paid").length, earlier: rows.filter((r) => earlierOf(r) > 0).length }), [rows]);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -138,8 +159,13 @@ export function MonthList({ orgId, rows, period, canCollect, initialFilter, coll
             const months = (r.earlier?.haptaMonths ?? []).map((m) => monthName(lang, m, "short")).join(", ");
             const owed = (r.state === "active" ? r.outstandingPaise : 0) + earlier;
             // the reminder, typed out for WhatsApp: what's due this month and from before
+            const sheetRow = remindRows.get(r.memberId);
             const remind =
-              canCollect && owed > 0
+              canCollect && reminders && sheetRow
+                ? sheetRow.totalPaise > 0
+                  ? memberReminder(sheetRow, { t, lang, money, mandal: mandalName ?? "", month: reminders.month, haptaDueDay: reminders.haptaDueDay, upadDueDay: reminders.upadDueDay })
+                  : null
+                : canCollect && owed > 0
                 ? t("wa.remindText", {
                     name,
                     mandal: mandalName ?? "",

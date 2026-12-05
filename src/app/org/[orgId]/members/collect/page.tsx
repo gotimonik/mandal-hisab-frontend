@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { api, qs } from "@/lib/server/api";
-import { getMoney, getOrg } from "@/lib/server/data";
+import { can, getMoney, getOrg } from "@/lib/server/data";
 import { PageHeader } from "@/components/app/page-header";
 import { ShareDocument } from "@/components/app/share-document";
 import { PrintButton } from "@/components/app/print-button";
@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { getT } from "@/i18n/server";
 import { monthName as monthNameL } from "@/i18n/core";
 import { CollectMonthSelect } from "@/features/monthly/collect-month-select";
+import { WhatsAppReminders } from "@/features/members/whatsapp-reminders";
 
 export const metadata = { title: "Collection sheet" };
 
@@ -17,6 +18,7 @@ interface Row {
   memberId: string;
   membershipNumber: string;
   name: string;
+  phone: string | null;
   shares: number;
   haptaPaise: number;
   interestPaise: number;
@@ -27,6 +29,8 @@ interface Row {
   earlierPaise: number;
   advanceUsedPaise: number;
   totalPaise: number;
+  haptaMonths: { month: string; paise: number }[];
+  interestMonths: { month: string; paise: number }[];
 }
 
 interface CollectionSheet {
@@ -41,7 +45,7 @@ interface CollectionSheet {
   members: number;
   toCollectCount: number;
   rows: Row[];
-  totals: Omit<Row, "memberId" | "membershipNumber" | "name">;
+  totals: Omit<Row, "memberId" | "membershipNumber" | "name" | "phone" | "haptaMonths" | "interestMonths">;
 }
 
 /** the sheet's colour: a calm indigo (the hisab sheet is green, so the two aren't mixed up); red for old dues */
@@ -174,6 +178,11 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
         label={t("collectSheet.pickMonth")}
         options={s.months.map((m) => ({ value: m, label: m === s.currentMonth ? `${monthName(m)} · ${t("collectSheet.thisMonth")}` : monthName(m) }))}
       />
+
+      {/* WhatsApp: the whole list for the group, or each member's own message */}
+      {can(org, "payments.record") && (
+        <WhatsAppReminders orgId={orgId} rows={s.rows} ctx={{ mandal: s.mandal, month: s.month, haptaDueDay: s.haptaDueDay, upadDueDay: s.upadDueDay, asOf: s.asOf }} />
+      )}
 
       <div className="pb-2">
         <article id="collect-sheet" className="@container w-full rounded-3xl bg-white text-zinc-900 shadow-card ring-1 ring-zinc-200 print:rounded-none print:shadow-none print:ring-0">
