@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownToLine, BarChart3, CalendarClock, CalendarDays, HandCoins, History, Lock } from "lucide-react";
+import { ArrowDownToLine, CalendarClock, CalendarDays, HandCoins, History } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
 import { can, getOrg, getMoney } from "@/lib/server/data";
 import type { FundLoanMonth, MonthView } from "@/lib/types";
@@ -14,7 +14,8 @@ import { paiseToRupeeInput } from "@/lib/format";
 import { requestMonth } from "@/lib/server/today";
 import { MonthList, MonthSwitcher } from "@/features/monthly/month-list";
 import { IconChip, ProgressBar } from "@/components/app/bits";
-import { ChangeDueDayDialog, ChangeHaptaDialog, HaptaSetupForm } from "@/features/monthly/hapta-setup";
+import { HaptaSetupForm } from "@/features/monthly/hapta-setup";
+import { MonthlyMoreMenu } from "@/features/monthly/monthly-more-menu";
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { getT } from "@/i18n/server";
 import { monthName as monthNameL } from "@/i18n/core";
@@ -79,11 +80,6 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
         description={t("monthly.perMember", { amount: money.fmt(hapta.amountPaise), day: hapta.dueDay })}
         actions={
           <>
-            {can(org, "reports.view") && (
-              <Link href={`${base}/report?month=${m}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <BarChart3 /> {t("monthly.summary")}
-              </Link>
-            )}
             {canCollect && (
               <Link href={`/org/${orgId}/collect`} className={buttonVariants({ size: "sm" })}>
                 <HandCoins /> {t("cday.title")}
@@ -94,13 +90,12 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
                 <CalendarClock /> {t("collectSheet.button")}
               </Link>
             )}
-            {can(org, "payments.view") && (
-              <Link href={`/org/${orgId}/month-close`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <Lock /> {t("mclose.button")}
-              </Link>
-            )}
-            {isAdmin && <ChangeHaptaDialog currentRupees={paiseToRupeeInput(hapta.amountPaise)} nextMonth={addMonths(thisMonth, 1)} />}
-            {isAdmin && <ChangeDueDayDialog dueDay={hapta.dueDay} thisMonth={thisMonth} startMonth={new Date(hapta.startDate).toISOString().slice(0, 7)} />}
+            {/* the rest, less often used, in one menu */}
+            <MonthlyMoreMenu
+              summaryHref={can(org, "reports.view") ? `${base}/report?month=${m}` : null}
+              closeHref={can(org, "payments.view") ? `/org/${orgId}/month-close` : null}
+              hapta={isAdmin ? { currentRupees: paiseToRupeeInput(hapta.amountPaise), nextMonth: addMonths(thisMonth, 1), dueDay: hapta.dueDay, thisMonth, startMonth: new Date(hapta.startDate).toISOString().slice(0, 7) } : null}
+            />
           </>
         }
       />

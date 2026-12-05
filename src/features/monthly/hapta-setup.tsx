@@ -102,10 +102,11 @@ function ChangeForm({ currentRupees, nextMonth }: { currentRupees: string; nextM
   );
 }
 
-export function ChangeHaptaDialog({ currentRupees, nextMonth }: { currentRupees: string; nextMonth: string }) {
+/** `open` / `onOpenChange`: opened from somewhere else (a menu), with no button of its own */
+export function ChangeHaptaDialog({ currentRupees, nextMonth, open, onOpenChange }: { currentRupees: string; nextMonth: string; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const t = useT();
   return (
-    <FormDialog trigger={<><Pencil /> {t("hs.change")}</>} triggerVariant="outline" triggerSize="sm" title={t("hs.changeTitle")} description={t("hs.changeDesc")} icon={<Pencil />} tone="indigo">
+    <FormDialog open={open} onOpenChange={onOpenChange} trigger={open === undefined ? <><Pencil /> {t("hs.change")}</> : null} triggerVariant="outline" triggerSize="sm" title={t("hs.changeTitle")} description={t("hs.changeDesc")} icon={<Pencil />} tone="indigo">
       <ChangeForm currentRupees={currentRupees} nextMonth={nextMonth} />
     </FormDialog>
   );
@@ -142,10 +143,10 @@ function DueDayForm({ dueDay, thisMonth, startMonth }: { dueDay: number; thisMon
 }
 
 /** Change the day of the month the hapta is due (this month on, or from an earlier month). */
-export function ChangeDueDayDialog({ dueDay, thisMonth, startMonth }: { dueDay: number; thisMonth: string; startMonth: string }) {
+export function ChangeDueDayDialog({ dueDay, thisMonth, startMonth, open, onOpenChange }: { dueDay: number; thisMonth: string; startMonth: string; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const t = useT();
   return (
-    <FormDialog trigger={<><CalendarClock /> {t("hs.dueChange")}</>} triggerVariant="outline" triggerSize="sm" title={t("hs.dueTitle")} description={t("hs.dueDesc")} icon={<CalendarClock />} tone="indigo" openParam="dueday">
+    <FormDialog open={open} onOpenChange={onOpenChange} trigger={open === undefined ? <><CalendarClock /> {t("hs.dueChange")}</> : null} triggerVariant="outline" triggerSize="sm" title={t("hs.dueTitle")} description={t("hs.dueDesc")} icon={<CalendarClock />} tone="indigo" openParam="dueday">
       <DueDayForm dueDay={dueDay} thisMonth={thisMonth} startMonth={startMonth} />
     </FormDialog>
   );
