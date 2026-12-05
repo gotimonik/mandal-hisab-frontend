@@ -14,7 +14,7 @@ import { paiseToRupeeInput } from "@/lib/format";
 import { requestMonth } from "@/lib/server/today";
 import { MonthList, MonthSwitcher } from "@/features/monthly/month-list";
 import { IconChip, ProgressBar } from "@/components/app/bits";
-import { ChangeHaptaDialog, HaptaSetupForm } from "@/features/monthly/hapta-setup";
+import { ChangeDueDayDialog, ChangeHaptaDialog, HaptaSetupForm } from "@/features/monthly/hapta-setup";
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { getT } from "@/i18n/server";
 import { monthName as monthNameL } from "@/i18n/core";
@@ -100,6 +100,7 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
               </Link>
             )}
             {isAdmin && <ChangeHaptaDialog currentRupees={paiseToRupeeInput(hapta.amountPaise)} nextMonth={addMonths(thisMonth, 1)} />}
+            {isAdmin && <ChangeDueDayDialog dueDay={hapta.dueDay} thisMonth={thisMonth} startMonth={new Date(hapta.startDate).toISOString().slice(0, 7)} />}
           </>
         }
       />

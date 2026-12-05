@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { CalendarCheck2, CalendarDays, Pencil, Rocket } from "lucide-react";
+import { CalendarCheck2, CalendarClock, CalendarDays, Pencil, Rocket } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FormError } from "@/components/app/field";
@@ -107,6 +107,46 @@ export function ChangeHaptaDialog({ currentRupees, nextMonth }: { currentRupees:
   return (
     <FormDialog trigger={<><Pencil /> {t("hs.change")}</>} triggerVariant="outline" triggerSize="sm" title={t("hs.changeTitle")} description={t("hs.changeDesc")} icon={<Pencil />} tone="indigo">
       <ChangeForm currentRupees={currentRupees} nextMonth={nextMonth} />
+    </FormDialog>
+  );
+}
+
+const DueDaySchema = z.object({ dueDay: z.coerce.number().int().min(1, "1–28").max(28, "1–28"), fromMonth: month });
+
+function DueDayForm({ dueDay, thisMonth, startMonth }: { dueDay: number; thisMonth: string; startMonth: string }) {
+  const { orgId } = useParams<{ orgId: string }>();
+  const close = useDialogClose();
+  const t = useT();
+  const form = useForm<z.input<typeof DueDaySchema>, unknown, z.output<typeof DueDaySchema>>({ resolver: zodResolver(DueDaySchema), defaultValues: { dueDay, fromMonth: thisMonth } });
+  const { submit, pending, error } = useApiSubmit(form);
+  const e = form.formState.errors;
+  return (
+    <form
+      noValidate
+      className="grid grid-cols-1 gap-3"
+      onSubmit={form.handleSubmit((v) => submit<{ dueDay: number }>({ path: `/orgs/${orgId}/monthly-hapta/due-day`, body: v }, { success: t("hs.dueDone", { day: v.dueDay }), onSuccess: close }))}
+    >
+      <FormError message={error} />
+      <Field label={t("hs.newDueDay")} htmlFor="hd-day" error={e.dueDay?.message} hint={t("hs.dueDayHint")}>
+        <Input id="hd-day" type="number" inputMode="numeric" min={1} max={28} {...form.register("dueDay")} />
+      </Field>
+      <Field label={t("hs.dueFrom")} htmlFor="hd-month" error={e.fromMonth?.message} hint={t("hs.dueFromHint")}>
+        <Input id="hd-month" type="month" min={startMonth} {...form.register("fromMonth")} />
+      </Field>
+      <FormNote>{t("hs.dueNote")}</FormNote>
+      <SubmitButton pending={pending} icon={<CalendarCheck2 />}>
+        {t("hs.dueSave")}
+      </SubmitButton>
+    </form>
+  );
+}
+
+/** Change the day of the month the hapta is due (this month on, or from an earlier month). */
+export function ChangeDueDayDialog({ dueDay, thisMonth, startMonth }: { dueDay: number; thisMonth: string; startMonth: string }) {
+  const t = useT();
+  return (
+    <FormDialog trigger={<><CalendarClock /> {t("hs.dueChange")}</>} triggerVariant="outline" triggerSize="sm" title={t("hs.dueTitle")} description={t("hs.dueDesc")} icon={<CalendarClock />} tone="indigo" openParam="dueday">
+      <DueDayForm dueDay={dueDay} thisMonth={thisMonth} startMonth={startMonth} />
     </FormDialog>
   );
 }

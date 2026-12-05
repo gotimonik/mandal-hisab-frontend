@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { SummaryBand } from "@/components/app/summary-band";
 import { IconChip, SectionTitle } from "@/components/app/bits";
 import { SettingsForm } from "@/features/settings/settings-form";
-import { ChangeHaptaDialog, HaptaSetupForm } from "@/features/monthly/hapta-setup";
+import { ChangeDueDayDialog, ChangeHaptaDialog, HaptaSetupForm } from "@/features/monthly/hapta-setup";
 import { ChangeStartDialog } from "@/features/monthly/change-start-dialog";
 import { formatDate, paiseToRupeeInput } from "@/lib/format";
 import { requestMonth } from "@/lib/server/today";
@@ -93,6 +93,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
                   <span className="flex flex-wrap gap-2">
                     <ChangeStartDialog orgId={orgId} currentMonth={new Date(h.startDate).toISOString().slice(0, 7)} />
                     <ChangeHaptaDialog currentRupees={paiseToRupeeInput(h.amountPaise)} nextMonth={monthAfter(thisMonth)} />
+                    <ChangeDueDayDialog dueDay={h.dueDay} thisMonth={thisMonth} startMonth={new Date(h.startDate).toISOString().slice(0, 7)} />
                   </span>
                 )}
               </div>
