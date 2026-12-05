@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpDown, Ellipsis, Languages, Upload } from "lucide-react";
+import { ArrowUpDown, Ellipsis, Languages, Phone, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ImportMembersDialog } from "@/features/members/import-dialog";
@@ -21,6 +21,9 @@ export function MembersMoreMenu({ orgId }: { orgId: string }) {
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuItem render={<Link href={`/org/${orgId}/members/order`} />}>
             <ArrowUpDown /> {t("members.reorder")}
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href={`/org/${orgId}/members/contacts`} />}>
+            <Phone /> {t("contacts.button")}
           </DropdownMenuItem>
           <DropdownMenuItem render={<Link href={`/org/${orgId}/members/names`} />}>
             <Languages /> {t("members.editNames")}

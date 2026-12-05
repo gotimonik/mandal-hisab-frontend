@@ -42,7 +42,7 @@ export default async function MembersPage({
   const page = Number(sp.page ?? 1) || 1;
   const [org, data] = await Promise.all([
     getOrg(orgId),
-    api<Paged<Member>>(
+    api<Paged<Member> & { missingPhone?: number }>(
       `/orgs/${orgId}/members${qs({ q, status, due, page, pageSize: 25 })}`,
     ),
   ]);
@@ -74,6 +74,21 @@ export default async function MembersPage({
           </>
         }
       />
+      {manage && (data.missingPhone ?? 0) > 0 && (
+        <Link
+          href={`/org/${orgId}/members/contacts`}
+          className="no-print mb-3 flex items-center gap-3 rounded-xl bg-amber-500/8 p-3 ring-1 ring-amber-500/25 hover:bg-amber-500/12"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+            <Phone className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{t("contacts.nudge", { n: data.missingPhone ?? 0 })}</span>
+            <span className="block text-xs text-muted-foreground">{t("contacts.nudgeSub")}</span>
+          </span>
+          <span className={buttonVariants({ size: "sm" })}>{t("contacts.nudgeGo")}</span>
+        </Link>
+      )}
       <SearchBox className="mb-3" defaultValue={q} placeholder={t("members.searchPh")} label={t("common.search")} buttonLabel={t("common.search")} hidden={{ status, due }} />
       <div className="no-print scrollbar-none -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label={t("common.status")}>
         {[
