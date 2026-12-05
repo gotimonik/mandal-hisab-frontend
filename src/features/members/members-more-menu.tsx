@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpDown, Ellipsis, Languages, Phone, Upload } from "lucide-react";
+import { ArrowUpDown, Copy, Ellipsis, Languages, Phone, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ImportMembersDialog } from "@/features/members/import-dialog";
@@ -18,7 +18,7 @@ export function MembersMoreMenu({ orgId }: { orgId: string }) {
         <DropdownMenuTrigger render={<Button variant="outline" />}>
           <Ellipsis /> {t("members.more")}
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuItem render={<Link href={`/org/${orgId}/members/order`} />}>
             <ArrowUpDown /> {t("members.reorder")}
           </DropdownMenuItem>
@@ -27,6 +27,9 @@ export function MembersMoreMenu({ orgId }: { orgId: string }) {
           </DropdownMenuItem>
           <DropdownMenuItem render={<Link href={`/org/${orgId}/members/names`} />}>
             <Languages /> {t("members.editNames")}
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href={`/org/${orgId}/members/copy`} />}>
+            <Copy /> {t("across.copy.button")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setImporting(true)}>
             <Upload /> {t("members.importCsv")}

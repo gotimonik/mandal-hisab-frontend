@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { APP_START, NATIVE_APP_UA, isWebOnlyPath } from "@/lib/native";
 
-const PROTECTED = ["/org", "/onboarding", "/platform", "/account", "/invite", "/personal"];
+const PROTECTED = ["/org", "/onboarding", "/platform", "/account", "/invite", "/personal", "/my-mandals", "/all-members"];
 /** Pages only for people who aren't signed in: someone signed in goes straight into the app. */
 const SIGNED_OUT_ONLY = ["/login", "/register"];
 
@@ -57,5 +57,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/login", "/register", "/", "/features", "/download", "/about", "/faq", "/benefits", "/how-it-works", "/glossary", "/guides", "/guides/:path*", "/org/:path*", "/onboarding/:path*", "/platform/:path*", "/account/:path*", "/invite/:path*", "/personal", "/personal/:path*"],
+  matcher: ["/login", "/register", "/", "/features", "/download", "/about", "/faq", "/benefits", "/how-it-works", "/glossary", "/guides", "/guides/:path*", "/org/:path*", "/onboarding/:path*", "/platform/:path*", "/account/:path*", "/invite/:path*", "/personal", "/personal/:path*", "/my-mandals", "/all-members"],
 };

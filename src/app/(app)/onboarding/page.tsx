@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, Clock, Mail, PiggyBank, ShieldCheck, Sparkles } from "lucide-react";
+import { ChevronRight, Clock, Layers, Mail, PiggyBank, ShieldCheck, Sparkles, Users } from "lucide-react";
 import { api } from "@/lib/server/api";
 import { lastOrg } from "@/lib/server/session";
 import type { Me } from "@/lib/types";
@@ -37,6 +37,12 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
     if (target) redirect(`/org/${target.id}`);
   }
   const role = (r: string) => t(`shell.roles.${r}` as Key);
+  // across Mandals: only worth a link once there are two or more
+  const running = active.filter((o) => o.role === "admin" || o.role === "manager");
+  const across = [
+    ...(active.length >= 2 ? [{ href: "/my-mandals", icon: <Layers />, tone: "sky" as const, title: t("across.mine.card"), desc: t("across.mine.cardDesc") }] : []),
+    ...(running.length >= 2 ? [{ href: "/all-members", icon: <Users />, tone: "violet" as const, title: t("across.all.card"), desc: t("across.all.cardDesc") }] : []),
+  ];
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
@@ -152,6 +158,17 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
           </section>
         )
       )}
+
+      {across.map((x) => (
+        <Link key={x.href} href={x.href} className="flex items-center gap-3 rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06] transition-colors hover:bg-muted/50 active:scale-[0.99]">
+          <IconChip tone={x.tone}>{x.icon}</IconChip>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{x.title}</span>
+            <span className="block text-xs text-muted-foreground">{x.desc}</span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </Link>
+      ))}
 
       {/* the person's own money book — outside every Mandal */}
       <Link href="/personal" className="flex items-center gap-3 rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-emerald-500/25 transition-colors hover:bg-muted/50 active:scale-[0.99]">
