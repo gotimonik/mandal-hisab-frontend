@@ -252,7 +252,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
               <col />
               <col />
               {showHapta && <col />}
-              <col className="w-[7.4rem]" />
+              <col className="w-[9.5rem]" />
             </colgroup>
             <thead className="text-[13px] leading-tight">
               <tr data-row className="bg-emerald-50 text-emerald-900">
@@ -295,8 +295,8 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
                     <td className={cn(td, "bg-amber-50/30")}>{r.interestMonthDuePaise ? <span className="rounded-lg px-1.5 py-0.5 font-semibold whitespace-nowrap tabular-nums ring-1 bg-amber-50 text-amber-800 ring-amber-200">{money.short(r.interestMonthDuePaise)}</span> : nil}</td>
                     <td className={cn(td, "bg-amber-50/30")}>{r.interestPaidMonthPaise ? <span className="rounded-lg px-1.5 py-0.5 font-semibold whitespace-nowrap tabular-nums ring-1 bg-emerald-50 text-emerald-800 ring-emerald-200">{money.short(r.interestPaidMonthPaise)}</span> : nil}</td>
                     {showHapta && <td className={td}>{amount(r.haptaDuePaise, "font-semibold text-rose-600")}</td>}
-                    <td className={td}>
-                      <span className={cn("inline-block rounded-full px-3 py-1 text-[14.5px] font-bold whitespace-nowrap tabular-nums", r.netPaise < 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-900")}>{money.short(r.netPaise)}</span>
+                    <td className={cn(td, "px-2")}>
+                      <span className={cn("inline-block rounded-full px-2.5 py-1 text-[14px] font-bold whitespace-nowrap tabular-nums", r.netPaise < 0 ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-900")}>{money.short(r.netPaise)}</span>
                     </td>
                   </tr>
                 );
