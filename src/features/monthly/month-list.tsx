@@ -180,8 +180,11 @@ export function MonthList({
                       .join("\n"),
                   })
                 : null;
+            // a row with buttons puts them on their own line on phones, so the name keeps the full width
+            const collects = canCollect && ((collectAll && earlier > 0) || (r.state === "active" && due));
+            const stack = collects || !!remind;
             return (
-              <li key={r.installmentId} className={cn("flex items-center gap-3 rounded-2xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.06] md:rounded-none md:px-4 md:shadow-none md:ring-0", !due && "bg-card/70")}>
+              <li key={r.installmentId} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.06] md:rounded-none md:px-4 md:shadow-none md:ring-0", !due && "bg-card/70")}>
                 <MemberAvatar name={name} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
@@ -217,8 +220,8 @@ export function MonthList({
                     </p>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {remind && <WhatsAppButton phone={r.member?.phone} text={remind} label={t("wa.remind")} iconOnly variant="ghost" />}
+                <div className={cn("flex shrink-0 items-center gap-1.5", stack && "w-full justify-between border-t border-foreground/[0.06] pt-2 sm:w-auto sm:justify-end sm:border-0 sm:pt-0")}>
+                  {remind ? <WhatsAppButton phone={r.member?.phone} text={remind} label={t("wa.remind")} iconOnly variant="ghost" /> : stack && <span aria-hidden />}
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   {canCollect && collectAll && earlier > 0 ? (
                     <CollectDuesDialog memberId={r.memberId} memberName={name} duePaise={earlier + (r.state === "active" ? r.outstandingPaise : 0)} />
