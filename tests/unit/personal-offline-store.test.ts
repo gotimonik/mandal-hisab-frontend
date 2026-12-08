@@ -67,6 +67,7 @@ function fakeApi(input: Call) {
       entryCount: all.length,
       entryHash: sha1(all.map((e) => e._id)),
       ids: url.searchParams.get("ids") ? all.map((e) => e._id) : undefined,
+      mandals: url.searchParams.get("mandals") && bookId === "u1" ? { at: new Date(now).toISOString(), items: [{ organizationId: "o".repeat(24), name: "Shree Mandal", currency: "INR", savingsPaise: 500000, upadPaise: 100000, haptaDuePaise: 50000, haptaDueMonths: 1, upadInterestDuePaise: 0, upadInstallmentDuePaise: 0, payNowPaise: 50000, nextHapta: { dueDate: "2027-01-10", amountPaise: 50000 } }] } : undefined,
     };
     return ok(payload);
   }
@@ -171,6 +172,20 @@ describe("Personal Hisab offline store", () => {
     expect(s).toMatchObject({ ready: true, user: "u1", bookId: "u1" });
     expect(s.book?.wallets.map((w) => w._id)).toEqual([CASH]);
     expect(JSON.parse(window.localStorage.getItem("mh-ph-active")!)).toEqual({ user: "u1", bookId: "u1" });
+  });
+
+  it("keeps the person's Mandal hisab, asked for at most every 15 minutes", async () => {
+    const asked = () => server.calls.filter((c) => c.path.includes("mandals=1")).length;
+    expect(asked()).toBe(1);
+    expect(store.getPersonalState().book?.mandals?.items[0]).toMatchObject({ name: "Shree Mandal", savingsPaise: 500000 });
+    await settle();
+    expect(asked()).toBe(1);
+    // the last copy stays when a pull comes without it
+    expect(store.getPersonalState().book?.mandals?.items).toHaveLength(1);
+    const later = Date.now() + 16 * 60_000;
+    vi.spyOn(Date, "now").mockReturnValue(later);
+    await store.syncPersonal();
+    expect(asked()).toBe(2);
   });
 
   it("an entry made offline shows at once, waits, and is sent once with its own id when back online", async () => {

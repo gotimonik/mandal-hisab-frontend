@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkEntry, newObjectId, overview, passbook, rupeesToPaise, walletBalances, type BookData, type RawEntry } from "@/features/personal/offline/model";
+import { checkEntry, netWorth, newObjectId, overview, passbook, rupeesToPaise, walletBalances, type BookData, type RawEntry } from "@/features/personal/offline/model";
 import type { PCategory } from "@/features/personal/types";
 
 /**
@@ -111,5 +111,17 @@ describe("Personal Hisab offline sums", () => {
     expect(a).not.toBe(b);
     // ids grow with time, like the server's
     expect(parseInt(a.slice(0, 8), 16)).toBeCloseTo(Date.now() / 1000, -1);
+  });
+});
+
+describe("What the person really owns", () => {
+  const item = (currency: string, savingsPaise: number, upadPaise: number, payNowPaise: number) => ({ organizationId: currency + savingsPaise, name: "M", currency, savingsPaise, upadPaise, haptaDuePaise: payNowPaise, haptaDueMonths: 1, upadInterestDuePaise: 0, upadInstallmentDuePaise: 0, payNowPaise, nextHapta: null });
+  it("adds Mandal savings and takes away upad and dues (INR Mandals only)", () => {
+    const w = netWorth(100000, { at: "", items: [item("INR", 500000, 200000, 30000), item("INR", 10000, 0, 0), item("USD", 999999, 0, 0)] });
+    expect(w).toMatchObject({ savingsPaise: 510000, owedPaise: 230000, netPaise: 380000 });
+    expect(w.items).toHaveLength(2);
+  });
+  it("is the wallet total with no Mandals", () => {
+    expect(netWorth(5000, null)).toMatchObject({ items: [], netPaise: 5000 });
   });
 });

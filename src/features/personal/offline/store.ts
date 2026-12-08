@@ -573,18 +573,31 @@ async function push(): Promise<{ result: "done" | "stopped"; sent: number }> {
   }
 }
 
-async function pull(bookId: string | null, since: string | null, ids = false): Promise<SyncPayload | null> {
+/** The Mandal hisab is asked for with the first pull, then at most every 15 minutes (it is heavier). */
+const MANDALS_EVERY = 15 * 60_000;
+let lastMandals = 0;
+function wantMandals(): boolean {
+  if (state.book && !state.book.isMain) return false;
+  if (state.book?.mandals && Date.now() - lastMandals < MANDALS_EVERY) return false;
+  lastMandals = Date.now();
+  return true;
+}
+
+async function pull(bookId: string | null, since: string | null, ids = false, mandals = false): Promise<SyncPayload | null> {
   const q = new URLSearchParams();
   if (since) q.set("since", since);
   if (ids) q.set("ids", "1");
+  if (mandals) q.set("mandals", "1");
   const qs = q.toString();
   let res: ActionResult<SyncPayload>;
   try {
     res = await personalApi<SyncPayload>({ bookId, path: `/me/personal/sync${qs ? `?${qs}` : ""}`, method: "GET" });
   } catch {
+    if (mandals) lastMandals = 0;
     return null;
   }
   if (!res.ok) {
+    if (mandals) lastMandals = 0;
     set({ failed: res.error });
     return null;
   }
@@ -640,7 +653,8 @@ async function apply(p: SyncPayload): Promise<void> {
     }
   }
   // the server's copy, with the changes still waiting to go made on top of it again
-  let book = bookFromPayload(final);
+  let book = bookFromPayload({ ...final, mandals: p.mandals ?? final.mandals }, state.book);
+  if (book.isMain && !book.mandals) lastMandals = 0; // ask again with the next pull
   const today = todayISO();
   for (const o of state.ops) {
     if (o.error || o.kind !== "req" || !o.req || o.user !== p.user || o.bookId !== p.book.id || o.req.path.startsWith("/me/personal/books")) continue;
@@ -674,7 +688,7 @@ async function refresh() {
   const sameUser = state.user;
   if (cookieStale) await rememberOnServer();
   // the book this device is on (its own choice, also when picked offline); none yet → the server's
-  let p = await pull(state.bookId, state.book?.serverTime ?? null);
+  let p = await pull(state.bookId, state.book?.serverTime ?? null, false, wantMandals());
   if (!p) return;
   if (p.user !== state.user || p.book.id !== state.bookId) {
     // another person signed in, or another book was picked: switch to that copy

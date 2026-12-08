@@ -24,6 +24,25 @@ export interface RawEntry {
 
 export type SyncWallet = PWalletWithBalance & { isDefault?: boolean };
 
+/** The person's own hisab in each Mandal they are a member of (main book only, asked for with mandals=1). */
+export interface MandalSnapshot {
+  /** server time it was worked out */
+  at: string;
+  items: {
+    organizationId: string;
+    name: string;
+    currency: string;
+    savingsPaise: number;
+    upadPaise: number;
+    haptaDuePaise: number;
+    haptaDueMonths: number;
+    upadInterestDuePaise: number;
+    upadInstallmentDuePaise: number;
+    payNowPaise: number;
+    nextHapta: { dueDate: string; amountPaise: number } | null;
+  }[];
+}
+
 /** GET /me/personal/sync */
 export interface SyncPayload {
   serverTime: string;
@@ -43,6 +62,7 @@ export interface SyncPayload {
   entryCount: number;
   entryHash: string;
   ids?: string[];
+  mandals?: MandalSnapshot;
 }
 
 /** Everything about one book except its entries, as last synced. */
@@ -62,9 +82,11 @@ export interface BookData {
   reminderDocs: RawReminder[];
   mandalSync: MandalSync | null;
   mandalNames: Record<string, string>;
+  /** last known Mandal hisab (kept for offline; refreshed every ~15 minutes when online) */
+  mandals?: MandalSnapshot | null;
 }
 
-export function bookFromPayload(p: SyncPayload): BookData {
+export function bookFromPayload(p: SyncPayload, previous?: BookData | null): BookData {
   return {
     user: p.user,
     bookId: p.book.id,
@@ -79,7 +101,16 @@ export function bookFromPayload(p: SyncPayload): BookData {
     reminderDocs: p.reminderDocs ?? [],
     mandalSync: p.mandalSync,
     mandalNames: p.mandalNames,
+    mandals: p.mandals ?? (previous && previous.user === p.user && previous.bookId === p.book.id ? (previous.mandals ?? null) : null),
   };
+}
+
+/** Wallet total, Mandal savings and what is owed to the Mandals (INR Mandals only): what the person really owns. */
+export function netWorth(walletTotalPaise: number, snap: MandalSnapshot | null | undefined) {
+  const items = (snap?.items ?? []).filter((m) => m.currency === "INR");
+  const savingsPaise = items.reduce((a, m) => a + m.savingsPaise, 0);
+  const owedPaise = items.reduce((a, m) => a + m.upadPaise + m.payNowPaise, 0);
+  return { items, savingsPaise, owedPaise, netPaise: walletTotalPaise + savingsPaise - owedPaise };
 }
 
 /* ------------------------------------------------------------------ ids and money */

@@ -1586,6 +1586,17 @@ export const en = {
     },
   },
   ph: {
+    myMandals: {
+      title: "My Mandals",
+      savings: "Savings",
+      upad: "Upad to repay {amount}",
+      payNow: "Pay now {amount}",
+      nothingDue: "Nothing due",
+      next: "Next hapta {date} · {amount}",
+      own: "What you really own",
+      ownSum: "Wallets {wallets} + Mandal savings {savings} − owed {owed}",
+      asOf: "Mandal figures as of {time}",
+    },
     title: "Personal Hisab",
     desc: "Your own money: what you spend, what comes in, and what's left in each wallet.",
     private: "Only you can see this. It's never shared with any Mandal.",

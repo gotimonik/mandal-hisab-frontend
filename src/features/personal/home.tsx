@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Building2, ChevronLeft, ChevronRight, NotebookPen, PiggyBank, Target } from "lucide-react";
+import { Building2, CalendarClock, ChevronLeft, ChevronRight, NotebookPen, PiggyBank, Target } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { SummaryBand } from "@/components/app/summary-band";
 import { Money } from "@/components/app/money";
@@ -13,7 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useLang, useT } from "@/i18n/client";
 import { monthName, type T } from "@/i18n/core";
 import { TONE_SOLID } from "@/lib/tones";
-import { formatINR, todayISO } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AddEntryTiles, EntryRow } from "./entry-dialog";
 import { DailyChart } from "./charts";
@@ -22,7 +22,7 @@ import { CategoryIcon, WALLET_TONE, WalletIcon } from "./icons";
 import { SectionTiles } from "./personal-nav";
 import { BudgetBar, Card } from "./server-bits";
 import { ReminderCard } from "./reminders";
-import { overview, shiftMonth } from "./offline/model";
+import { netWorth, overview, shiftMonth, type MandalSnapshot } from "./offline/model";
 import { reminderList } from "./offline/local";
 import { usePersonalStore } from "./offline/store";
 import { OfflineGate, useLocalBook, pushQuery } from "./offline/personal-offline";
@@ -53,6 +53,62 @@ function CategoryBars({ rows, total, t, empty }: { rows: CategoryTotal[]; total:
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * The person's savings and dues in each Mandal, next to their own money — and what they really
+ * own once both are counted. Shown from the last copy when offline (read only: Mandal hisab is
+ * never changed from here).
+ */
+function MyMandalsCard({ snap, walletTotalPaise, t }: { snap: MandalSnapshot; walletTotalPaise: number; t: T }) {
+  const w = netWorth(walletTotalPaise, snap);
+  if (!w.items.length) return null;
+  return (
+    <section className="mb-5 rounded-2xl bg-card p-4 shadow-card ring-1 ring-violet-500/20" aria-label={t("ph.myMandals.title")}>
+      <SectionTitle action={<Link href="/my-mandals" className="text-xs font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>
+        <span className="flex items-center gap-2">
+          <Building2 className="size-4 text-violet-600 dark:text-violet-400" /> {t("ph.myMandals.title")}
+        </span>
+      </SectionTitle>
+      <ul className="flex flex-col divide-y divide-foreground/[0.06]">
+        {w.items.map((m) => (
+          <li key={m.organizationId} className="py-2.5 first:pt-0">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate text-sm font-semibold">{m.name}</span>
+              <span className="shrink-0 text-right">
+                <span className="block text-[11px] text-muted-foreground">{t("ph.myMandals.savings")}</span>
+                <Money paise={m.savingsPaise} className="text-sm font-bold text-success" />
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+              {m.upadPaise > 0 && <span>{t("ph.myMandals.upad", { amount: formatINR(m.upadPaise) })}</span>}
+              {m.payNowPaise > 0 ? (
+                <span className="font-semibold text-destructive">{t("ph.myMandals.payNow", { amount: formatINR(m.payNowPaise) })}</span>
+              ) : (
+                <span>{t("ph.myMandals.nothingDue")}</span>
+              )}
+              {m.nextHapta && (
+                <span className="flex items-center gap-1">
+                  <CalendarClock className="size-3" />
+                  {t("ph.myMandals.next", { date: formatDate(m.nextHapta.dueDate), amount: formatINR(m.nextHapta.amountPaise) })}
+                </span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 rounded-xl bg-violet-500/8 p-3 ring-1 ring-violet-500/15">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold">{t("ph.myMandals.own")}</span>
+          <Money paise={w.netPaise} colored={w.netPaise < 0} className="text-lg font-extrabold" />
+        </div>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
+          {t("ph.myMandals.ownSum", { wallets: formatINR(walletTotalPaise, { decimals: false }), savings: formatINR(w.savingsPaise, { decimals: false }), owed: formatINR(w.owedPaise, { decimals: false }) })}
+        </p>
+      </div>
+      <p className="mt-2 text-[11px] text-muted-foreground">{t("ph.myMandals.asOf", { time: formatDateTime(snap.at) })}</p>
+    </section>
   );
 }
 
@@ -131,6 +187,8 @@ function Home() {
           <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
         </Link>
       )}
+
+      {s.book!.isMain && s.book!.mandals && <MyMandalsCard snap={s.book!.mandals} walletTotalPaise={o.totalBalancePaise} t={t} />}
 
       {comingUp.length > 0 && (
         <section className="mb-5" aria-label={t("ph.rem.comingUp")}>
