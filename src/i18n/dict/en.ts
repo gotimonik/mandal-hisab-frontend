@@ -1535,7 +1535,8 @@ export const en = {
     savedOffline: "Saved on this phone — it will be sent when you're back online",
     vWallet: "Choose a wallet",
     vHidden: "That wallet or category is hidden. Show it again to use it.",
-    billOffline: "Bills can be added once you're back online. You can save the entry now without it.",
+    billRefusedNote: "The entry is saved — only its bill couldn't be uploaded. Attach it again from the entry if you need it.",
+    billOffline: "No internet — the bill is kept on this phone and uploaded with the entry when you're back online.",
     vFuture: "The date is too far in the future",
     vNotSavedFile: "Couldn't make the file. Please try again.",
     onlineOnly: "This needs the internet. Try again when you're back online.",
@@ -1565,6 +1566,7 @@ export const en = {
       vBookConfirm: "Type the book's name to delete it",
     },
     req: {
+      bill: "Bill not uploaded",
       walletNew: "New wallet",
       walletEdit: "Wallet changed",
       walletDel: "Wallet removed",

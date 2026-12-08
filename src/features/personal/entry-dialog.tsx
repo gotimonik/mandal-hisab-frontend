@@ -15,7 +15,8 @@ import { IconChip } from "@/components/app/bits";
 import { Money } from "@/components/app/money";
 import { dropQueryParam } from "@/components/app/form-dialog";
 import { apiMutate } from "@/lib/api-client";
-import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError } from "./offline/store";
+import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError, usePersonalStore } from "./offline/store";
+import { dropBill, isLocalBill, keepBill, openBill } from "./offline/bills";
 import { apiRead, scanPersonalBill } from "@/app/actions/api";
 import { track } from "@/lib/analytics";
 import { prepareBill } from "./bill-image";
@@ -362,9 +363,17 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
   const fresh = useRef<Set<string>>(new Set());
   const started = useRef(false);
 
+  const user = usePersonalStore().user;
+  // who's signed in, for the clean-up when the form closes
+  const userRef = useRef(user);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
   const discard = (id: string) => {
     fresh.current.delete(id);
-    void apiMutate({ path: `/me/personal/bills/${id}`, method: "DELETE" });
+    // kept on this device (attached offline) or already uploaded
+    if (isLocalBill(id)) void (user && dropBill(user, id));
+    else void apiMutate({ path: `/me/personal/bills/${id}`, method: "DELETE" });
   };
 
   useEffect(() => {
@@ -377,24 +386,35 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
     return () => {
       // closed without saving: don't leave the scanned bill behind (the value at close time is the one we want)
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      if (!savedRef.current) for (const id of pending) void apiMutate({ path: `/me/personal/bills/${id}`, method: "DELETE" });
+      if (!savedRef.current) for (const id of pending) void (isLocalBill(id) ? userRef.current && dropBill(userRef.current, id) : apiMutate({ path: `/me/personal/bills/${id}`, method: "DELETE" }));
     };
   }, [savedRef]);
 
+  /** No internet: keep the bill on this device; it's uploaded with the entry later (./offline/store). */
+  const keepOffline = async (prepared: File) => {
+    if (!user) return setError(t("phOff.msg.vNotReady"));
+    const kept = await keepBill(user, prepared);
+    if (bill && bill._id !== originalBillId) discard(bill._id);
+    fresh.current.add(kept._id);
+    onChange(kept);
+    toast.message(t("phOff.billOffline"));
+  };
+
   const scan = async (file: File) => {
     setError(null);
-    // a bill is uploaded to be kept with the entry: that needs the internet (the entry itself doesn't)
-    if (navigator.onLine === false) return setError(t("phOff.billOffline"));
     setBusy(true);
     onBusy?.(true);
     try {
       const prepared = await prepareBill(file);
       if (prepared.size > BILL_MAX_BYTES) return setError(t("ph.bill.tooBig"));
+      if (navigator.onLine === false) return await keepOffline(prepared);
       const fd = new FormData();
       fd.set("file", prepared);
       // read it right here on the phone (free, private) while it uploads — unless the server reads bills
       const local = usage?.reads !== true && canReadOnDevice(prepared) ? readBillOnDevice(prepared, lang, (s, p) => setStage({ s, p })) : null;
-      const res = await scanPersonalBill(fd).catch(() => ({ ok: false as const, error: t("phOff.billOffline"), code: "UNAVAILABLE" }));
+      const res = await scanPersonalBill(fd).catch(() => ({ ok: false as const, error: "", code: "OFFLINE" }));
+      // the connection dropped on the way: keep it here instead
+      if (!res.ok && (res.code === "OFFLINE" || res.code === "UNAVAILABLE")) return await keepOffline(prepared);
       if (!res.ok) return setError(res.code === "BILL_LIMIT" ? t("ph.bill.limitReached", { n: usage?.limit ?? 10 }) : res.code === "BILL_TOO_BIG" ? t("ph.bill.tooBig") : res.error);
       let result: BillScan = res.data;
       if (!result.reading && result.readError !== "unavailable") {
@@ -451,9 +471,15 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
           ) : (
             <>
-              <a href={`/api/personal-bill/${bill._id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">
-                <ExternalLink className="size-3.5" /> {t("ph.bill.view")}
-              </a>
+              {isLocalBill(bill._id) ? (
+                <button type="button" onClick={() => void openBill(user, bill)} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">
+                  <ExternalLink className="size-3.5" /> {t("ph.bill.view")}
+                </button>
+              ) : (
+                <a href={`/api/personal-bill/${bill._id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">
+                  <ExternalLink className="size-3.5" /> {t("ph.bill.view")}
+                </a>
+              )}
               <Button type="button" variant="ghost" size="icon-sm" className="rounded-full" aria-label={t("ph.bill.remove")} onClick={remove}>
                 <X />
               </Button>

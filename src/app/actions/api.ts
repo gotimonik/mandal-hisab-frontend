@@ -97,11 +97,12 @@ export async function scanPersonalBill(formData: FormData): Promise<ActionResult
     if (token) headers.Authorization = `Bearer ${token}`;
     if (book) headers["X-Personal-Book"] = book;
     const res = await fetch(`${process.env.API_URL ?? "http://localhost:4000/api/v1"}/me/personal/bills`, { method: "POST", headers, body: fd, cache: "no-store" });
-    const json = (await res.json().catch(() => ({}))) as { data?: BillScan; error?: { message: string; details?: { code?: string } } };
-    if (!res.ok || !json.data) return { ok: false, error: json.error?.message ?? "Upload failed", code: json.error?.details?.code };
+    const json = (await res.json().catch(() => ({}))) as { data?: BillScan; error?: { code?: string; message: string; details?: { code?: string } } };
+    // the specific reason (BILL_LIMIT, BILL_TOO_BIG …), else the API's own code; a bill kept offline is retried only for "try later" ones
+    if (!res.ok || !json.data) return { ok: false, error: json.error?.message ?? "Upload failed", code: json.error?.details?.code ?? json.error?.code ?? (res.status >= 500 ? "INTERNAL" : undefined) };
     return { ok: true, data: json.data };
   } catch {
-    return { ok: false, error: "Upload failed" };
+    return { ok: false, error: "Upload failed", code: "UNAVAILABLE" };
   }
 }
 

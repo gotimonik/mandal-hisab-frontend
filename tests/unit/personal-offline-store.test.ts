@@ -127,7 +127,18 @@ function fakeApi(input: Call) {
 
 vi.mock("@/app/actions/personal", () => ({ personalApi: vi.fn(async (input: Call) => fakeApi(input)) }));
 // the server remembering this device's book (a cookie): nothing to check here
-vi.mock("@/app/actions/api", () => ({ selectBook: vi.fn(async () => {}) }));
+const bills = { answer: null as null | { ok: false; code: string; error: string }, uploaded: [] as string[] };
+vi.mock("@/app/actions/api", () => ({
+  selectBook: vi.fn(async () => {}),
+  // the bill upload (a server action taking FormData)
+  scanPersonalBill: vi.fn(async (fd: FormData) => {
+    if (server.offline) throw new TypeError("Failed to fetch");
+    if (bills.answer) return bills.answer;
+    const f = fd.get("file") as File;
+    bills.uploaded.push(f.name);
+    return { ok: true, data: { bill: { _id: "b".repeat(24), name: f.name, contentType: f.type, size: f.size }, reading: null, readError: null, usage: { used: 1, limit: 10, left: 9, reads: false } } };
+  }),
+}));
 
 type Store = typeof import("@/features/personal/offline/store");
 let store: Store;
@@ -143,6 +154,7 @@ const serverEntry = (patch: Partial<FakeEntry> & { _id: string }, book = "u1"): 
 };
 
 beforeEach(async () => {
+  Object.assign(bills, { answer: null, uploaded: [] });
   Object.assign(server, { offline: false, cookieBook: "u1", clock: 1_000, calls: [], keys: new Set(), books: {}, meta: {}, bookList: [{ _id: "u1", name: "Personal", isMain: true }], onSync: null });
   window.localStorage.clear();
   vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -348,6 +360,36 @@ describe("Personal Hisab offline store", () => {
     await settle();
     expect(server.meta.u1.wallets[0].name).toBe("Pocket");
     expect(store.getPersonalState().book!.wallets[0].name).toBe("Pocket");
+  });
+
+  it("a bill attached offline is uploaded first, then the entry goes with the real bill", async () => {
+    const { keepBill } = await import("@/features/personal/offline/bills");
+    server.offline = true;
+    const bill = await keepBill("u1", new File(["photo"], "bill.jpg", { type: "image/jpeg" }));
+    expect(bill._id).toMatch(/^local-/);
+    const id = store.addEntry({ ...spend("60"), bill }, "pe-bill");
+    expect(store.getPersonalState().entries[0].bill?._id).toBe(bill._id);
+    server.offline = false;
+    await settle();
+    expect(bills.uploaded).toEqual(["bill.jpg"]);
+    expect(writes()[0].body).toMatchObject({ id, billId: "b".repeat(24) });
+    expect(store.getPersonalState().ops).toEqual([]);
+  });
+
+  it("a bill the server refuses: the entry is saved without it, and the bill is listed as not saved", async () => {
+    const { keepBill } = await import("@/features/personal/offline/bills");
+    server.offline = true;
+    const bill = await keepBill("u1", new File(["photo"], "eleventh.jpg", { type: "image/jpeg" }));
+    store.addEntry({ ...spend("70"), bill }, "pe-bill2");
+    bills.answer = { ok: false, code: "BILL_LIMIT", error: "You've used all 10 bills this month" };
+    server.offline = false;
+    await settle();
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0].body?.billId).toBeUndefined();
+    const ops = store.getPersonalState().ops;
+    expect(ops).toEqual([expect.objectContaining({ req: { path: "/me/personal/bills", method: "POST" }, title: "eleventh.jpg", error: "You've used all 10 bills this month" })]);
+    store.dismissOp(ops[0].seq);
+    expect(store.getPersonalState().ops).toEqual([]);
   });
 
   it("signing out forgets the copy", async () => {

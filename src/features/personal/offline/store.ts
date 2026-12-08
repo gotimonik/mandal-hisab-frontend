@@ -12,7 +12,9 @@
  */
 import { useSyncExternalStore } from "react";
 import { personalApi } from "@/app/actions/personal";
-import { selectBook } from "@/app/actions/api";
+import { scanPersonalBill, selectBook } from "@/app/actions/api";
+import type { PBill } from "../types";
+import { billForm, dropBill, isLocalBill } from "./bills";
 import { todayISO } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import { getAll, write, STORES } from "./idb";
@@ -240,6 +242,7 @@ async function forgetUsersExcept(keep: string | null) {
     await save([...users].flatMap((u) => [
       { store: STORES.books, clearPrefix: `${u}|` },
       { store: STORES.entries, clearPrefix: `${u}|` },
+      { store: STORES.bills, clearPrefix: `${u}|` },
       { store: STORES.ops, del: ops.filter((o) => o.user === u).map((o) => o.seq) },
     ]));
   } catch {
@@ -423,6 +426,9 @@ function bookRequest(req: { path: string; method: "POST" | "PATCH" | "DELETE"; b
 
 /** Take a refused change off the "not saved" list. */
 export function dismissOp(seq: number) {
+  // a bill that couldn't be uploaded: the copy kept on this device goes too
+  const op = state.ops.find((o) => o.seq === seq);
+  if (op?.req?.path === "/me/personal/bills" && typeof op.body?.localBill === "string") void dropBill(op.user, op.body.localBill);
   set({ ops: state.ops.filter((o) => o.seq !== seq) });
   void putOps([], [seq]);
 }
@@ -462,12 +468,69 @@ function needFullSync(bookId: string) {
   }
 }
 
+/* ------------------------------------------------------------------ bills attached offline */
+
+/** Upload a bill kept on this device. "retry": no internet / the server is busy. */
+async function uploadBill(user: string, id: string): Promise<"retry" | { ok: true; bill: PBill } | { ok: false; error: string }> {
+  const fd = await billForm(user, id);
+  if (!fd) return { ok: false, error: tr("vNotFound") };
+  let res: Awaited<ReturnType<typeof scanPersonalBill>>;
+  try {
+    res = await scanPersonalBill(fd);
+  } catch {
+    return "retry";
+  }
+  if (res.ok) return { ok: true, bill: res.data.bill };
+  if (RETRY.has(res.code ?? "ERROR") && res.code !== "BILL_LIMIT" && res.code !== "BILL_TOO_BIG") return "retry";
+  return { ok: false, error: res.error };
+}
+
+/** The bill is up: every waiting change and entry that used the kept one now uses it. */
+function swapBill(user: string, localId: string, bill: PBill) {
+  const ops = state.ops.map((o) => (o.body?.billId === localId ? { ...o, body: { ...o.body, billId: bill._id } } : o));
+  set({ ops });
+  void putOps(ops.filter((o) => o.body?.billId === bill._id));
+  const changed = [...entryMap.values()].filter((e) => e.bill?._id === localId).map((e) => ({ ...e, bill }));
+  if (changed.length && state.user === user && state.bookId) {
+    const next = new Map(entryMap);
+    for (const e of changed) next.set(e._id, e);
+    setEntries(next);
+    void putEntries(user, state.bookId, changed);
+  }
+  void dropBill(user, localId);
+}
+
+/** The bill was refused (monthly limit, too big …): the entry goes without it; the bill is listed as not saved. */
+function refuseBill(op: Op, localId: string, error: string) {
+  const ops = state.ops.map((o) => (o.body?.billId === localId ? { ...o, body: { ...o.body, billId: undefined } } : o));
+  const e = entryMap.get(op.entryId);
+  const note: Op = { seq: nextSeq(), user: op.user, bookId: op.bookId, kind: "req", entryId: "", body: { localBill: localId }, req: { path: "/me/personal/bills", method: "POST" }, title: e?.bill?.name ?? "", error, at: new Date().toISOString() };
+  set({ ops: [...ops, note] });
+  void putOps([...ops.filter((o) => o.entryId === op.entryId), note]);
+  if (e?.bill?._id === localId && state.user === op.user && state.bookId === op.bookId) {
+    const next = new Map(entryMap).set(e._id, { ...e, bill: null });
+    setEntries(next);
+    void putEntries(op.user, op.bookId, [next.get(e._id)!]);
+  }
+  // an edit keeps the bill the entry had on the server: the next sync shows it again
+  if (op.kind === "update") needFullSync(op.bookId);
+}
+
 /** Send the waiting changes, oldest first. "stopped": no internet / the server is busy — try later. */
 async function push(): Promise<{ result: "done" | "stopped"; sent: number }> {
   let sent = 0;
   for (;;) {
     const op = state.ops.find((o) => !o.error && o.user === state.user);
     if (!op) return { result: "done", sent };
+    // a bill attached offline goes up first, then the entry with the real bill
+    const billId = op.kind !== "req" ? op.body?.billId : undefined;
+    if (isLocalBill(billId as string | undefined)) {
+      const up = await uploadBill(op.user, billId as string);
+      if (up === "retry") return { result: "stopped", sent };
+      if (up.ok) swapBill(op.user, billId as string, up.bill);
+      else refuseBill(op, billId as string, up.error);
+      continue;
+    }
     inFlight = op.seq;
     let res: ActionResult;
     try {

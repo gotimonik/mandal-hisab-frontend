@@ -70,6 +70,7 @@ function reqLabel(t: T, op: Op) {
     what === "wallets" ? pick("phOff.req.walletNew", "phOff.req.walletEdit", "phOff.req.walletDel")
     : what === "categories" ? pick("phOff.req.catNew", "phOff.req.catEdit", "phOff.req.catDel")
     : what === "books" ? pick("phOff.req.bookNew", "phOff.req.bookEdit", "phOff.req.bookDel")
+    : what === "bills" ? t("phOff.req.bill")
     : what === "reminders" ? (action === "paid" ? t("phOff.req.remPaid") : action === "later" ? t("phOff.req.remLater") : action === "skip" ? t("phOff.req.remSkip") : pick("phOff.req.remNew", "phOff.req.remEdit", "phOff.req.remDel"))
     : t("phOff.req.settings");
   return [label, op.title].filter(Boolean).join(" · ");
@@ -241,6 +242,7 @@ export function PersonalOffline() {
                         ) : null}
                       </span>
                       <span className="block text-xs text-rose-700 dark:text-rose-300">{o.error}</span>
+                      {o.req?.path === "/me/personal/bills" && <span className="block text-xs text-muted-foreground">{t("phOff.billRefusedNote")}</span>}
                     </span>
                     <Button size="icon-sm" variant="ghost" aria-label={t("phOff.dismiss")} onClick={() => dismissOp(o.seq)}>
                       <X />

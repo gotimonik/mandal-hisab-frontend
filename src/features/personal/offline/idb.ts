@@ -5,8 +5,8 @@
  */
 
 const NAME = "mh-personal";
-const VERSION = 1;
-export const STORES = { books: "books", entries: "entries", ops: "ops" } as const;
+const VERSION = 2;
+export const STORES = { books: "books", entries: "entries", ops: "ops", bills: "bills" } as const;
 type StoreName = (typeof STORES)[keyof typeof STORES];
 
 let opening: Promise<IDBDatabase> | null = null;
@@ -22,6 +22,8 @@ function open(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORES.books)) db.createObjectStore(STORES.books, { keyPath: "k" });
       if (!db.objectStoreNames.contains(STORES.entries)) db.createObjectStore(STORES.entries, { keyPath: "k" });
       if (!db.objectStoreNames.contains(STORES.ops)) db.createObjectStore(STORES.ops, { keyPath: "seq" });
+      // v2: bill photos / PDFs attached offline, until they're uploaded: `${user}|${localId}` → { file, … }
+      if (!db.objectStoreNames.contains(STORES.bills)) db.createObjectStore(STORES.bills, { keyPath: "k" });
     };
     req.onsuccess = () => {
       const db = req.result;
