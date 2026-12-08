@@ -31,6 +31,10 @@ export function LoginForm() {
   const justVerified = sp.get("verified") === "1";
   const justDeleted = sp.get("deleted") === "1";
   const form = useForm<z.infer<typeof LoginSchema>>({ resolver: zodResolver(LoginSchema), defaultValues: { email: sp.get("email") ?? "", password: "" } });
+  // signed out: the last person's Personal Hisab copy on this device goes (changes not yet sent are kept for them)
+  useEffect(() => {
+    void import("@/features/personal/offline/store").then((m) => m.forgetSignedOut());
+  }, []);
   const next = sp.get("next");
   // came from "Join with a code": sign in (or sign up) first, then enter the code
   const joining = !!next?.startsWith("/onboarding?join");

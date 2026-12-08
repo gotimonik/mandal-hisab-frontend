@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { WifiOff } from "lucide-react";
 import { toast } from "sonner";
 
@@ -13,9 +14,11 @@ const subscribe = (cb: () => void) => {
   };
 };
 
-/** Shown while the phone or computer has no internet: what's on screen may be out of date and saving won't work. */
+/** Shown while the phone or computer has no internet: what's on screen may be out of date and saving won't work (except in Personal Hisab, which saves on the device). */
 export function OfflineBanner() {
   const offline = useSyncExternalStore(subscribe, () => !navigator.onLine, () => false);
+  // Personal Hisab keeps working offline (it saves on this device and sends later); a Mandal's hisab doesn't
+  const personal = usePathname()?.startsWith("/personal") ?? false;
 
   // Offline, a tap on a link would fail and fall back to a full page load — which shows the
   // browser's (or the app's) offline page and loses the screen. Stay on this page instead.
@@ -40,7 +43,7 @@ export function OfflineBanner() {
   return (
     <div role="status" className="fixed inset-x-0 top-0 z-[150] flex items-center justify-center gap-2 bg-amber-500 px-4 pt-[calc(env(safe-area-inset-top)+0.4rem)] pb-1.5 text-center text-xs font-semibold text-amber-950 shadow">
       <WifiOff className="size-3.5 shrink-0" />
-      <span>No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — changes can’t be saved until you’re back online.</span>
+      <span>{personal ? "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — Personal Hisab still saves on this phone and sends when you’re back online." : "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — changes can’t be saved until you’re back online."}</span>
     </div>
   );
 }

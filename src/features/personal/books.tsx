@@ -14,6 +14,7 @@ import { SubmitButton } from "@/components/app/form-bits";
 import { IconChip } from "@/components/app/bits";
 import { apiMutate } from "@/lib/api-client";
 import { selectBook } from "@/app/actions/api";
+import { switchBook } from "./offline/store";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,8 @@ function useSwitchBook(list: BookList) {
   const go = (book: PBook, message?: string) =>
     start(async () => {
       await selectBook(book._id, main);
+      // this device's copy of that book shows at once (and works offline)
+      void switchBook(book._id);
       // a wallet / category page belongs to the old book: go to its section's list instead
       const section = pathname.split("/").slice(0, 3).join("/") || "/personal";
       toast.success(message ?? t("ph.books.switched", { name: bookName(t, book) }));

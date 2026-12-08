@@ -4,6 +4,7 @@ import { getMe } from "@/lib/server/data";
 import { BottomBar, PersonalShell } from "@/features/personal/personal-nav";
 import { BookSwitcher, type BookList } from "@/features/personal/books";
 import type { PCategory, PWallet } from "@/features/personal/types";
+import { PersonalOffline } from "@/features/personal/offline/personal-offline";
 
 /** The phone bottom bar's "＋ add" needs the person's wallets and categories (hidden ones too). */
 async function BottomBarWithBook() {
@@ -31,6 +32,8 @@ export default function PersonalLayout({ children }: LayoutProps<"/personal">) {
         </Suspense>
       }
     >
+      {/* works offline: keeps this device's copy of the book in step with the server */}
+      <PersonalOffline />
       {children}
     </PersonalShell>
   );

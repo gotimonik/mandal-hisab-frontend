@@ -26,7 +26,8 @@ export async function apiRequest(path: string, init: Init = {}): Promise<Respons
   // the API translates its messages and descriptions into the app's language
   headers["X-Lang"] = await getLang();
   // Personal Hisab: which of the person's books this device is looking at (the API checks it's theirs)
-  if (path.startsWith("/me/personal")) {
+  // (unless the caller names the book itself: changes made offline go to the book they were made in)
+  if (path.startsWith("/me/personal") && !headers["X-Personal-Book"]) {
     const book = await currentBook();
     if (book) headers["X-Personal-Book"] = book;
   }

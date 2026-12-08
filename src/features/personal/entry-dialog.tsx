@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
 import { useSetDefault } from "./manage-dialogs";
@@ -16,6 +15,7 @@ import { IconChip } from "@/components/app/bits";
 import { Money } from "@/components/app/money";
 import { dropQueryParam } from "@/components/app/form-dialog";
 import { apiMutate } from "@/lib/api-client";
+import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError } from "./offline/store";
 import { apiRead, scanPersonalBill } from "@/app/actions/api";
 import { track } from "@/lib/analytics";
 import { prepareBill } from "./bill-image";
@@ -38,6 +38,9 @@ export const TYPE_LOOK: Record<EntryType, { tone: Tone; icon: ReactNode }> = {
   in: { tone: "violet", icon: <Building2 /> },
   out: { tone: "violet", icon: <Building2 /> },
 };
+
+/** Why an entry can't be saved as it is (checked on the device, the same as the server would). */
+const CHECK_MESSAGE = { vWallet: "phOff.vWallet", vWallets: "ph.entry.vWallets", vCategory: "ph.entry.vCategory", vHidden: "phOff.vHidden", vFuture: "phOff.vFuture" } as const;
 
 export interface Book {
   wallets: PWallet[];
@@ -71,7 +74,6 @@ export interface EntryDefaults {
 function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone }: { book: Book; type: ManualType; entry?: PEntry; defaults?: EntryDefaults; initialBill?: File; onDone: () => void }) {
   const t = useT();
   const lang = useLang();
-  const router = useRouter();
   const { wallets: allWallets, categories: allCategories } = book;
   // hidden wallets / categories can only stay on an entry that already uses them
   const wallets = allWallets.filter((w) => !w.isArchived || w._id === entry?.wallet?._id || w._id === entry?.toWallet?._id);
@@ -95,7 +97,6 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
   const [amountError, setAmountError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [key] = useState(() => newIdempotencyKey("pe"));
-  const [pending, start] = useTransition();
   const [bill, setBill] = useState<PBill | null>(entry?.bill ?? null);
   const billSaved = useRef(false);
   // while a bill is uploading / being read, the form waits (its fields are about to be filled in)
@@ -148,38 +149,35 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
     if (!a.success) return;
     if (type !== "transfer" && !cats.some((c) => c._id === categoryId)) return setError(t("ph.entry.vCategory"));
     if (type === "transfer" && (!toWalletId || toWalletId === walletId)) return setError(t("ph.entry.vWallets"));
-    start(async () => {
-      setError(null);
-      const body = {
-        type,
-        amount: a.data,
-        date,
-        walletId,
-        toWalletId: type === "transfer" ? toWalletId : null,
-        categoryId: type === "transfer" ? null : categoryId,
-        note: note.trim() || undefined,
-        billId: bill?._id ?? (entry ? null : undefined),
-      };
-      const res = entry
-        ? await apiMutate({ path: `/me/personal/entries/${entry._id}`, method: "PATCH", body })
-        : await apiMutate({ path: "/me/personal/entries", body: { ...body, idempotencyKey: key } });
-      if (!res.ok) return setError(res.error);
-      billSaved.current = true;
-      if (type !== "transfer") saveLast(type, walletId);
-      toast.success(entry ? t("ph.entry.updated") : t("ph.entry.saved"));
-      onDone();
-      router.refresh();
-    });
+    setError(null);
+    // saved on this device first (works offline), then sent — see ./offline/store
+    const input = {
+      type,
+      amount: a.data,
+      date,
+      walletId,
+      toWalletId: type === "transfer" ? toWalletId : null,
+      categoryId: type === "transfer" ? null : categoryId,
+      note: note.trim() || undefined,
+      bill: bill ?? (entry ? null : undefined),
+    };
+    try {
+      if (entry) editEntry(entry._id, input);
+      else addEntry(input, key);
+    } catch (e) {
+      return setError(e instanceof EntryCheckError ? t(CHECK_MESSAGE[e.key]) : t("phOff.loadFailed"));
+    }
+    billSaved.current = true;
+    if (type !== "transfer") saveLast(type, walletId);
+    toast.success(navigator.onLine === false ? t("phOff.savedOffline") : entry ? t("ph.entry.updated") : t("ph.entry.saved"));
+    onDone();
   };
 
-  const remove = () =>
-    start(async () => {
-      const res = await apiMutate({ path: `/me/personal/entries/${entry!._id}`, method: "DELETE" });
-      if (!res.ok) return setError(res.error);
-      toast.success(t("ph.entry.deleted"));
-      onDone();
-      router.refresh();
-    });
+  const remove = () => {
+    deleteEntry(entry!._id);
+    toast.success(t("ph.entry.deleted"));
+    onDone();
+  };
 
   return (
     <form
@@ -198,11 +196,11 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
             <p className="text-sm font-semibold">{t("ph.entry.deleteTitle")}</p>
             <p className="text-xs text-muted-foreground">{t("ph.entry.deleteDesc")}</p>
             <div className="flex gap-2">
-              <Button type="button" variant="ghost" size="sm" className="flex-1" onClick={() => setConfirmDelete(false)} disabled={pending}>
+              <Button type="button" variant="ghost" size="sm" className="flex-1" onClick={() => setConfirmDelete(false)}>
                 {t("common.cancel")}
               </Button>
-              <Button type="button" variant="destructive" size="sm" className="flex-1" onClick={remove} disabled={pending || billBusy}>
-                {pending ? <Loader2 className="animate-spin" /> : <Trash2 />} {t("ph.entry.delete")}
+              <Button type="button" variant="destructive" size="sm" className="flex-1" onClick={remove} disabled={billBusy}>
+                <Trash2 /> {t("ph.entry.delete")}
               </Button>
             </div>
           </div>
@@ -335,7 +333,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
           </p>
         )}
 
-        <SubmitButton pending={pending} icon={<CheckCircle2 />}>
+        <SubmitButton pending={false} icon={<CheckCircle2 />}>
           {t("ph.entry.save")}
         </SubmitButton>
 
@@ -370,7 +368,11 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
   };
 
   useEffect(() => {
-    void apiRead<BillUsage>("/me/personal/bills/usage").then((r) => r.ok && setUsage(r.data));
+    // offline: no count to show (bills need the internet to upload)
+    if (navigator.onLine === false) return;
+    void apiRead<BillUsage>("/me/personal/bills/usage")
+      .then((r) => r.ok && setUsage(r.data))
+      .catch(() => {});
     const pending = fresh.current;
     return () => {
       // closed without saving: don't leave the scanned bill behind (the value at close time is the one we want)
@@ -381,6 +383,8 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
 
   const scan = async (file: File) => {
     setError(null);
+    // a bill is uploaded to be kept with the entry: that needs the internet (the entry itself doesn't)
+    if (navigator.onLine === false) return setError(t("phOff.billOffline"));
     setBusy(true);
     onBusy?.(true);
     try {
@@ -390,7 +394,7 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
       fd.set("file", prepared);
       // read it right here on the phone (free, private) while it uploads — unless the server reads bills
       const local = usage?.reads !== true && canReadOnDevice(prepared) ? readBillOnDevice(prepared, lang, (s, p) => setStage({ s, p })) : null;
-      const res = await scanPersonalBill(fd);
+      const res = await scanPersonalBill(fd).catch(() => ({ ok: false as const, error: t("phOff.billOffline"), code: "UNAVAILABLE" }));
       if (!res.ok) return setError(res.code === "BILL_LIMIT" ? t("ph.bill.limitReached", { n: usage?.limit ?? 10 }) : res.code === "BILL_TOO_BIG" ? t("ph.bill.tooBig") : res.error);
       let result: BillScan = res.data;
       if (!result.reading && result.readError !== "unavailable") {
@@ -509,12 +513,10 @@ function DefaultLine({ isDefault, label, pending, onClick }: { isDefault: boolea
 /** An entry copied from a Mandal: what it was (read-only), and the wallet / note the person may change. */
 function MandalEntryForm({ book, entry, onDone }: { book: Book; entry: PEntry; onDone: () => void }) {
   const t = useT();
-  const router = useRouter();
   const wallets = book.wallets.filter((w) => !w.isArchived || w._id === entry.wallet?._id);
   const [walletId, setWalletId] = useState(entry.wallet?._id ?? wallets[0]?._id ?? "");
   const [note, setNote] = useState(entry.note ?? "");
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
   const m = entry.mandal!;
   return (
     <form
@@ -522,14 +524,14 @@ function MandalEntryForm({ book, entry, onDone }: { book: Book; entry: PEntry; o
       className="grid grid-cols-1 gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        start(async () => {
-          setError(null);
-          const res = await apiMutate({ path: `/me/personal/entries/${entry._id}`, method: "PATCH", body: { walletId, note: note.trim() || undefined } });
-          if (!res.ok) return setError(res.error);
-          toast.success(t("ph.entry.updated"));
-          onDone();
-          router.refresh();
-        });
+        setError(null);
+        try {
+          editMandalEntry(entry._id, { walletId, note });
+        } catch {
+          return setError(t("phOff.loadFailed"));
+        }
+        toast.success(t("ph.entry.updated"));
+        onDone();
       }}
     >
       <FormError message={error} />
@@ -560,7 +562,7 @@ function MandalEntryForm({ book, entry, onDone }: { book: Book; entry: PEntry; o
       <Field label={t("ph.entry.note")} htmlFor="pm-note">
         <Input id="pm-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
-      <SubmitButton pending={pending} icon={<CheckCircle2 />}>
+      <SubmitButton pending={false} icon={<CheckCircle2 />}>
         {t("ph.entry.save")}
       </SubmitButton>
     </form>
@@ -655,7 +657,6 @@ function hookFlush() {
 
 function useDeleteWithUndo(entry: PEntry) {
   const t = useT();
-  const router = useRouter();
   const [hidden, setHidden] = useState(false);
   const del = () => {
     hookFlush();
@@ -666,13 +667,8 @@ function useDeleteWithUndo(entry: PEntry) {
       done = true;
       clearTimeout(timer);
       pendingDeletes.delete(entry._id);
-      void apiMutate({ path: `/me/personal/entries/${entry._id}`, method: "DELETE" }).then((res) => {
-        if (!res.ok) {
-          setHidden(false);
-          toast.error(res.error);
-        }
-        router.refresh();
-      });
+      // on this device at once (works offline); the server hears about it with the next sync
+      deleteEntry(entry._id);
     };
     const timer = setTimeout(run, UNDO_MS);
     pendingDeletes.set(entry._id, run);

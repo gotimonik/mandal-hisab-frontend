@@ -1,0 +1,359 @@
+/**
+ * Personal Hisab on this device: the shapes kept offline, and the sums the server does for the
+ * home page and the passbook, done here from the device's copy so they work with no internet.
+ * Keep these in step with mandal-hisab-backend/src/services/personal.service.ts (overview,
+ * passbook, walletBalances); tests/unit/personal-offline-model.test.ts checks the rules.
+ */
+import type { CategoryTotal, EntryType, MandalSync, Overview, PBill, PCategory, PEntry, PWallet, PWalletWithBalance, ReminderList } from "../types";
+
+/** An entry as the sync endpoint sends it: ids, not nested wallets / categories. */
+export interface RawEntry {
+  _id: string;
+  type: EntryType;
+  amountPaise: number;
+  date: string;
+  walletId: string;
+  toWalletId: string | null;
+  categoryId: string | null;
+  note: string | null;
+  bill: PBill | null;
+  source: { organizationId: string; kind: string; part: "main" | "spend" } | null;
+  createdAt: string;
+}
+
+export type SyncWallet = PWalletWithBalance & { isDefault?: boolean };
+
+/** GET /me/personal/sync */
+export interface SyncPayload {
+  serverTime: string;
+  full: boolean;
+  user: string;
+  book: { id: string; name: string; isMain: boolean };
+  person: string;
+  wallets: SyncWallet[];
+  categories: PCategory[];
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean };
+  reminders: ReminderList;
+  mandalSync: MandalSync | null;
+  mandalNames: Record<string, string>;
+  entries: RawEntry[];
+  entryCount: number;
+  entryHash: string;
+  ids?: string[];
+}
+
+/** Everything about one book except its entries, as last synced. */
+export interface BookData {
+  user: string;
+  bookId: string;
+  name: string;
+  isMain: boolean;
+  person: string;
+  /** server time of the last sync (null: never synced — the next pull is a full one) */
+  serverTime: string | null;
+  wallets: SyncWallet[];
+  categories: PCategory[];
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean };
+  reminders: ReminderList;
+  mandalSync: MandalSync | null;
+  mandalNames: Record<string, string>;
+}
+
+export function bookFromPayload(p: SyncPayload): BookData {
+  return {
+    user: p.user,
+    bookId: p.book.id,
+    name: p.book.name,
+    isMain: p.book.isMain,
+    person: p.person,
+    serverTime: p.serverTime,
+    wallets: p.wallets,
+    categories: p.categories,
+    settings: p.settings,
+    reminders: p.reminders,
+    mandalSync: p.mandalSync,
+    mandalNames: p.mandalNames,
+  };
+}
+
+/* ------------------------------------------------------------------ ids and money */
+
+let counter = Math.floor(Math.random() * 0xffffff);
+const hex = (n: number, len: number) => n.toString(16).padStart(len, "0").slice(-len);
+const randomHex = (bytes: number) => {
+  const a = new Uint8Array(bytes);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(a);
+  else for (let i = 0; i < bytes; i++) a[i] = Math.floor(Math.random() * 256);
+  return Array.from(a, (b) => hex(b, 2)).join("");
+};
+
+/** A MongoDB-style ObjectId made on the device (time + random + counter), so an entry made offline has its final id at once. */
+export function newObjectId(): string {
+  counter = (counter + 1) % 0xffffff;
+  return hex(Math.floor(Date.now() / 1000), 8) + randomHex(5) + hex(counter, 6);
+}
+
+/** "350.5" → 35050 (no floating-point surprises) */
+export function rupeesToPaise(v: string): number {
+  const [r, p = ""] = v.replace(/[,₹\s]/g, "").split(".");
+  return Number(r || "0") * 100 + Number((p + "00").slice(0, 2));
+}
+
+/* ------------------------------------------------------------------ joining ids to names */
+
+const walletOut = (w: PWallet): PWallet => ({ _id: w._id, name: w.name, key: w.key ?? null, kind: w.kind, upiApp: w.kind === "upi" ? (w.upiApp ?? null) : null, isArchived: w.isArchived });
+const categoryOut = (k: PCategory): PCategory => ({ _id: k._id, kind: k.kind, name: k.name, key: k.key ?? null, tone: k.tone, icon: k.icon ?? null, monthlyBudgetPaise: k.monthlyBudgetPaise ?? null, isArchived: k.isArchived });
+
+export interface Lookup {
+  wallet: Map<string, SyncWallet>;
+  category: Map<string, PCategory>;
+  mandalNames: Record<string, string>;
+}
+export const lookup = (b: BookData): Lookup => ({ wallet: new Map(b.wallets.map((w) => [w._id, w])), category: new Map(b.categories.map((k) => [k._id, k])), mandalNames: b.mandalNames });
+
+/** The same shape as the API's entries, so every list and form works on either. */
+export function toPEntry(e: RawEntry, l: Lookup): PEntry {
+  const w = l.wallet.get(e.walletId);
+  const tw = e.toWalletId ? l.wallet.get(e.toWalletId) : undefined;
+  const k = e.categoryId ? l.category.get(e.categoryId) : undefined;
+  return {
+    _id: e._id,
+    type: e.type,
+    amountPaise: e.amountPaise,
+    date: e.date,
+    note: e.note,
+    wallet: w ? walletOut(w) : null,
+    toWallet: tw ? walletOut(tw) : null,
+    category: k ? categoryOut(k) : null,
+    mandal: e.source ? { organizationId: e.source.organizationId, name: l.mandalNames[e.source.organizationId] ?? null, kind: e.source.kind, part: e.source.part } : null,
+    bill: e.bill,
+  };
+}
+
+/** Newest first: date, then id (ids grow with time). */
+export const byNewest = (a: RawEntry, b: RawEntry) => (a.date === b.date ? (a._id < b._id ? 1 : a._id > b._id ? -1 : 0) : a.date < b.date ? 1 : -1);
+/** Oldest first, as a passbook reads: date, then when it was made, then id. */
+const byOldest = (a: RawEntry, b: RawEntry) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.createdAt !== b.createdAt ? (a.createdAt < b.createdAt ? -1 : 1) : a._id < b._id ? -1 : a._id > b._id ? 1 : 0);
+
+const isPlus = (t: EntryType) => t === "income" || t === "in";
+
+/* ------------------------------------------------------------------ dates */
+
+const pad = (n: number) => String(n).padStart(2, "0");
+export function monthRange(month: string) {
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { start: `${month}-01`, end: `${month}-${pad(last)}`, last };
+}
+export function shiftMonth(month: string, n: number) {
+  const [y, m] = month.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`;
+}
+
+/* ------------------------------------------------------------------ wallets */
+
+/** Balance of every wallet: opening + income − spending − sent + received. */
+export function walletBalances(b: BookData, entries: RawEntry[]): PWalletWithBalance[] {
+  const net = new Map<string, number>();
+  const count = new Map<string, number>();
+  const add = (id: string, v: number) => {
+    net.set(id, (net.get(id) ?? 0) + v);
+    count.set(id, (count.get(id) ?? 0) + 1);
+  };
+  for (const e of entries) {
+    add(e.walletId, isPlus(e.type) ? e.amountPaise : -e.amountPaise);
+    if (e.type === "transfer" && e.toWalletId) add(e.toWalletId, e.amountPaise);
+  }
+  return b.wallets.map((w) => ({ ...walletOut(w), isDefault: w.isDefault, openingBalancePaise: w.openingBalancePaise, balancePaise: w.openingBalancePaise + (net.get(w._id) ?? 0), entryCount: count.get(w._id) ?? 0 }));
+}
+
+/* ------------------------------------------------------------------ the home page */
+
+function categoryTotals(entries: RawEntry[], l: Lookup, kind: "expense" | "income"): CategoryTotal[] {
+  const by = new Map<string, { t: number; n: number }>();
+  for (const e of entries) {
+    if (e.type !== kind) continue;
+    const k = e.categoryId ?? "";
+    const cur = by.get(k) ?? { t: 0, n: 0 };
+    cur.t += e.amountPaise;
+    cur.n++;
+    by.set(k, cur);
+  }
+  return [...by.entries()]
+    .sort((a, b) => b[1].t - a[1].t)
+    .map(([id, v]) => {
+      const k = id ? l.category.get(id) : undefined;
+      return { category: k ? categoryOut(k) : null, totalPaise: v.t, count: v.n };
+    });
+}
+
+/** The home screen: balances, the month in/out, today, budgets, spending by category, recent entries. */
+export function overview(b: BookData, entries: RawEntry[], today: string, month?: string): Overview {
+  const l = lookup(b);
+  const m = month ?? today.slice(0, 7);
+  const { start, end, last } = monthRange(m);
+  const prev = monthRange(shiftMonth(m, -1));
+  const inMonth = entries.filter((e) => e.date >= start && e.date <= end);
+  const spending = categoryTotals(inMonth, l, "expense");
+  const income = categoryTotals(inMonth, l, "income");
+  const incomePaise = income.reduce((a, r) => a + r.totalPaise, 0);
+  const expensePaise = spending.reduce((a, r) => a + r.totalPaise, 0);
+  const previousExpensePaise = entries.filter((e) => e.type === "expense" && e.date >= prev.start && e.date <= prev.end).reduce((a, e) => a + e.amountPaise, 0);
+
+  const spentBy = new Map(spending.filter((r) => r.category).map((r) => [r.category!._id, r.totalPaise]));
+  const budgets = b.categories
+    .filter((k) => k.kind === "expense" && !k.isArchived && (k.monthlyBudgetPaise ?? 0) > 0)
+    .map((k) => ({ category: categoryOut(k), budgetPaise: k.monthlyBudgetPaise!, spentPaise: spentBy.get(k._id) ?? 0 }));
+
+  const days = Array.from({ length: last }, (_, i) => ({ date: `${m}-${pad(i + 1)}`, incomePaise: 0, expensePaise: 0 }));
+  const todayTotals = { incomePaise: 0, expensePaise: 0 };
+  for (const e of inMonth) {
+    if (e.type !== "income" && e.type !== "expense") continue;
+    const row = days[Number(e.date.slice(8, 10)) - 1];
+    if (row) row[e.type === "income" ? "incomePaise" : "expensePaise"] += e.amountPaise;
+  }
+  for (const e of entries) {
+    if (e.date !== today) continue;
+    if (e.type === "income") todayTotals.incomePaise += e.amountPaise;
+    else if (e.type === "expense") todayTotals.expensePaise += e.amountPaise;
+  }
+
+  const wallets = walletBalances(b, entries);
+  return {
+    month: m,
+    today,
+    totalBalancePaise: wallets.reduce((a, w) => a + w.balancePaise, 0),
+    wallets: wallets.filter((w) => !w.isArchived || w.balancePaise !== 0),
+    monthTotals: { incomePaise, expensePaise, netPaise: incomePaise - expensePaise, previousExpensePaise },
+    todayTotals,
+    overallBudget: b.settings.monthlyBudgetPaise ? { budgetPaise: b.settings.monthlyBudgetPaise, spentPaise: expensePaise } : null,
+    budgets,
+    spending,
+    income,
+    days,
+    recent: [...entries].sort(byNewest).slice(0, 8).map((e) => toPEntry(e, l)),
+    categories: b.categories.filter((k) => !k.isArchived).map(categoryOut),
+  };
+}
+
+/* ------------------------------------------------------------------ the passbook */
+
+export interface Passbook {
+  book: { name: string; isMain: boolean };
+  person: string;
+  from: string;
+  to: string;
+  wallet: PWallet | null;
+  openingPaise: number;
+  closingPaise: number;
+  totalInPaise: number;
+  totalOutPaise: number;
+  rows: (PEntry & { inPaise: number; outPaise: number; balancePaise: number })[];
+  spending: { category: PCategory | null; totalPaise: number }[];
+  wallets: PWallet[];
+}
+
+/**
+ * One wallet (or all together) over a period: the opening balance, every entry in date order with
+ * the balance after it, the closing balance, totals and spending by category. Money moved between
+ * the person's own wallets only counts when looking at one wallet.
+ */
+export function passbook(b: BookData, entries: RawEntry[], from: string, to: string, walletId?: string): Passbook {
+  const l = lookup(b);
+  const wallet = walletId ? l.wallet.get(walletId) : undefined;
+  const W = wallet?._id ?? null;
+
+  let opening = W ? wallet!.openingBalancePaise : b.wallets.reduce((a, w) => a + w.openingBalancePaise, 0);
+  for (const e of entries) {
+    if (e.date >= from) continue;
+    if (W) {
+      if (e.walletId === W) opening += isPlus(e.type) ? e.amountPaise : -e.amountPaise;
+      if (e.type === "transfer" && e.toWalletId === W) opening += e.amountPaise;
+    } else if (e.type !== "transfer") opening += isPlus(e.type) ? e.amountPaise : -e.amountPaise;
+  }
+
+  const inPeriod = entries.filter((e) => e.date >= from && e.date <= to && (W ? e.walletId === W || e.toWalletId === W : e.type !== "transfer")).sort(byOldest);
+  let balance = opening;
+  let totalIn = 0;
+  let totalOut = 0;
+  const spendBy = new Map<string, { category: PCategory | null; totalPaise: number }>();
+  const rows = inPeriod.map((e) => {
+    let inP = 0;
+    let outP = 0;
+    if (W) {
+      if (e.walletId === W) {
+        if (isPlus(e.type)) inP = e.amountPaise;
+        else outP = e.amountPaise;
+      }
+      if (e.type === "transfer" && e.toWalletId === W) inP += e.amountPaise;
+    } else if (isPlus(e.type)) inP = e.amountPaise;
+    else outP = e.amountPaise;
+    balance += inP - outP;
+    totalIn += inP;
+    totalOut += outP;
+    if (e.type === "expense" && outP) {
+      const k = e.categoryId ? l.category.get(e.categoryId) : undefined;
+      const key = k ? k._id : "none";
+      const cur = spendBy.get(key) ?? { category: k ? categoryOut(k) : null, totalPaise: 0 };
+      cur.totalPaise += outP;
+      spendBy.set(key, cur);
+    }
+    return { ...toPEntry(e, l), inPaise: inP, outPaise: outP, balancePaise: balance };
+  });
+
+  return {
+    book: { name: b.name, isMain: b.isMain },
+    person: b.person,
+    from,
+    to,
+    wallet: wallet ? walletOut(wallet) : null,
+    openingPaise: opening,
+    closingPaise: balance,
+    totalInPaise: totalIn,
+    totalOutPaise: totalOut,
+    rows,
+    spending: [...spendBy.values()].sort((a, c) => c.totalPaise - a.totalPaise),
+    wallets: b.wallets.map(walletOut),
+  };
+}
+
+/* ------------------------------------------------------------------ checking an entry */
+
+export interface EntryInput {
+  type: "expense" | "income" | "transfer";
+  /** rupees, as typed ("350.50") */
+  amount: string;
+  date: string;
+  walletId: string;
+  toWalletId: string | null;
+  categoryId: string | null;
+  note?: string;
+  /** undefined = keep the bill as it is, null = remove it */
+  bill?: PBill | null;
+}
+
+/**
+ * What the server would refuse, checked here so an entry made offline doesn't fail later.
+ * Returns an error key (see ph.entry.v*), or null when it's fine. Hidden wallets / categories may
+ * stay on an entry that already used them.
+ */
+export function checkEntry(b: BookData, v: EntryInput, existing?: RawEntry): "vWallet" | "vWallets" | "vCategory" | "vHidden" | "vFuture" | null {
+  const l = lookup(b);
+  const wallet = l.wallet.get(v.walletId);
+  if (!wallet) return "vWallet";
+  const kept = (id: string) => !!existing && (existing.walletId === id || existing.toWalletId === id);
+  if (wallet.isArchived && !kept(wallet._id)) return "vHidden";
+  const limit = new Date(Date.now() + 366 * 86_400_000).toISOString().slice(0, 10);
+  if (v.date > limit) return "vFuture";
+  if (v.type === "transfer") {
+    const to = v.toWalletId ? l.wallet.get(v.toWalletId) : undefined;
+    if (!to || to._id === wallet._id) return "vWallets";
+    if (to.isArchived && !kept(to._id)) return "vHidden";
+    return null;
+  }
+  const k = v.categoryId ? l.category.get(v.categoryId) : undefined;
+  if (!k || k.kind !== v.type) return "vCategory";
+  if (k.isArchived && existing?.categoryId !== k._id) return "vHidden";
+  return null;
+}

@@ -1,0 +1,30 @@
+"use server";
+
+import { apiCall } from "@/lib/server/api";
+import { toActionError } from "@/app/actions/api";
+import type { ActionResult } from "@/lib/action-result";
+
+/** Only what the offline Personal Hisab needs: its sync and the entry endpoints. */
+const PATHS = /^\/me\/personal\/(sync|entries(\/[a-f0-9]{24})?)$/;
+
+/**
+ * Personal Hisab offline (features/personal/offline): one call to the API for a named book.
+ * A change made offline is sent to the book it was made in, even if this device has switched
+ * books since; null = the book this device is looking at (the mh_book cookie). The API checks
+ * the book is the person's own.
+ */
+export async function personalApi<T = unknown>(input: { bookId: string | null; path: string; method: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown }): Promise<ActionResult<T>> {
+  const pathOnly = input.path.split("?")[0];
+  if (!PATHS.test(pathOnly) || (input.method === "GET") !== (pathOnly === "/me/personal/sync")) return { ok: false, error: "Not allowed" };
+  if (input.bookId !== null && !/^[a-f0-9]{24}$/.test(input.bookId)) return { ok: false, error: "Not allowed" };
+  try {
+    const data = await apiCall<T>(input.path, {
+      method: input.method,
+      body: input.method === "POST" || input.method === "PATCH" ? (input.body ?? {}) : undefined,
+      headers: input.bookId ? { "X-Personal-Book": input.bookId } : undefined,
+    });
+    return { ok: true, data };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
