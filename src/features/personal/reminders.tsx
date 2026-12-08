@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { BellRing, CalendarClock, CheckCircle2, HandCoins, Loader2, MessageCircle, Pencil, Phone, Plus, Repeat2, SkipForward, Trash2, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -15,7 +14,7 @@ import { FormDialog, useDialogClose } from "@/components/app/form-dialog";
 import { AmountInput, SubmitButton } from "@/components/app/form-bits";
 import { IconChip } from "@/components/app/bits";
 import { Money } from "@/components/app/money";
-import { apiMutate } from "@/lib/api-client";
+import { localMutate as apiMutate } from "./offline/store";
 import { optionalRupees } from "@/lib/schemas";
 import { formatDate, formatINR, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { TONE_CHIP, TONE_TEXT } from "@/lib/tones";
@@ -55,7 +54,6 @@ export function waNumber(phone: string) {
 
 function ReminderForm({ reminder, categories, wallets, kind: startKind = "pay" }: { reminder?: PReminder; categories: PCategory[]; wallets: PWallet[]; kind?: Kind }) {
   const t = useT();
-  const router = useRouter();
   const close = useDialogClose();
   const [kind, setKind] = useState<Kind>(reminder?.kind ?? startKind);
   const receive = kind === "receive";
@@ -109,7 +107,6 @@ function ReminderForm({ reminder, categories, wallets, kind: startKind = "pay" }
       if (!res.ok) return setError(res.fieldErrors ? Object.values(res.fieldErrors)[0] : res.error);
       toast.success(reminder ? t("ph.rem.updated") : t("ph.rem.saved"));
       close();
-      router.refresh();
     });
   };
 
@@ -252,7 +249,6 @@ export function ReminderDialog({ reminder, categories, wallets, defaultOpen, kin
 /** "Paid" / "Received": the amount, date and wallet, and whether to add it to the spending (or income). */
 function PaidForm({ reminder, wallets }: { reminder: PReminder; wallets: PWallet[] }) {
   const t = useT();
-  const router = useRouter();
   const close = useDialogClose();
   const receive = reminder.kind === "receive";
   const ws = wallets.filter((w) => !w.isArchived);
@@ -283,7 +279,6 @@ function PaidForm({ reminder, wallets }: { reminder: PReminder; wallets: PWallet
           if (!res.ok) return setError(res.error);
           toast.success(part ? t("ph.rem.partSaved") : record ? t(receive ? "ph.rem.receivedSaved" : "ph.rem.paidSaved") : t("ph.rem.done"));
           close();
-          router.refresh();
         });
       }}
     >
@@ -341,7 +336,6 @@ function PaidForm({ reminder, wallets }: { reminder: PReminder; wallets: PWallet
 /** "Not yet — remind me again on …" */
 function LaterForm({ reminder }: { reminder: PReminder }) {
   const t = useT();
-  const router = useRouter();
   const close = useDialogClose();
   // tomorrow (India date)
   const [dueDate, setDueDate] = useState(() => new Date(new Date(`${todayISO()}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10));
@@ -360,7 +354,6 @@ function LaterForm({ reminder }: { reminder: PReminder }) {
           if (!res.ok) return setError(res.fieldErrors ? Object.values(res.fieldErrors)[0] : res.error);
           toast.success(t("ph.rem.laterSaved", { date: formatDate(dueDate) }));
           close();
-          router.refresh();
         });
       }}
     >
@@ -383,7 +376,6 @@ function LaterForm({ reminder }: { reminder: PReminder }) {
 
 function SkipButton({ id }: { id: string }) {
   const t = useT();
-  const router = useRouter();
   const [pending, start] = useTransition();
   return (
     <Button
@@ -395,7 +387,6 @@ function SkipButton({ id }: { id: string }) {
           const res = await apiMutate({ path: `/me/personal/reminders/${id}/skip` });
           if (!res.ok) return void toast.error(res.error);
           toast.success(t("ph.rem.skipped"));
-          router.refresh();
         })
       }
     >
@@ -406,7 +397,6 @@ function SkipButton({ id }: { id: string }) {
 
 function DeleteButton({ id }: { id: string }) {
   const t = useT();
-  const router = useRouter();
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
   if (!confirm)
@@ -425,7 +415,6 @@ function DeleteButton({ id }: { id: string }) {
           const res = await apiMutate({ path: `/me/personal/reminders/${id}`, method: "DELETE" });
           if (!res.ok) return void toast.error(res.error);
           toast.success(t("ph.rem.deleted"));
-          router.refresh();
         })
       }
     >

@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
  * raw CSV as a page with no way back), so there the file is saved to the app's cache and handed
  * to the phone's share sheet: Save to Files, WhatsApp, Drive, email…
  */
-async function shareCsvInApp(name: string, csv: string) {
+export async function shareCsvInApp(name: string, csv: string) {
   const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
   const { uri } = await Filesystem.writeFile({ path: name, data: csv, directory: Directory.Cache, encoding: Encoding.UTF8 });
   try {

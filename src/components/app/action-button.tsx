@@ -22,9 +22,11 @@ export interface ActionButtonProps {
   className?: string;
   /** Show a confirmation dialog (required for sensitive operations). */
   confirm?: { title: string; description?: string; confirmLabel?: string; reason?: "required" | "optional"; reasonLabel?: string; destructive?: boolean };
+  /** Where the change goes (default: the API). Personal Hisab passes its offline store. */
+  mutate?: (req: { path: string; method?: "POST" | "PATCH" | "DELETE"; body?: unknown }) => Promise<import("@/lib/action-result").ActionResult>;
 }
 
-export function ActionButton({ path, method = "POST", body, children, variant = "outline", size = "sm", successMessage = "Done", redirectTo, confirm, className }: ActionButtonProps) {
+export function ActionButton({ path, method = "POST", body, children, variant = "outline", size = "sm", successMessage = "Done", redirectTo, confirm, className, mutate = apiMutate }: ActionButtonProps) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
@@ -35,7 +37,7 @@ export function ActionButton({ path, method = "POST", body, children, variant = 
     start(async () => {
       setError(null);
       const payload = { ...(body ?? {}), ...(confirm?.reason ? { reason: reason.trim() || undefined } : {}) };
-      const res = await apiMutate({ path, method, body: payload });
+      const res = await mutate({ path, method, body: payload });
       if (!res.ok) {
         const msg = res.fieldErrors?.reason ?? res.error;
         if (open) setError(msg);

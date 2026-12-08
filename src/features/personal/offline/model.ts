@@ -5,6 +5,7 @@
  * passbook, walletBalances); tests/unit/personal-offline-model.test.ts checks the rules.
  */
 import type { CategoryTotal, EntryType, MandalSync, Overview, PBill, PCategory, PEntry, PWallet, PWalletWithBalance, ReminderList } from "../types";
+import type { BookList, RawReminder } from "./local";
 
 /** An entry as the sync endpoint sends it: ids, not nested wallets / categories. */
 export interface RawEntry {
@@ -34,8 +35,10 @@ export interface SyncPayload {
   categories: PCategory[];
   settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean };
   reminders: ReminderList;
+  reminderDocs: RawReminder[];
   mandalSync: MandalSync | null;
   mandalNames: Record<string, string>;
+  books: BookList;
   entries: RawEntry[];
   entryCount: number;
   entryHash: string;
@@ -54,7 +57,9 @@ export interface BookData {
   wallets: SyncWallet[];
   categories: PCategory[];
   settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean };
+  /** alerts only (reminders themselves are worked out from reminderDocs) */
   reminders: ReminderList;
+  reminderDocs: RawReminder[];
   mandalSync: MandalSync | null;
   mandalNames: Record<string, string>;
 }
@@ -71,6 +76,7 @@ export function bookFromPayload(p: SyncPayload): BookData {
     categories: p.categories,
     settings: p.settings,
     reminders: p.reminders,
+    reminderDocs: p.reminderDocs ?? [],
     mandalSync: p.mandalSync,
     mandalNames: p.mandalNames,
   };

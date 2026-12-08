@@ -12,9 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/app/field";
 import { SubmitButton } from "@/components/app/form-bits";
 import { IconChip } from "@/components/app/bits";
-import { apiMutate } from "@/lib/api-client";
-import { selectBook } from "@/app/actions/api";
-import { switchBook } from "./offline/store";
+import { localMutate as apiMutate } from "./offline/store";
+import { switchBook, usePersonalStore } from "./offline/store";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -39,24 +38,30 @@ function useSwitchBook(list: BookList) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, start] = useTransition();
-  const main = list.books.find((b) => b.isMain)?._id;
+  void list;
   const go = (book: PBook, message?: string) =>
     start(async () => {
-      await selectBook(book._id, main);
-      // this device's copy of that book shows at once (and works offline)
-      void switchBook(book._id);
+      // this device's copy of that book shows at once (works offline; the server is told when it can be)
+      await switchBook(book._id);
       // a wallet / category page belongs to the old book: go to its section's list instead
       const section = pathname.split("/").slice(0, 3).join("/") || "/personal";
       toast.success(message ?? t("ph.books.switched", { name: bookName(t, book) }));
-      router.push(section === "/personal/books" ? "/personal" : section);
-      router.refresh();
+      const to = section === "/personal/books" ? "/personal" : section;
+      if (to !== pathname) router.push(to);
     });
   return { go, pending };
 }
 
 /** The current book, at the top of every Personal Hisab page: switch, add or manage books. */
-export function BookSwitcher({ list }: { list: BookList }) {
+export function BookSwitcher({ list: fallback }: { list?: BookList }) {
   const t = useT();
+  // the device's copy: switching, adding and renaming work offline
+  const list = usePersonalStore().books ?? fallback;
+  if (!list) return <div className="mb-3 h-10" />;
+  return <Switcher list={list} t={t} />;
+}
+
+function Switcher({ list, t }: { list: BookList; t: ReturnType<typeof useT> }) {
   const [creating, setCreating] = useState(false);
   const { go, pending } = useSwitchBook(list);
   const active = list.books.find((b) => b._id === list.activeId) ?? list.books[0];
@@ -163,7 +168,13 @@ function NewBookDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpe
 /* ------------------------------------------------------------------ the Books page */
 
 /** Every book: open, rename, delete (extra books only, after typing the name). */
-export function BooksManager({ list }: { list: BookList }) {
+export function BooksManager({ list: fallback }: { list?: BookList }) {
+  const list = usePersonalStore().books ?? fallback;
+  if (!list) return null;
+  return <Manager list={list} />;
+}
+
+function Manager({ list }: { list: BookList }) {
   const t = useT();
   const [creating, setCreating] = useState(false);
   const { go, pending } = useSwitchBook(list);
@@ -209,7 +220,6 @@ export function BooksManager({ list }: { list: BookList }) {
 
 function RenameBook({ book }: { book: PBook }) {
   const t = useT();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(bookName(t, book));
   const [error, setError] = useState<string | null>(null);
@@ -235,7 +245,6 @@ function RenameBook({ book }: { book: PBook }) {
                 if (!res.ok) return setError(res.error);
                 toast.success(t("ph.books.renamed"));
                 setOpen(false);
-                router.refresh();
               });
             }}
           >
@@ -255,7 +264,6 @@ function RenameBook({ book }: { book: PBook }) {
 
 function DeleteBook({ book }: { book: PBook }) {
   const t = useT();
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -297,7 +305,6 @@ function DeleteBook({ book }: { book: PBook }) {
                 if (!res.ok) return setError(res.error);
                 toast.success(t("ph.books.deleted", { name: book.name }));
                 setOpen(false);
-                router.refresh();
               });
             }}
           >

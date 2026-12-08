@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, Loader2, Pencil, Plus, Sparkles, Star, Tags, Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -10,7 +9,7 @@ import { NativeSelect } from "@/components/app/native-select";
 import { FormDialog, useDialogClose } from "@/components/app/form-dialog";
 import { ChoicePills, SubmitButton } from "@/components/app/form-bits";
 import { Button } from "@/components/ui/button";
-import { apiMutate } from "@/lib/api-client";
+import { localMutate as apiMutate } from "./offline/store";
 import { optionalRupees, rupeesOrZero } from "@/lib/schemas";
 import { paiseToRupeeInput } from "@/lib/format";
 import { TONE_CHIP, TONE_SOLID } from "@/lib/tones";
@@ -33,14 +32,12 @@ export function DefaultBadge({ label }: { label: string }) {
 /** Make this wallet / category the one new entries start with (or stop it being that). */
 export function useSetDefault() {
   const t = useT();
-  const router = useRouter();
   const [pending, start] = useTransition();
   const set = (field: DefaultField, id: string | null) =>
     start(async () => {
       const res = await apiMutate({ path: "/me/personal/settings", method: "PATCH", body: { [field]: id } });
       if (!res.ok) return void toast.error(res.error);
       toast.success(id ? t("ph.def.set") : t("ph.def.cleared"));
-      router.refresh();
     });
   return { set, pending };
 }
@@ -57,7 +54,6 @@ export function DefaultButton({ field, id, isDefault }: { field: DefaultField; i
 }
 
 function useSave() {
-  const router = useRouter();
   const t = useT();
   const close = useDialogClose();
   const [pending, start] = useTransition();
@@ -69,7 +65,6 @@ function useSave() {
       if (!res.ok) return setError(res.fieldErrors ? Object.values(res.fieldErrors)[0] : res.error);
       toast.success(t("ph.settings.saved"));
       close();
-      router.refresh();
     });
   return { run, pending, error, setError };
 }
@@ -251,7 +246,6 @@ export function CategoryDialog({ category, kind = "expense", label, variant }: {
 /** The overall monthly budget (empty = none). */
 export function OverallBudgetForm({ budgetPaise }: { budgetPaise: number | null }) {
   const t = useT();
-  const router = useRouter();
   const [value, setValue] = useState(budgetPaise ? paiseToRupeeInput(budgetPaise) : "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -268,7 +262,6 @@ export function OverallBudgetForm({ budgetPaise }: { budgetPaise: number | null 
           const res = await apiMutate({ path: "/me/personal/settings", method: "PATCH", body: { monthlyBudget: b.data || "0" } });
           if (!res.ok) return setError(res.error);
           toast.success(t("ph.settings.saved"));
-          router.refresh();
         });
       }}
     >
@@ -285,7 +278,6 @@ export function OverallBudgetForm({ budgetPaise }: { budgetPaise: number | null 
 /** Budgets page: push me at 80 % and when I go over. */
 export function BudgetAlertsToggle({ on }: { on: boolean }) {
   const t = useT();
-  const router = useRouter();
   const [value, setValue] = useState(on);
   const [pending, start] = useTransition();
   return (
@@ -306,7 +298,6 @@ export function BudgetAlertsToggle({ on }: { on: boolean }) {
               return void toast.error(res.error);
             }
             toast.success(v ? t("ph.budgetsPage.alertsOn") : t("ph.budgetsPage.alertsOff"));
-            router.refresh();
           });
         }}
       />

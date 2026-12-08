@@ -22,6 +22,7 @@ const book = (extra: Partial<BookData> = {}): BookData => ({
   categories: [cat("food", "expense", "food", { monthlyBudgetPaise: 500_00 }), cat("rent", "expense", "home"), cat("salary", "income", "salary"), cat("old", "expense", "old", { isArchived: true })],
   settings: { monthlyBudgetPaise: 30_000_00, budgetAlerts: true },
   reminders: { reminders: [], alerts: [] },
+  reminderDocs: [],
   mandalSync: null,
   mandalNames: { org1: "Shree Ganesh Mandal" },
   ...extra,

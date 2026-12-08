@@ -12,11 +12,13 @@ import { cn } from "@/lib/utils";
  * Turn a filter/search form into a URL and go there inside the app — no full page reload.
  * Empty fields are dropped and the page number resets, so filters stay shareable in the URL.
  */
-export function useQueryForm() {
+export function useQueryForm(local = false) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, start] = useTransition();
   const go = (href: string) => {
+    // a page drawn on the device (Personal Hisab): only the address changes, so it works offline
+    if (local) return window.history.pushState(null, "", href);
     startNavigationProgress();
     start(() => router.push(href, { scroll: false }));
   };
@@ -37,8 +39,8 @@ function KeyedByUrl({ children }: { children: ReactNode }) {
 }
 
 /** Filters live in the URL so they survive refresh and can be shared; applying them never reloads the page. */
-export function FilterBar({ children, resetHref }: { children: ReactNode; resetHref: string }) {
-  const { onSubmit, go, pending } = useQueryForm();
+export function FilterBar({ children, resetHref, local = false }: { children: ReactNode; resetHref: string; /** the page is drawn on the device: filter without asking the server */ local?: boolean }) {
+  const { onSubmit, go, pending } = useQueryForm(local);
   return (
     <form
       onSubmit={onSubmit}

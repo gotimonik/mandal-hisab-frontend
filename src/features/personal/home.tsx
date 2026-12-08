@@ -23,6 +23,7 @@ import { SectionTiles } from "./personal-nav";
 import { BudgetBar, Card } from "./server-bits";
 import { ReminderCard } from "./reminders";
 import { overview, shiftMonth } from "./offline/model";
+import { reminderList } from "./offline/local";
 import { usePersonalStore } from "./offline/store";
 import { OfflineGate, useLocalBook, pushQuery } from "./offline/personal-offline";
 
@@ -77,7 +78,7 @@ function Home() {
   const month = raw && /^\d{4}-\d{2}$/.test(raw) ? raw : undefined;
   const today = todayISO();
   const o = useMemo(() => overview(s.book!, s.entries, today, month), [s.book, s.entries, today, month]);
-  const rem = s.book!.reminders;
+  const rem = useMemo(() => reminderList(s.book!, today), [s.book, today]);
   const sync = s.book!.mandalSync;
   const comingUp = rem.reminders.filter((r) => r.status === "overdue" || r.status === "today" || r.status === "soon").slice(0, 4);
   const m = o.monthTotals;

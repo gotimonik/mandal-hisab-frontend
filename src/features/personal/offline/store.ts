@@ -12,20 +12,30 @@
  */
 import { useSyncExternalStore } from "react";
 import { personalApi } from "@/app/actions/personal";
+import { selectBook } from "@/app/actions/api";
+import { todayISO } from "@/lib/format";
 import type { ActionResult } from "@/lib/action-result";
 import { getAll, write, STORES } from "./idb";
 import { bookFromPayload, checkEntry, newObjectId, rupeesToPaise, type BookData, type EntryInput, type RawEntry, type SyncPayload } from "./model";
+import { applyBookRequest, applyRequest, newBookData, type Body, type BookList, type MsgKey } from "./local";
 
 export interface Op {
   seq: number;
   user: string;
   bookId: string;
-  kind: "create" | "update" | "delete" | "mandal";
+  /** entry changes, or "req": anything else in Personal Hisab (wallets, categories, settings, reminders, books) */
+  kind: "create" | "update" | "delete" | "mandal" | "req";
+  /** the entry it is about ("" for a request that makes none) */
   entryId: string;
   /** what's sent (POST / PATCH body) */
   body: Record<string, unknown> | null;
   /** the entry as it was when this change was made — for the "waiting" / "not saved" list */
-  entry: RawEntry;
+  entry?: RawEntry;
+  /** kind "req": the API call */
+  req?: { path: string; method: "POST" | "PATCH" | "DELETE" };
+  /** kind "req": what it changes, for the list ("Paytm", "House rent" …) */
+  title?: string;
+  amountPaise?: number;
   at: string;
   /** the last reason it couldn't go yet (still waiting) */
   note?: string;
@@ -38,6 +48,8 @@ export interface PersonalState {
   user: string | null;
   bookId: string | null;
   book: BookData | null;
+  /** all of this person's books */
+  books: BookList | null;
   /** this book's entries (any order) */
   entries: RawEntry[];
   /** this person's waiting and refused changes, oldest first (all books) */
@@ -54,7 +66,7 @@ export interface PersonalState {
 const RETRY = new Set(["UNAVAILABLE", "UNAUTHORIZED", "RATE_LIMITED", "INTERNAL", "ERROR"]);
 const POINTER = "mh-ph-active";
 
-const SERVER_STATE: PersonalState = { user: null, bookId: null, book: null, entries: [], ops: [], ready: false, syncing: false, online: true, failed: null };
+const SERVER_STATE: PersonalState = { user: null, bookId: null, book: null, books: null, entries: [], ops: [], ready: false, syncing: false, online: true, failed: null };
 let state: PersonalState = SERVER_STATE;
 let entryMap = new Map<string, RawEntry>();
 const listeners = new Set<() => void>();
@@ -120,18 +132,34 @@ const putEntries = (user: string, bookId: string, put: RawEntry[], del: string[]
   save([{ store: STORES.entries, put: put.map((e) => ({ k: entryKey(user, bookId, e._id), e })), del: del.map((id) => entryKey(user, bookId, id)) }]);
 const putBook = (b: BookData) => save([{ store: STORES.books, put: [{ k: bookKey(b.user, b.bookId), data: b }] }]);
 const putOps = (put: Op[], del: number[] = []) => save([{ store: STORES.ops, put, del }]);
+const booksKey = (user: string) => `${user}|#books`;
+const putBooks = (user: string, list: BookList) => save([{ store: STORES.books, put: [{ k: booksKey(user), list }] }]);
+
+/** Messages for changes the device refuses, in the person's language (set by <PersonalOffline>). */
+let tr: (key: MsgKey) => string = (k) => k;
+export function setTranslator(fn: (key: MsgKey) => string) {
+  tr = fn;
+}
 
 /* ------------------------------------------------------------------ loading */
+
+/** Books seen this visit, for devices that can't keep anything (private modes): switching back still works. */
+const memory = new Map<string, { book: BookData; entries: Map<string, RawEntry> }>();
+function remember() {
+  if (state.user && state.bookId && state.book) memory.set(bookKey(state.user, state.bookId), { book: state.book, entries: entryMap });
+}
 
 async function load(user: string, bookId: string) {
   let book: BookData | null = null;
   let entries: RawEntry[] = [];
   let ops: Op[] = [];
+  let books: BookList | null = state.user === user ? state.books : null;
   // writes still on their way first, so what's read back is current
   await saving;
   try {
-    const [b, e, o] = await Promise.all([getAll<{ data: BookData }>(STORES.books, bookKey(user, bookId)), getAll<{ e: RawEntry }>(STORES.entries, `${bookKey(user, bookId)}|`), getAll<Op>(STORES.ops)]);
-    book = b.find((x) => x.data.bookId === bookId)?.data ?? null;
+    const [b, e, o, l] = await Promise.all([getAll<{ data: BookData }>(STORES.books, bookKey(user, bookId)), getAll<{ e: RawEntry }>(STORES.entries, `${bookKey(user, bookId)}|`), getAll<Op>(STORES.ops), getAll<{ list: BookList }>(STORES.books, booksKey(user))]);
+    book = b.find((x) => x.data?.bookId === bookId)?.data ?? null;
+    if (!books) books = l[0]?.list ?? null;
     entries = e.map((x) => x.e);
     ops = o.filter((x) => x.user === user).sort((a, c) => a.seq - c.seq);
   } catch {
@@ -139,8 +167,14 @@ async function load(user: string, bookId: string) {
   }
   // the same person: the waiting changes in memory are the truth (also when this device can't keep them)
   if (state.user === user) ops = state.ops;
+  const mem = memory.get(bookKey(user, bookId));
+  if (!book && mem) {
+    book = mem.book;
+    entries = [...mem.entries.values()];
+  }
   entryMap = new Map(entries.map((e) => [e._id, e]));
-  set({ user, bookId, book, entries, ops, ready: !!book });
+  if (book && !book.reminderDocs) book = { ...book, reminderDocs: [] };
+  set({ user, bookId, book, books: books ? { ...books, activeId: bookId } : null, entries, ops, ready: !!book });
 }
 
 let started = false;
@@ -161,16 +195,31 @@ export function setOnline(online: boolean) {
 /** The person picked another book: show this device's copy of it at once, then sync. */
 export async function switchBook(bookId: string) {
   if (!state.user || state.bookId === bookId) return;
+  remember();
   writePointer({ user: state.user, bookId });
   await load(state.user, bookId);
+  await rememberOnServer();
   void syncPersonal();
+}
+
+/** The server remembers this device's book too (for bills and anything it draws); offline that waits for the next sync. */
+let cookieStale = false;
+async function rememberOnServer() {
+  const main = state.books?.books.find((b) => b.isMain)?._id ?? state.user;
+  if (!state.bookId || !main) return;
+  try {
+    await selectBook(state.bookId, main);
+    cookieStale = false;
+  } catch {
+    cookieStale = true;
+  }
 }
 
 /** On the sign-in page: nobody should see the last person's hisab. Changes not yet sent are kept for when they sign in again. */
 export async function forgetSignedOut() {
   writePointer(null);
   entryMap = new Map();
-  set({ user: null, bookId: null, book: null, entries: [], ops: [], ready: false, failed: null });
+  set({ user: null, bookId: null, book: null, books: null, entries: [], ops: [], ready: false, failed: null });
   await forgetUsersExcept(null);
 }
 
@@ -289,7 +338,8 @@ export function deleteEntry(id: string) {
   const { user, bookId } = need();
   const existing = entryMap.get(id);
   if (!existing) return;
-  const mine = state.ops.filter((o) => o.entryId === id && o.bookId === bookId && open(o));
+  // (an entry made by a request — a reminder marked paid — is deleted after that request goes)
+  const mine = state.ops.filter((o) => o.entryId === id && o.bookId === bookId && o.kind !== "req" && open(o));
   const neverSent = mine.some((o) => o.kind === "create");
   const drop = new Set(mine.map((o) => o.seq));
   let ops = state.ops.filter((o) => !drop.has(o.seq));
@@ -304,6 +354,65 @@ export function deleteEntry(id: string) {
   commit(next, ops, [], [id], put, [...drop]);
 }
 
+type Result = { ok: true; data: unknown } | { ok: false; error: string };
+
+/**
+ * Any other Personal Hisab change (wallets, categories, budgets, default picks, reminders,
+ * books), given as the API takes it: checked and made on this device at once, then sent.
+ * Works offline. Answers like the API (ok + data, or a message to show).
+ */
+export function personalRequest(req: { path: string; method?: "POST" | "PATCH" | "DELETE"; body?: Body }): Result {
+  const method = req.method ?? "POST";
+  if (req.path.startsWith("/me/personal/books")) return bookRequest({ ...req, method });
+  const { user, bookId, book } = need();
+  const r = applyRequest({ book, entries: state.entries }, { path: req.path, method, body: req.body }, todayISO());
+  if (!r.ok) return { ok: false, error: tr(r.error) };
+  const op: Op = { seq: nextSeq(), user, bookId, kind: "req", entryId: r.addEntry?._id ?? "", body: r.body, req: { path: req.path, method }, title: r.title, amountPaise: r.amountPaise, at: new Date().toISOString() };
+  set({ book: r.book, ops: [...state.ops, op] });
+  void putBook(r.book);
+  void putOps([op]);
+  if (r.addEntry) {
+    setEntries(new Map(entryMap).set(r.addEntry._id, r.addEntry));
+    void putEntries(user, bookId, [r.addEntry]);
+  }
+  scheduleSync();
+  return { ok: true, data: r.data ?? {} };
+}
+
+/** personalRequest with the API's answer shape, for forms written for apiMutate. */
+export async function localMutate<T = unknown>(req: { path: string; method?: "POST" | "PATCH" | "DELETE"; body?: unknown }): Promise<ActionResult<T>> {
+  if (!state.book) return { ok: false, error: tr("vNotReady") };
+  const r = personalRequest({ path: req.path, method: req.method, body: (req.body ?? undefined) as Body | undefined });
+  return r.ok ? { ok: true, data: r.data as T } : { ok: false, error: r.error };
+}
+
+function bookRequest(req: { path: string; method: "POST" | "PATCH" | "DELETE"; body?: Body }): Result {
+  const { user, book } = need();
+  if (!state.books) return { ok: false, error: tr("vNotFound") };
+  const r = applyBookRequest(state.books, req);
+  if (!r.ok) return { ok: false, error: tr(r.error) };
+  let body = r.body;
+  let data: unknown = { book: r.list.books.find((b) => b._id === r.id) ?? null };
+  if (req.method === "POST") {
+    // the new book's copy, with its starter wallets and categories, so it works offline straight away
+    const made = newBookData(user, r.id, r.title, book.person);
+    body = { ...body, starter: made.starter };
+    memory.set(bookKey(user, r.id), { book: made.book, entries: new Map() });
+    void putBook(made.book);
+    data = { book: { _id: r.id, name: r.title, isMain: false } };
+  }
+  if (req.method === "DELETE") void save([{ store: STORES.books, del: [bookKey(user, r.id)] }, { store: STORES.entries, clearPrefix: `${bookKey(user, r.id)}|` }]);
+  // book changes go out with the main book named (the API checks the books are this person's)
+  const main = r.list.books.find((b) => b.isMain)?._id ?? user;
+  const op: Op = { seq: nextSeq(), user, bookId: main, kind: "req", entryId: "", body, req: { path: req.path, method: req.method }, title: r.title, at: new Date().toISOString() };
+  set({ books: r.list, ops: [...state.ops, op], ...(state.book && req.method === "PATCH" && state.bookId === r.id ? { book: { ...state.book, name: r.title } } : {}) });
+  void putBooks(user, r.list);
+  void putOps([op]);
+  if (req.method === "DELETE" && state.bookId === r.id) void switchBook(main);
+  scheduleSync();
+  return { ok: true, data };
+}
+
 /** Take a refused change off the "not saved" list. */
 export function dismissOp(seq: number) {
   set({ ops: state.ops.filter((o) => o.seq !== seq) });
@@ -313,6 +422,7 @@ export function dismissOp(seq: number) {
 /* ------------------------------------------------------------------ sync */
 
 function request(op: Op): { path: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown } {
+  if (op.kind === "req" && op.req) return { path: op.req.path, method: op.req.method, body: op.body ?? undefined };
   if (op.kind === "create") return { path: "/me/personal/entries", method: "POST", body: op.body };
   if (op.kind === "delete") return { path: `/me/personal/entries/${op.entryId}`, method: "DELETE" };
   return { path: `/me/personal/entries/${op.entryId}`, method: "PATCH", body: op.body };
@@ -366,6 +476,15 @@ async function push(): Promise<{ result: "done" | "stopped"; sent: number }> {
       if (current && current.body === op.body) removeOps([op.seq]);
       continue;
     }
+    if (res.code === "NOT_FOUND" && op.kind === "req") {
+      // what it changes was deleted elsewhere: the deletion wins (the next sync shows the server's copy)
+      sent++;
+      removeOps([op.seq]);
+      if (op.entryId) dropEntry(op);
+      if (op.req?.method === "DELETE") continue;
+      needFullSync(op.bookId);
+      continue;
+    }
     if (res.code === "NOT_FOUND") {
       // deleted elsewhere: the deletion wins
       sent++;
@@ -378,8 +497,8 @@ async function push(): Promise<{ result: "done" | "stopped"; sent: number }> {
       return { result: "stopped", sent };
     }
     updateOp({ ...(current ?? op), error: res.error, code: res.code, note: undefined });
-    if (op.kind === "create") dropEntry(op);
-    else needFullSync(op.bookId);
+    if (op.kind === "create" || (op.kind === "req" && op.entryId)) dropEntry(op);
+    if (op.kind !== "create") needFullSync(op.bookId);
   }
 }
 
@@ -414,8 +533,8 @@ async function sha1(ids: string[]): Promise<string> {
 async function apply(p: SyncPayload): Promise<void> {
   const base = entryMap;
   const waiting = state.ops.filter((o) => !o.error && o.user === p.user && o.bookId === p.book.id);
-  const pending = new Set(waiting.map((o) => o.entryId));
-  const unsentCreates = new Set(waiting.filter((o) => o.kind === "create").map((o) => o.entryId));
+  const pending = new Set(waiting.map((o) => o.entryId).filter(Boolean));
+  const unsentCreates = new Set(waiting.filter((o) => o.kind === "create" || (o.kind === "req" && o.entryId)).map((o) => o.entryId));
   const map = new Map(entryMap);
   if (p.full) for (const id of [...map.keys()]) if (!pending.has(id)) map.delete(id);
   for (const e of p.entries) if (!pending.has(e._id)) map.set(e._id, e);
@@ -449,11 +568,26 @@ async function apply(p: SyncPayload): Promise<void> {
       else map.delete(id);
     }
   }
-  const book = bookFromPayload(final);
+  // the server's copy, with the changes still waiting to go made on top of it again
+  let book = bookFromPayload(final);
+  const today = todayISO();
+  for (const o of state.ops) {
+    if (o.error || o.kind !== "req" || !o.req || o.user !== p.user || o.bookId !== p.book.id || o.req.path.startsWith("/me/personal/books")) continue;
+    const r = applyRequest({ book, entries: [...map.values()] }, { path: o.req.path, method: o.req.method, body: o.body ?? undefined }, today);
+    if (r.ok) book = r.book;
+  }
+  let books: BookList = final.books ?? p.books;
+  for (const o of state.ops) {
+    if (o.error || o.kind !== "req" || !o.req || o.user !== p.user || !o.req.path.startsWith("/me/personal/books")) continue;
+    const r = applyBookRequest(books, { path: o.req.path, method: o.req.method, body: o.body ?? undefined });
+    if (r.ok) books = r.list;
+  }
+  books = { ...books, activeId: p.book.id };
   const before = entryMap;
   setEntries(map);
-  set({ book, ready: true, failed: null });
+  set({ book, books, ready: true, failed: null });
   void putBook(book);
+  void putBooks(p.user, books);
   if (final.full || p.full) {
     await save([{ store: STORES.entries, clearPrefix: `${bookKey(p.user, p.book.id)}|` }]);
     void putEntries(p.user, p.book.id, [...map.values()]);
@@ -467,10 +601,13 @@ async function apply(p: SyncPayload): Promise<void> {
 /** Pull the book the server has chosen for this device (the person's last pick). */
 async function refresh() {
   const sameUser = state.user;
-  let p = await pull(null, state.book?.serverTime ?? null);
+  if (cookieStale) await rememberOnServer();
+  // the book this device is on (its own choice, also when picked offline); none yet → the server's
+  let p = await pull(state.bookId, state.book?.serverTime ?? null);
   if (!p) return;
   if (p.user !== state.user || p.book.id !== state.bookId) {
     // another person signed in, or another book was picked: switch to that copy
+    remember();
     writePointer({ user: p.user, bookId: p.book.id });
     await load(p.user, p.book.id);
     if (!p.full) {
@@ -480,6 +617,32 @@ async function refresh() {
   } else writePointer({ user: p.user, bookId: p.book.id });
   await apply(p);
   if (sameUser !== p.user) void forgetUsersExcept(p.user);
+  void keepOtherBooks();
+}
+
+/**
+ * The person's other books are kept on this device too, so switching books works offline.
+ * A book with no copy here (or one older than 6 hours) is fetched whole; at most every 30 minutes.
+ */
+let lastKeep = 0;
+async function keepOtherBooks() {
+  const user = state.user;
+  const list = state.books;
+  if (!user || !list || Date.now() - lastKeep < 30 * 60_000) return;
+  lastKeep = Date.now();
+  for (const b of list.books) {
+    if (b._id === state.bookId || state.user !== user) continue;
+    // changes waiting for it: leave its copy as it is until they've gone
+    if (state.ops.some((o) => !o.error && o.bookId === b._id)) continue;
+    const kept = (await getAll<{ data: BookData }>(STORES.books, bookKey(user, b._id)).catch(() => [])).find((x) => x.data?.bookId === b._id)?.data;
+    if (kept?.serverTime && Date.now() - new Date(kept.serverTime).getTime() < 6 * 3_600_000) continue;
+    const p = await pull(b._id, null);
+    if (!p || p.user !== user || p.book.id !== b._id) continue;
+    await save([
+      { store: STORES.books, put: [{ k: bookKey(user, b._id), data: bookFromPayload(p) }] },
+      { store: STORES.entries, clearPrefix: `${bookKey(user, b._id)}|`, put: p.entries.map((e) => ({ k: entryKey(user, b._id, e._id), e })) },
+    ]);
+  }
 }
 
 let syncing: Promise<void> | null = null;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Building2, CheckCircle2, Info } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -10,6 +9,7 @@ import { NativeSelect } from "@/components/app/native-select";
 import { SubmitButton } from "@/components/app/form-bits";
 import { IconChip } from "@/components/app/bits";
 import { apiMutate } from "@/lib/api-client";
+import { syncPersonal } from "./offline/store";
 import { todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
@@ -18,7 +18,6 @@ import { walletName, type MandalSync, type PWallet } from "./types";
 /** "Add my Mandal money to my Personal Hisab": on / off, which wallet, from when. */
 export function MandalSyncCard({ sync, wallets }: { sync: MandalSync; wallets: PWallet[] }) {
   const t = useT();
-  const router = useRouter();
   const active = wallets.filter((w) => !w.isArchived);
   const [enabled, setEnabled] = useState(sync.enabled);
   const [walletId, setWalletId] = useState(sync.walletId ?? active[0]?._id ?? "");
@@ -28,13 +27,19 @@ export function MandalSyncCard({ sync, wallets }: { sync: MandalSync; wallets: P
   const save = (on: boolean) =>
     start(async () => {
       setError(null);
-      const res = await apiMutate<{ result?: { added?: number } }>({ path: "/me/personal/mandal-sync", method: "PATCH", body: { enabled: on, walletId: walletId || null, fromDate } });
+      // copying Mandal money in is done by the server: this one needs the internet
+      if (navigator.onLine === false) {
+        setEnabled(sync.enabled);
+        return setError(t("phOff.onlineOnly"));
+      }
+      const res = await apiMutate<{ result?: { added?: number } }>({ path: "/me/personal/mandal-sync", method: "PATCH", body: { enabled: on, walletId: walletId || null, fromDate } }).catch(() => ({ ok: false as const, error: t("phOff.onlineOnly") }));
       if (!res.ok) {
         setEnabled(sync.enabled);
         return setError(res.error);
       }
       toast.success(on ? t("ph.mandal.onToast", { n: res.data.result?.added ?? 0 }) : t("ph.mandal.offToast"));
-      router.refresh();
+      // the entries it copied in come to this device with the next sync
+      void syncPersonal();
     });
   const none = sync.mandals.length === 0;
 

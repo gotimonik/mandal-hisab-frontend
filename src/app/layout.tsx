@@ -67,7 +67,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Toaster position="top-center" richColors mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }} />
           <NativeShell />
-          <OfflineBanner />
+          {/* usePathname() inside (Personal Hisab's own wording): Suspense keeps pages prerenderable */}
+          <Suspense fallback={null}>
+            <OfflineBanner />
+          </Suspense>
           <GoogleTag />
           {/* usePathname() inside: Suspense keeps pages prerenderable (cacheComponents) */}
           <Suspense fallback={null}>

@@ -1,0 +1,521 @@
+/**
+ * Personal Hisab offline, part 2: everything besides entries — wallets, categories, budgets,
+ * default picks, reminders and books — checked and applied on the device the way the API does,
+ * and the sums for the remaining pages (reports, entry lists, reminders). Pure functions only;
+ * ./store queues the requests and sends them.
+ *
+ * Keep in step with mandal-hisab-backend: personal.service (wallets, categories, settings,
+ * summary, listEntries), personal-reminders.service (reminderOut, markPaid, skip, later) and
+ * personal-books.service. tests/unit/personal-offline-local.test.ts checks the rules.
+ */
+import type { Tone } from "@/lib/tones";
+import type { CategoryTotal, EntryList, EntryType, PCategory, PEntry, PReminder, Repeat, ReminderList, Summary, UpiApp, WalletKind } from "../types";
+import { byNewest, lookup, newObjectId, rupeesToPaise, toPEntry, type BookData, type RawEntry, type SyncWallet } from "./model";
+
+/* ------------------------------------------------------------------ books */
+
+export interface PBook {
+  _id: string;
+  name: string;
+  isMain: boolean;
+}
+export interface BookList {
+  activeId: string;
+  max: number;
+  books: PBook[];
+}
+
+/** The starter wallets and categories a new book gets — the same as the API's (personal.service STARTER_*). */
+export const STARTER_WALLETS: { key: string; name: string; kind: WalletKind }[] = [
+  { key: "cash", name: "Cash", kind: "cash" },
+  { key: "bank", name: "Bank / UPI", kind: "bank" },
+];
+export const STARTER_CATEGORIES: { kind: "expense" | "income"; key: string; name: string; tone: Tone; icon: string }[] = [
+  { kind: "expense", key: "food", name: "Food & dining", tone: "orange", icon: "utensils" },
+  { kind: "expense", key: "groceries", name: "Groceries", tone: "emerald", icon: "shopping-cart" },
+  { kind: "expense", key: "transport", name: "Travel & fuel", tone: "sky", icon: "fuel" },
+  { kind: "expense", key: "bills", name: "Bills & recharge", tone: "violet", icon: "receipt" },
+  { kind: "expense", key: "home", name: "Rent & home", tone: "indigo", icon: "house" },
+  { kind: "expense", key: "shopping", name: "Shopping", tone: "pink", icon: "shopping-bag" },
+  { kind: "expense", key: "health", name: "Health & medicine", tone: "rose", icon: "heart-pulse" },
+  { kind: "expense", key: "education", name: "Education", tone: "sky", icon: "graduation-cap" },
+  { kind: "expense", key: "family", name: "Family & gifts", tone: "amber", icon: "gift" },
+  { kind: "expense", key: "festival", name: "Festivals & religious", tone: "orange", icon: "sparkles" },
+  { kind: "expense", key: "savings", name: "Mandal hapta & savings", tone: "emerald", icon: "hand-coins" },
+  { kind: "expense", key: "loan", name: "Loan & EMI", tone: "slate", icon: "landmark" },
+  { kind: "expense", key: "other", name: "Other expense", tone: "slate", icon: "circle-ellipsis" },
+  { kind: "income", key: "salary", name: "Salary", tone: "emerald", icon: "briefcase" },
+  { kind: "income", key: "business", name: "Business", tone: "indigo", icon: "store" },
+  { kind: "income", key: "interest", name: "Interest", tone: "violet", icon: "percent" },
+  { kind: "income", key: "gift", name: "Gifts received", tone: "pink", icon: "gift" },
+  { kind: "income", key: "refund", name: "Refund", tone: "sky", icon: "undo" },
+  { kind: "income", key: "other_income", name: "Other income", tone: "slate", icon: "coins" },
+];
+
+/** A new book made on the device: its starter wallets and categories with ids made here (sent with it). */
+export function newBookData(user: string, id: string, name: string, person: string): { book: BookData; starter: { wallets: Record<string, string>; categories: Record<string, string> } } {
+  const wallets: SyncWallet[] = STARTER_WALLETS.map((w) => ({ _id: newObjectId(), name: w.name, key: w.key, kind: w.kind, upiApp: null, isArchived: false, openingBalancePaise: 0, balancePaise: 0, entryCount: 0 }));
+  const categories: PCategory[] = STARTER_CATEGORIES.map((k) => ({ _id: newObjectId(), kind: k.kind, name: k.name, key: k.key, tone: k.tone, icon: k.icon, monthlyBudgetPaise: null, isArchived: false }));
+  return {
+    book: { user, bookId: id, name, isMain: false, person, serverTime: null, wallets, categories, settings: { monthlyBudgetPaise: null, budgetAlerts: true }, reminders: { reminders: [], alerts: [] }, reminderDocs: [], mandalSync: { available: false, enabled: false, walletId: null, fromDate: null, mandals: [] }, mandalNames: {} },
+    starter: { wallets: Object.fromEntries(STARTER_WALLETS.map((w, i) => [w.key, wallets[i]._id])), categories: Object.fromEntries(STARTER_CATEGORIES.map((k, i) => [k.key, categories[i]._id])) },
+  };
+}
+
+/* ------------------------------------------------------------------ reminders */
+
+/** A reminder as stored (GET /me/personal/sync reminderDocs). */
+export interface RawReminder {
+  _id: string;
+  kind: "pay" | "receive";
+  title: string;
+  note: string | null;
+  person: string | null;
+  phone: string | null;
+  amountPaise: number | null;
+  categoryId: string | null;
+  walletId: string | null;
+  repeat: Repeat;
+  dueDate: string;
+  time: string;
+  anchorDay: number;
+  remindBeforeMinutes: number;
+  notifiedFor: string | null;
+  isActive: boolean;
+  lastPaidDate: string | null;
+}
+
+const IST_OFFSET_MIN = 330;
+const DAY = 86_400_000;
+const dayMs = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+function clamped(y: number, m: number, day: number) {
+  const yy = y + Math.floor(m / 12);
+  const mm = ((m % 12) + 12) % 12;
+  return iso(Date.UTC(yy, mm, Math.min(day, daysIn(yy, mm))));
+}
+/** India time: the due moment of a calendar day + "HH:mm". */
+export const dueAt = (date: string, time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return dayMs(date) + (h * 60 + m - IST_OFFSET_MIN) * 60_000;
+};
+/** The next due date (monthly / yearly keep the anchor day: 31 Jan → 28 Feb → 31 Mar). */
+export function nextDue(d: string, repeat: Repeat, anchorDay: number): string {
+  if (repeat === "weekly") return iso(dayMs(d) + 7 * DAY);
+  const y = Number(d.slice(0, 4));
+  const m = Number(d.slice(5, 7)) - 1;
+  if (repeat === "monthly") return clamped(y, m + 1, anchorDay);
+  if (repeat === "yearly") return clamped(y + 1, m, anchorDay);
+  return d;
+}
+
+/** How a reminder shows: the same as the API's reminderOut, worked out now. */
+export function reminderView(r: RawReminder, b: BookData, today: string, now = Date.now()): PReminder {
+  const l = lookup(b);
+  const cat = r.categoryId ? l.category.get(r.categoryId) : undefined;
+  const wallet = r.walletId ? l.wallet.get(r.walletId) : undefined;
+  const due = dueAt(r.dueDate, r.time);
+  const daysLeft = Math.round((dayMs(r.dueDate) - dayMs(today)) / DAY);
+  return {
+    _id: r._id,
+    kind: r.kind,
+    title: r.title,
+    note: r.note,
+    person: r.person,
+    phone: r.phone,
+    amountPaise: r.amountPaise,
+    category: cat ? { _id: cat._id, name: cat.name, key: cat.key, tone: cat.tone, icon: cat.icon, kind: cat.kind } : null,
+    wallet: wallet ? { _id: wallet._id, name: wallet.name, key: wallet.key, kind: wallet.kind } : null,
+    repeat: r.repeat,
+    dueDate: r.dueDate,
+    time: r.time,
+    dueAt: new Date(due).toISOString(),
+    remindBeforeMinutes: r.remindBeforeMinutes,
+    remindAt: new Date(due - r.remindBeforeMinutes * 60_000).toISOString(),
+    notified: r.notifiedFor === r.dueDate,
+    isActive: r.isActive,
+    daysLeft,
+    status: !r.isActive ? "done" : due < now ? "overdue" : daysLeft <= 0 ? "today" : daysLeft <= 7 ? "soon" : "later",
+    lastPaidDate: r.lastPaidDate,
+  };
+}
+
+/** Reminders soonest first, finished ones last, and the latest alerts (from the last sync). */
+export function reminderList(b: BookData, today: string, now = Date.now()): ReminderList {
+  const rows = [...(b.reminderDocs ?? [])].sort((a, c) => Number(c.isActive) - Number(a.isActive) || (a.dueDate === c.dueDate ? (a.time < c.time ? -1 : a.time > c.time ? 1 : 0) : a.dueDate < c.dueDate ? -1 : 1));
+  return { reminders: rows.map((r) => reminderView(r, b, today, now)), alerts: b.reminders?.alerts ?? [] };
+}
+
+/* ------------------------------------------------------------------ reports and lists */
+
+function totals(entries: RawEntry[], b: BookData, kind: "expense" | "income"): CategoryTotal[] {
+  const l = lookup(b);
+  const by = new Map<string, { t: number; n: number }>();
+  for (const e of entries) {
+    if (e.type !== kind) continue;
+    const k = e.categoryId ?? "";
+    const cur = by.get(k) ?? { t: 0, n: 0 };
+    cur.t += e.amountPaise;
+    cur.n++;
+    by.set(k, cur);
+  }
+  return [...by.entries()]
+    .sort((x, y) => y[1].t - x[1].t)
+    .map(([id, v]) => {
+      const k = id ? l.category.get(id) : undefined;
+      return { category: k ? { _id: k._id, kind: k.kind, name: k.name, key: k.key, tone: k.tone, icon: k.icon, monthlyBudgetPaise: k.monthlyBudgetPaise, isArchived: k.isArchived } : null, totalPaise: v.t, count: v.n };
+    });
+}
+
+/** Any date range: totals, spending and income by category, month by month (one category / wallet optional). */
+export function summary(b: BookData, entries: RawEntry[], from: string, to: string, only: { categoryId?: string; walletId?: string } = {}): Summary {
+  const rows = entries.filter((e) => (e.type === "income" || e.type === "expense") && e.date >= from && e.date <= to && (!only.categoryId || e.categoryId === only.categoryId) && (!only.walletId || e.walletId === only.walletId));
+  const spending = totals(rows, b, "expense");
+  const income = totals(rows, b, "income");
+  const months = new Map<string, { month: string; incomePaise: number; expensePaise: number }>();
+  for (const e of rows) {
+    const m = e.date.slice(0, 7);
+    const row = months.get(m) ?? { month: m, incomePaise: 0, expensePaise: 0 };
+    row[e.type === "income" ? "incomePaise" : "expensePaise"] += e.amountPaise;
+    months.set(m, row);
+  }
+  const incomePaise = income.reduce((a, r) => a + r.totalPaise, 0);
+  const expensePaise = spending.reduce((a, r) => a + r.totalPaise, 0);
+  return {
+    from,
+    to,
+    totals: { incomePaise, expensePaise, netPaise: incomePaise - expensePaise },
+    spending,
+    income,
+    months: [...months.values()].sort((x, y) => (x.month < y.month ? -1 : 1)).map((m) => ({ ...m, netPaise: m.incomePaise - m.expensePaise })),
+  };
+}
+
+export interface EntryFilter {
+  from?: string;
+  to?: string;
+  /** a type, or "mandal": only entries copied from Mandals */
+  type?: EntryType | "mandal" | "";
+  walletId?: string;
+  categoryId?: string;
+  q?: string;
+}
+
+/** Entries matching a filter, newest first, a page at a time, with totals for all that match. */
+export function entryList(b: BookData, entries: RawEntry[], f: EntryFilter, page = 1, pageSize = 50): EntryList {
+  const q = f.q?.trim().toLocaleLowerCase();
+  const rows = entries
+    .filter(
+      (e) =>
+        (!f.from || e.date >= f.from) &&
+        (!f.to || e.date <= f.to) &&
+        (!f.type || (f.type === "mandal" ? !!e.source : e.type === f.type)) &&
+        (!f.walletId || e.walletId === f.walletId || e.toWalletId === f.walletId) &&
+        (!f.categoryId || e.categoryId === f.categoryId) &&
+        (!q || (e.note ?? "").toLocaleLowerCase().includes(q)),
+    )
+    .sort(byNewest);
+  const sum = (t: EntryType) => rows.filter((e) => e.type === t).reduce((a, e) => a + e.amountPaise, 0);
+  const l = lookup(b);
+  return {
+    items: rows.slice((page - 1) * pageSize, page * pageSize).map((e) => toPEntry(e, l)),
+    total: rows.length,
+    page,
+    pageSize,
+    totals: { incomePaise: sum("income"), expensePaise: sum("expense"), transferPaise: sum("transfer"), inPaise: sum("in"), outPaise: sum("out"), netPaise: sum("income") - sum("expense") },
+  };
+}
+
+/** Every matching entry as a CSV table, oldest first (the same columns as the API's download). */
+export function entriesCsv(b: BookData, entries: RawEntry[], f: EntryFilter): string {
+  const all = entryList(b, entries, f, 1, Number.MAX_SAFE_INTEGER).items.reverse();
+  const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const rupees = (p: number) => (p / 100).toFixed(2);
+  const lines = [["Date", "Type", "Category", "Wallet", "To wallet", "Note", "Money in", "Money out"]];
+  for (const e of all) {
+    const isIn = e.type === "income" || e.type === "in";
+    const isOut = e.type === "expense" || e.type === "out";
+    const what = e.mandal ? `${e.mandal.name ?? "Mandal"}: ${e.mandal.kind.replace(/_/g, " ")}${e.type === "in" || e.type === "out" ? " (not income/spending)" : ""}` : (e.category?.name ?? "");
+    lines.push([e.date, e.type, what, e.wallet?.name ?? "", e.toWallet?.name ?? "", e.note ?? "", isIn ? rupees(e.amountPaise) : "", isOut ? rupees(e.amountPaise) : ""]);
+  }
+  return lines.map((r) => r.map(cell).join(",")).join("\n");
+}
+
+/** One entry by id (for pages that open one). */
+export const findEntry = (b: BookData, entries: RawEntry[], id: string): PEntry | null => {
+  const e = entries.find((x) => x._id === id);
+  return e ? toPEntry(e, lookup(b)) : null;
+};
+
+/* ------------------------------------------------------------------ changes, as the API makes them */
+
+export type Body = Record<string, unknown>;
+export interface Local {
+  book: BookData;
+  entries: RawEntry[];
+}
+/** What applying a request on the device gives: the new copy, the body to send (ids added), or why it can't be done. */
+export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
+
+/** Messages the device can refuse with (keys in phOff.*). */
+export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm";
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const paise = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? rupeesToPaise(v) : null);
+const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+function walletCreate(l: Local, body: Body): Applied {
+  const name = str(body.name);
+  if (!name) return { ok: false, error: "vName" };
+  if (l.book.wallets.some((w) => same(w.name, name))) return { ok: false, error: "vNameTaken" };
+  const id = typeof body.id === "string" ? body.id : newObjectId();
+  const kind = (body.kind as WalletKind) ?? "cash";
+  const w: SyncWallet = { _id: id, name, key: null, kind, upiApp: kind === "upi" ? ((body.upiApp as UpiApp | null) ?? null) : null, isArchived: false, openingBalancePaise: paise(body.openingBalance) ?? 0, balancePaise: 0, entryCount: 0 };
+  return { ok: true, book: { ...l.book, wallets: [...l.book.wallets, w] }, body: { ...body, id }, data: { wallet: w }, title: name };
+}
+
+function walletUpdate(l: Local, id: string, body: Body): Applied {
+  const w = l.book.wallets.find((x) => x._id === id);
+  if (!w) return { ok: false, error: "vNotFound" };
+  if (body.isArchived === true && !w.isArchived && l.book.wallets.filter((x) => !x.isArchived).length <= 1) return { ok: false, error: "vKeepOneWallet" };
+  const next: SyncWallet = { ...w };
+  if (body.name !== undefined && str(body.name) !== w.name) {
+    if (!str(body.name)) return { ok: false, error: "vName" };
+    if (l.book.wallets.some((x) => x._id !== id && same(x.name, str(body.name)))) return { ok: false, error: "vNameTaken" };
+    next.name = str(body.name);
+    next.key = null; // renamed: the person's own name in every language
+  }
+  if (body.kind !== undefined) next.kind = body.kind as WalletKind;
+  if (next.kind !== "upi") next.upiApp = null;
+  else if (body.upiApp !== undefined) next.upiApp = (body.upiApp as UpiApp | null) ?? null;
+  if (body.openingBalance !== undefined) next.openingBalancePaise = paise(body.openingBalance) ?? 0;
+  if (body.isArchived !== undefined) {
+    next.isArchived = !!body.isArchived;
+    if (next.isArchived) next.isDefault = false;
+  }
+  return { ok: true, book: { ...l.book, wallets: l.book.wallets.map((x) => (x._id === id ? next : x)) }, body, data: { wallet: next }, title: next.key ? w.name : next.name };
+}
+
+/** Delete an unused wallet; one with entries is hidden instead, so past entries keep it. */
+function walletDelete(l: Local, id: string): Applied {
+  const w = l.book.wallets.find((x) => x._id === id);
+  if (!w) return { ok: false, error: "vNotFound" };
+  if (!w.isArchived && l.book.wallets.filter((x) => !x.isArchived).length <= 1) return { ok: false, error: "vKeepOneWallet" };
+  const used = l.entries.some((e) => e.walletId === id || e.toWalletId === id);
+  const wallets = used ? l.book.wallets.map((x) => (x._id === id ? { ...x, isArchived: true, isDefault: false } : x)) : l.book.wallets.filter((x) => x._id !== id);
+  return { ok: true, book: { ...l.book, wallets }, body: {}, data: { deleted: !used, archived: used }, title: w.name };
+}
+
+function categoryCreate(l: Local, body: Body): Applied {
+  const name = str(body.name);
+  const kind = body.kind === "income" ? "income" : "expense";
+  if (!name) return { ok: false, error: "vName" };
+  if (l.book.categories.some((k) => k.kind === kind && same(k.name, name))) return { ok: false, error: "vNameTaken" };
+  const id = typeof body.id === "string" ? body.id : newObjectId();
+  const budget = kind === "expense" ? paise(body.monthlyBudget) : null;
+  const k: PCategory = { _id: id, kind, name, key: null, tone: ((body.tone as Tone) ?? "slate") as Tone, icon: (body.icon as string) ?? null, monthlyBudgetPaise: budget || null, isArchived: false };
+  return { ok: true, book: { ...l.book, categories: [...l.book.categories, k] }, body: { ...body, id }, data: { category: k }, title: name };
+}
+
+function categoryUpdate(l: Local, id: string, body: Body): Applied {
+  const k = l.book.categories.find((x) => x._id === id);
+  if (!k) return { ok: false, error: "vNotFound" };
+  const next: PCategory = { ...k };
+  if (body.name !== undefined && str(body.name) !== k.name) {
+    if (!str(body.name)) return { ok: false, error: "vName" };
+    if (l.book.categories.some((x) => x._id !== id && x.kind === k.kind && same(x.name, str(body.name)))) return { ok: false, error: "vNameTaken" };
+    next.name = str(body.name);
+    next.key = null;
+  }
+  if (body.tone !== undefined) next.tone = body.tone as Tone;
+  if (body.icon !== undefined) next.icon = body.icon as string;
+  if (body.monthlyBudget !== undefined) {
+    const b = paise(body.monthlyBudget);
+    if (k.kind !== "expense" && b) return { ok: false, error: "vBudgetIncome" };
+    next.monthlyBudgetPaise = b || null;
+  }
+  if (body.isArchived !== undefined) {
+    next.isArchived = !!body.isArchived;
+    if (next.isArchived) next.isDefault = false;
+  }
+  return { ok: true, book: { ...l.book, categories: l.book.categories.map((x) => (x._id === id ? next : x)) }, body, data: { category: next }, title: next.key ? k.name : next.name };
+}
+
+function categoryDelete(l: Local, id: string): Applied {
+  const k = l.book.categories.find((x) => x._id === id);
+  if (!k) return { ok: false, error: "vNotFound" };
+  const used = l.entries.some((e) => e.categoryId === id);
+  const categories = used ? l.book.categories.map((x) => (x._id === id ? { ...x, isArchived: true, isDefault: false } : x)) : l.book.categories.filter((x) => x._id !== id);
+  return { ok: true, book: { ...l.book, categories }, body: {}, data: { deleted: !used, archived: used }, title: k.name };
+}
+
+/** Overall budget, budget alerts, and the wallet / categories new entries start with. */
+function settingsUpdate(l: Local, body: Body): Applied {
+  let { book } = l;
+  if (body.monthlyBudget !== undefined) book = { ...book, settings: { ...book.settings, monthlyBudgetPaise: paise(body.monthlyBudget) || null } };
+  if (body.budgetAlerts !== undefined) book = { ...book, settings: { ...book.settings, budgetAlerts: !!body.budgetAlerts } };
+  if (body.defaultWalletId !== undefined) {
+    const id = body.defaultWalletId as string | null;
+    if (id && !book.wallets.some((w) => w._id === id && !w.isArchived)) return { ok: false, error: "vNotFound" };
+    book = { ...book, wallets: book.wallets.map((w) => ({ ...w, isDefault: !!id && w._id === id })) };
+  }
+  for (const [field, kind] of [["defaultExpenseCategoryId", "expense"], ["defaultIncomeCategoryId", "income"]] as const) {
+    if (body[field] === undefined) continue;
+    const id = body[field] as string | null;
+    if (id && !book.categories.some((k) => k._id === id && k.kind === kind && !k.isArchived)) return { ok: false, error: "vCategoryKind" };
+    book = { ...book, categories: book.categories.map((k) => (k.kind === kind ? { ...k, isDefault: !!id && k._id === id } : k)) };
+  }
+  return { ok: true, book, body, title: "" };
+}
+
+function reminderFields(l: Local, body: Body, base?: RawReminder): RawReminder | MsgKey {
+  const title = str(body.title);
+  if (!title) return "vTitle";
+  const kind = body.kind === "receive" ? "receive" : "pay";
+  const categoryId = (body.categoryId as string) || null;
+  if (categoryId) {
+    const k = l.book.categories.find((x) => x._id === categoryId);
+    if (!k) return "vNotFound";
+    if (kind === "receive" ? k.kind !== "income" : k.kind !== "expense") return "vCategoryKind";
+  }
+  const walletId = (body.walletId as string) || null;
+  if (walletId && !l.book.wallets.some((w) => w._id === walletId)) return "vNotFound";
+  const dueDate = String(body.dueDate);
+  const time = String(body.time);
+  const before = Number(body.remindBeforeMinutes);
+  const sameDue = !!base && base.dueDate === dueDate && base.time === time && base.remindBeforeMinutes === before;
+  return {
+    _id: base?._id ?? (typeof body.id === "string" ? body.id : newObjectId()),
+    kind,
+    title,
+    note: str(body.note) || null,
+    person: kind === "receive" ? str(body.person) || null : null,
+    phone: kind === "receive" ? str(body.phone) || null : null,
+    amountPaise: paise(body.amount),
+    categoryId,
+    walletId,
+    repeat: body.repeat as Repeat,
+    dueDate,
+    time,
+    anchorDay: Number(dueDate.slice(8, 10)),
+    remindBeforeMinutes: before,
+    notifiedFor: sameDue ? base!.notifiedFor : null,
+    isActive: body.isActive === undefined ? (base?.isActive ?? true) : !!body.isActive,
+    lastPaidDate: base?.lastPaidDate ?? null,
+  };
+}
+
+const withReminder = (b: BookData, r: RawReminder): BookData => ({ ...b, reminderDocs: [...(b.reminderDocs ?? []).filter((x) => x._id !== r._id), r] });
+
+/** Move to the next due date (repeating), or finish (one-time). */
+function advance(r: RawReminder, paidDate?: string): RawReminder {
+  const next: RawReminder = { ...r, notifiedFor: null, ...(paidDate ? { lastPaidDate: paidDate } : {}) };
+  if (r.repeat === "once") next.isActive = false;
+  else next.dueDate = nextDue(r.dueDate, r.repeat, r.anchorDay);
+  return next;
+}
+
+/** "Paid" / "Received": optionally the entry, then the next due date (as markPaid does). */
+function reminderPaid(l: Local, r: RawReminder, body: Body, today: string): Applied {
+  if (!r.isActive) return { ok: false, error: "vRemDone" };
+  const receive = r.kind === "receive";
+  const date = (body.date as string) || today;
+  const amount = paise(body.amount) ?? r.amountPaise;
+  if (body.partial) {
+    if (!receive || r.repeat !== "once") return { ok: false, error: "vRemPart" };
+    if (!paise(body.amount) || !r.amountPaise || paise(body.amount)! >= r.amountPaise) return { ok: false, error: "vRemPart" };
+    if (!body.nextDueDate || String(body.nextDueDate) < today) return { ok: false, error: "vRemRest" };
+  }
+  let addEntry: RawEntry | undefined;
+  let out: Body = body;
+  if (body.record !== false) {
+    const categoryId = (body.categoryId as string) || r.categoryId;
+    if (!amount) return { ok: false, error: "vAmount" };
+    if (!categoryId) return { ok: false, error: "vCategory" };
+    const walletId = (body.walletId as string) || r.walletId || l.book.wallets.find((w) => w.isDefault && !w.isArchived)?._id || l.book.wallets.find((w) => !w.isArchived)?._id;
+    if (!walletId) return { ok: false, error: "vAddWallet" };
+    const id = typeof body.entryId === "string" ? body.entryId : newObjectId();
+    addEntry = { _id: id, type: receive ? "income" : "expense", amountPaise: amount, date, walletId, toWalletId: null, categoryId, note: receive && r.person ? `${r.title} · ${r.person}` : r.title, bill: null, source: null, createdAt: new Date().toISOString() };
+    out = { ...body, entryId: id };
+  }
+  let next: RawReminder;
+  if (body.partial) {
+    const dueDate = String(body.nextDueDate);
+    next = { ...r, amountPaise: r.amountPaise! - paise(body.amount)!, dueDate, anchorDay: Number(dueDate.slice(8, 10)), notifiedFor: null, lastPaidDate: date };
+  } else next = advance(r, date);
+  return { ok: true, book: withReminder(l.book, next), body: out, addEntry, title: r.title, amountPaise: addEntry?.amountPaise };
+}
+
+/** "Not yet — remind me again on …": move this time's due date (the repeat schedule stays). */
+function reminderLater(l: Local, r: RawReminder, body: Body, now: number): Applied {
+  if (!r.isActive) return { ok: false, error: "vRemDone" };
+  const dueDate = String(body.dueDate);
+  const time = (body.time as string) || r.time;
+  if (dueAt(dueDate, time) <= now) return { ok: false, error: "vRemLater" };
+  if (r.repeat !== "once" && dueDate >= nextDue(r.dueDate, r.repeat, r.anchorDay)) return { ok: false, error: "vRemLaterRepeat" };
+  const next: RawReminder = { ...r, dueDate, time, notifiedFor: null, ...(r.repeat === "once" ? { anchorDay: Number(dueDate.slice(8, 10)) } : {}) };
+  return { ok: true, book: withReminder(l.book, next), body, title: r.title };
+}
+
+/**
+ * Apply one Personal Hisab request (as the API takes it) to the device's copy of a book.
+ * Entries go through ./store's own functions; this covers everything else in a book.
+ */
+export function applyRequest(l: Local, req: { path: string; method: string; body?: Body }, today: string, now = Date.now()): Applied {
+  const body = req.body ?? {};
+  const m = /^\/me\/personal\/([a-z]+)(?:\/([a-f0-9]{24}))?(?:\/([a-z]+))?$/.exec(req.path);
+  if (!m) return { ok: false, error: "vNotFound" };
+  const [, what, id, action] = m;
+  const method = req.method.toUpperCase();
+  if (what === "wallets") return !id && method === "POST" ? walletCreate(l, body) : id && method === "PATCH" ? walletUpdate(l, id, body) : id && method === "DELETE" ? walletDelete(l, id) : { ok: false, error: "vNotFound" };
+  if (what === "categories") return !id && method === "POST" ? categoryCreate(l, body) : id && method === "PATCH" ? categoryUpdate(l, id, body) : id && method === "DELETE" ? categoryDelete(l, id) : { ok: false, error: "vNotFound" };
+  if (what === "settings" && method === "PATCH") return settingsUpdate(l, body);
+  if (what === "reminders") {
+    if (!id && method === "POST") {
+      const r = reminderFields(l, body);
+      return typeof r === "string" ? { ok: false, error: r } : { ok: true, book: withReminder(l.book, r), body: { ...body, id: r._id }, data: { reminder: r }, title: r.title };
+    }
+    const r = (l.book.reminderDocs ?? []).find((x) => x._id === id);
+    if (!r) return { ok: false, error: "vNotFound" };
+    if (!action && method === "PATCH") {
+      const next = reminderFields(l, body, r);
+      return typeof next === "string" ? { ok: false, error: next } : { ok: true, book: withReminder(l.book, next), body, title: next.title };
+    }
+    if (!action && method === "DELETE") return { ok: true, book: { ...l.book, reminderDocs: l.book.reminderDocs.filter((x) => x._id !== id) }, body: {}, title: r.title };
+    if (action === "paid") return reminderPaid(l, r, body, today);
+    if (action === "later") return reminderLater(l, r, body, now);
+    if (action === "skip") return r.repeat === "once" || !r.isActive ? { ok: false, error: "vRemSkip" } : { ok: true, book: withReminder(l.book, advance(r)), body: {}, title: r.title };
+  }
+  return { ok: false, error: "vNotFound" };
+}
+
+/** Books: add, rename, delete — applied to the list (the copy of a new book is made by ./store). */
+export function applyBookRequest(list: BookList, req: { path: string; method: string; body?: Body }): { ok: true; list: BookList; body: Body; id: string; title: string } | { ok: false; error: MsgKey } {
+  const body = req.body ?? {};
+  const id = /^\/me\/personal\/books\/([a-f0-9]{24})$/.exec(req.path)?.[1];
+  const method = req.method.toUpperCase();
+  const name = str(body.name);
+  const nameTaken = (n: string, except?: string) => list.books.some((b) => b._id !== except && same(b.name, n));
+  if (!id && method === "POST") {
+    if (!name || name.length > 40) return { ok: false, error: "vBookName" };
+    if (list.books.length >= list.max) return { ok: false, error: "vBookMax" };
+    if (nameTaken(name)) return { ok: false, error: "vBookTaken" };
+    const nid = typeof body.id === "string" ? body.id : newObjectId();
+    return { ok: true, list: { ...list, books: [...list.books, { _id: nid, name, isMain: false }] }, body: { ...body, id: nid, name }, id: nid, title: name };
+  }
+  const book = list.books.find((b) => b._id === id);
+  if (!id || !book) return { ok: false, error: "vNotFound" };
+  if (method === "PATCH") {
+    if (!name || name.length > 40) return { ok: false, error: "vBookName" };
+    if (nameTaken(name, id)) return { ok: false, error: "vBookTaken" };
+    return { ok: true, list: { ...list, books: list.books.map((b) => (b._id === id ? { ...b, name } : b)) }, body: { name }, id, title: name };
+  }
+  if (method === "DELETE") {
+    if (book.isMain) return { ok: false, error: "vBookMain" };
+    if (str(body.confirmName).toLocaleLowerCase() !== book.name.trim().toLocaleLowerCase()) return { ok: false, error: "vBookConfirm" };
+    const main = list.books.find((b) => b.isMain)!;
+    return { ok: true, list: { ...list, activeId: list.activeId === id ? main._id : list.activeId, books: list.books.filter((b) => b._id !== id) }, body, id, title: book.name };
+  }
+  return { ok: false, error: "vNotFound" };
+}

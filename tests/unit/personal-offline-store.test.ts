@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RawEntry, SyncPayload } from "@/features/personal/offline/model";
+import { STARTER_CATEGORIES, STARTER_WALLETS, type RawReminder } from "@/features/personal/offline/local";
 
 /**
  * Personal Hisab offline: changes are made on the device and sent later, in order, to the book
@@ -19,8 +20,12 @@ const server = {
   calls: [] as Call[],
   keys: new Set<string>(),
   books: {} as Record<string, Map<string, FakeEntry>>,
+  meta: {} as Record<string, { wallets: typeof W; categories: typeof C; reminders: RawReminder[] }>,
+  bookList: [{ _id: "u1", name: "Personal", isMain: true }] as { _id: string; name: string; isMain: boolean }[],
+  onSync: null as null | (() => void),
 };
-const W = [{ _id: "cash", name: "Cash", key: "cash", kind: "cash", isArchived: false, openingBalancePaise: 0, balancePaise: 0, entryCount: 0 }];
+const CASH = "c".repeat(24);
+const W = [{ _id: CASH, name: "Cash", key: "cash", kind: "cash", isArchived: false, openingBalancePaise: 0, balancePaise: 0, entryCount: 0 }];
 const C = [
   { _id: "food", kind: "expense", name: "Food", key: "food", tone: "orange", icon: null, monthlyBudgetPaise: null, isArchived: false },
   { _id: "salary", kind: "income", name: "Salary", key: "salary", tone: "emerald", icon: null, monthlyBudgetPaise: null, isArchived: false },
@@ -32,11 +37,15 @@ const fail = (code: string, error = code) => ({ ok: false as const, code, error 
 function fakeApi(input: Call) {
   if (server.offline) throw new TypeError("Failed to fetch");
   server.calls.push(input);
-  const bookId = input.bookId ?? server.cookieBook;
+  const asked = input.bookId ?? server.cookieBook;
+  // an unknown book is answered as the main book (like the API's withBook)
+  const bookId = server.bookList.some((b) => b._id === asked) ? asked : "u1";
   const book = (server.books[bookId] ??= new Map());
+  const meta = (server.meta[bookId] ??= { wallets: structuredClone(W), categories: structuredClone(C), reminders: [] });
   const now = ++server.clock;
   const url = new URL(`http://x${input.path}`);
   if (url.pathname === "/me/personal/sync") {
+    server.onSync?.();
     const since = url.searchParams.get("since");
     const sinceN = since ? new Date(since).getTime() : null;
     const all = [...book.values()];
@@ -46,10 +55,12 @@ function fakeApi(input: Call) {
       user: "u1",
       book: { id: bookId, name: bookId === "u1" ? "Personal" : "Office", isMain: bookId === "u1" },
       person: "Saver",
-      wallets: W as unknown as SyncPayload["wallets"],
-      categories: C as unknown as SyncPayload["categories"],
+      wallets: structuredClone(meta.wallets) as unknown as SyncPayload["wallets"],
+      categories: structuredClone(meta.categories) as unknown as SyncPayload["categories"],
       settings: { monthlyBudgetPaise: null, budgetAlerts: true },
       reminders: { reminders: [], alerts: [] },
+      reminderDocs: structuredClone(meta.reminders),
+      books: { activeId: bookId, max: 10, books: structuredClone(server.bookList) },
       mandalSync: null,
       mandalNames: {},
       entries: all.filter((e) => sinceN === null || e.updatedAt >= sinceN).map(({ updatedAt: _, ...e }) => e),
@@ -59,11 +70,47 @@ function fakeApi(input: Call) {
     };
     return ok(payload);
   }
-  const id = url.pathname.split("/")[4];
+  const [, , , what, id, action] = url.pathname.split("/");
+  const b0 = (input.body ?? {}) as Record<string, string>;
+  if (what === "wallets" && input.method === "POST") {
+    if (meta.wallets.some((w) => w.name.toLowerCase() === b0.name.toLowerCase())) return fail("CONFLICT", "You already have a wallet with this name");
+    meta.wallets.push({ _id: b0.id, name: b0.name, key: null as unknown as string, kind: (b0.kind ?? "cash") as "cash", isArchived: false, openingBalancePaise: 0, balancePaise: 0, entryCount: 0 });
+    return ok({ wallet: { _id: b0.id } });
+  }
+  if (what === "wallets" && input.method === "PATCH") {
+    const w = meta.wallets.find((x) => x._id === id);
+    if (!w) return fail("NOT_FOUND", "Wallet not found");
+    if (b0.name) w.name = b0.name;
+    return ok({ wallet: w });
+  }
+  if (what === "settings") return ok({});
+  if (what === "books" && input.method === "POST") {
+    const st = (input.body as unknown as { starter: { wallets: Record<string, string>; categories: Record<string, string> } }).starter;
+    server.bookList.push({ _id: b0.id, name: b0.name, isMain: false });
+    server.meta[b0.id] = {
+      wallets: STARTER_WALLETS.map((w) => ({ _id: st.wallets[w.key], name: w.name, key: w.key, kind: w.kind as "cash", isArchived: false, openingBalancePaise: 0, balancePaise: 0, entryCount: 0 })),
+      categories: STARTER_CATEGORIES.map((k) => ({ _id: st.categories[k.key], kind: k.kind as "expense", name: k.name, key: k.key, tone: k.tone as "orange", icon: null, monthlyBudgetPaise: null, isArchived: false })),
+      reminders: [],
+    };
+    return ok({ book: { _id: b0.id } });
+  }
+  if (what === "reminders" && input.method === "POST" && !id) {
+    meta.reminders.push({ _id: b0.id, kind: "pay", title: b0.title, note: null, person: null, phone: null, amountPaise: b0.amount ? Math.round(Number(b0.amount) * 100) : null, categoryId: b0.categoryId ?? null, walletId: b0.walletId ?? null, repeat: b0.repeat as "monthly", dueDate: b0.dueDate, time: b0.time, anchorDay: Number(b0.dueDate.slice(8, 10)), remindBeforeMinutes: Number(b0.remindBeforeMinutes), notifiedFor: null, isActive: true, lastPaidDate: null });
+    return ok({ reminder: { _id: b0.id } });
+  }
+  if (what === "reminders" && action === "paid") {
+    const r = meta.reminders.find((x) => x._id === id);
+    if (!r) return fail("NOT_FOUND", "Reminder not found");
+    const amount = b0.amount ? Math.round(Number(b0.amount) * 100) : r.amountPaise!;
+    book.set(b0.entryId, { _id: b0.entryId, type: "expense", amountPaise: amount, date: b0.date ?? "2026-12-08", walletId: b0.walletId ?? r.walletId!, toWalletId: null, categoryId: r.categoryId, note: r.title, bill: null, source: null, createdAt: new Date(now).toISOString(), updatedAt: now });
+    r.isActive = false;
+    return ok({ entry: { _id: b0.entryId } });
+  }
   if (input.method === "POST") {
     const b = input.body as Record<string, string>;
     if (server.keys.has(`${bookId}|${b.idempotencyKey}`)) return ok({ duplicate: true });
-    if (!C.some((k) => k._id === b.categoryId && k.kind === b.type)) return fail("BAD_REQUEST", "Choose a category");
+    if (!meta.categories.some((k) => k._id === b.categoryId && k.kind === b.type)) return fail("BAD_REQUEST", "Choose a category");
+    if (!meta.wallets.some((w) => w._id === b.walletId)) return fail("NOT_FOUND", "Wallet not found");
     server.keys.add(`${bookId}|${b.idempotencyKey}`);
     book.set(b.id, { _id: b.id, type: b.type as RawEntry["type"], amountPaise: Math.round(Number(b.amount) * 100), date: b.date, walletId: b.walletId, toWalletId: null, categoryId: b.categoryId, note: b.note ?? null, bill: null, source: null, createdAt: new Date(now).toISOString(), updatedAt: now });
     return ok({ entry: { _id: b.id } });
@@ -79,22 +126,24 @@ function fakeApi(input: Call) {
 }
 
 vi.mock("@/app/actions/personal", () => ({ personalApi: vi.fn(async (input: Call) => fakeApi(input)) }));
+// the server remembering this device's book (a cookie): nothing to check here
+vi.mock("@/app/actions/api", () => ({ selectBook: vi.fn(async () => {}) }));
 
 type Store = typeof import("@/features/personal/offline/store");
 let store: Store;
 const settle = async () => {
   for (let i = 0; i < 5; i++) await store.syncPersonal();
 };
-const spend = (amount = "50", note?: string) => ({ type: "expense" as const, amount, date: "2026-12-08", walletId: "cash", toWalletId: null, categoryId: "food", note });
+const spend = (amount = "50", note?: string) => ({ type: "expense" as const, amount, date: "2026-12-08", walletId: CASH, toWalletId: null, categoryId: "food", note });
 const writes = () => server.calls.filter((c) => c.method !== "GET");
 const serverEntry = (patch: Partial<FakeEntry> & { _id: string }, book = "u1"): FakeEntry => {
-  const e: FakeEntry = { type: "expense", amountPaise: 1000, date: "2026-12-01", walletId: "cash", toWalletId: null, categoryId: "food", note: null, bill: null, source: null, createdAt: new Date(server.clock).toISOString(), updatedAt: ++server.clock, ...patch };
+  const e: FakeEntry = { type: "expense", amountPaise: 1000, date: "2026-12-01", walletId: CASH, toWalletId: null, categoryId: "food", note: null, bill: null, source: null, createdAt: new Date(server.clock).toISOString(), updatedAt: ++server.clock, ...patch };
   (server.books[book] ??= new Map()).set(e._id, e);
   return e;
 };
 
 beforeEach(async () => {
-  Object.assign(server, { offline: false, cookieBook: "u1", clock: 1_000, calls: [], keys: new Set(), books: {} });
+  Object.assign(server, { offline: false, cookieBook: "u1", clock: 1_000, calls: [], keys: new Set(), books: {}, meta: {}, bookList: [{ _id: "u1", name: "Personal", isMain: true }], onSync: null });
   window.localStorage.clear();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   vi.resetModules();
@@ -108,7 +157,7 @@ describe("Personal Hisab offline store", () => {
   it("loads the book from the server on first open", () => {
     const s = store.getPersonalState();
     expect(s).toMatchObject({ ready: true, user: "u1", bookId: "u1" });
-    expect(s.book?.wallets.map((w) => w._id)).toEqual(["cash"]);
+    expect(s.book?.wallets.map((w) => w._id)).toEqual([CASH]);
     expect(JSON.parse(window.localStorage.getItem("mh-ph-active")!)).toEqual({ user: "u1", bookId: "u1" });
   });
 
@@ -188,10 +237,10 @@ describe("Personal Hisab offline store", () => {
     server.offline = true;
     const bad = store.addEntry({ ...spend("5"), categoryId: "food" }, "pe-bad");
     // the category stopped being valid before it reached the server
-    C[0].kind = "income";
+    server.meta.u1.categories[0].kind = "income";
     server.offline = false;
     await settle();
-    C[0].kind = "expense";
+    server.meta.u1.categories[0].kind = "expense";
     const s = store.getPersonalState();
     expect(s.ops).toEqual([expect.objectContaining({ kind: "create", entryId: bad, error: "Choose a category" })]);
     expect(s.entries.find((e) => e._id === bad)).toBeUndefined();
@@ -215,6 +264,7 @@ describe("Personal Hisab offline store", () => {
     server.offline = true;
     const id = store.addEntry(spend("30"), "pe-book");
     server.offline = false;
+    server.bookList.push({ _id: "b2", name: "Office", isMain: false });
     server.cookieBook = "b2";
     // the switch happens before the queued change goes out
     const switching = store.switchBook("b2");
@@ -224,6 +274,80 @@ describe("Personal Hisab offline store", () => {
     expect(server.books.u1.has(id)).toBe(true);
     expect(server.books.b2?.has(id) ?? false).toBe(false);
     expect(store.getPersonalState()).toMatchObject({ bookId: "b2", entries: [] });
+  });
+
+  it("a wallet made offline can be used straight away; both go to the server in order", async () => {
+    server.offline = true;
+    const w = store.personalRequest({ path: "/me/personal/wallets", method: "POST", body: { name: "Paytm", kind: "upi" } });
+    expect(w.ok).toBe(true);
+    const wid = store.getPersonalState().book!.wallets.at(-1)!._id;
+    store.addEntry({ ...spend("15"), walletId: wid }, "pe-w");
+    expect(store.personalRequest({ path: "/me/personal/wallets", method: "POST", body: { name: "paytm" } })).toMatchObject({ ok: false });
+    server.offline = false;
+    await settle();
+    expect(writes().map((c) => [c.method, c.path, c.body?.id === wid || c.body?.walletId === wid])).toEqual([
+      ["POST", "/me/personal/wallets", true],
+      ["POST", "/me/personal/entries", true],
+    ]);
+    expect(server.meta.u1.wallets.map((x) => x._id)).toContain(wid);
+    expect(store.getPersonalState().book!.wallets.find((x) => x._id === wid)?.name).toBe("Paytm");
+  });
+
+  it("a book made offline: switch to it, add an entry with its starter wallet; it all goes to the server in order", async () => {
+    server.offline = true;
+    const made = store.personalRequest({ path: "/me/personal/books", method: "POST", body: { name: "Shop" } });
+    expect(made.ok).toBe(true);
+    const id = (made as { data: { book: { _id: string } } }).data.book._id;
+    await store.switchBook(id);
+    const s = store.getPersonalState();
+    expect(s).toMatchObject({ bookId: id, ready: true });
+    expect(s.books?.books.map((b) => b.name)).toEqual(["Personal", "Shop"]);
+    const cash = s.book!.wallets.find((w) => w.key === "cash")!._id;
+    const food = s.book!.categories.find((k) => k.key === "food")!._id;
+    store.addEntry({ ...spend("40"), walletId: cash, categoryId: food }, "pe-shop");
+    server.offline = false;
+    await settle();
+    expect(writes().map((c) => [c.method, c.path, c.bookId])).toEqual([
+      ["POST", "/me/personal/books", "u1"],
+      ["POST", "/me/personal/entries", id],
+    ]);
+    expect(server.books[id]?.size).toBe(1);
+    expect(store.getPersonalState()).toMatchObject({ bookId: id, ops: [] });
+    expect(store.getPersonalState().entries).toHaveLength(1);
+  });
+
+  it("a reminder marked paid offline: its entry shows at once and keeps its id on the server", async () => {
+    server.offline = true;
+    const made = store.personalRequest({ path: "/me/personal/reminders", method: "POST", body: { kind: "pay", title: "Rent", amount: "5000", categoryId: "food", walletId: CASH, repeat: "once", dueDate: "2026-12-08", time: "10:00", remindBeforeMinutes: 60 } });
+    expect(made.ok).toBe(true);
+    const rid = store.getPersonalState().book!.reminderDocs[0]._id;
+    const paid = store.personalRequest({ path: `/me/personal/reminders/${rid}/paid`, method: "POST", body: { record: true, amount: "5000", date: "2026-12-08", walletId: CASH } });
+    expect(paid.ok).toBe(true);
+    const entry = store.getPersonalState().entries.find((e) => e.note === "Rent")!;
+    expect(entry.amountPaise).toBe(500000);
+    expect(store.getPersonalState().book!.reminderDocs[0].isActive).toBe(false);
+    server.offline = false;
+    await settle();
+    expect(writes().map((c) => c.path)).toEqual(["/me/personal/reminders", `/me/personal/reminders/${rid}/paid`]);
+    expect(writes()[1].body?.entryId).toBe(entry._id);
+    expect(store.getPersonalState().entries.map((e) => e._id)).toEqual([entry._id]);
+    expect(store.getPersonalState().ops).toEqual([]);
+  });
+
+  it("a change made while a sync is on its way stays on top of what the server sent", async () => {
+    server.onSync = () => {
+      server.onSync = null;
+      server.offline = true;
+    };
+    // the sync below finds the network gone after it started; the rename waits, but shows
+    const sync = store.syncPersonal();
+    store.personalRequest({ path: `/me/personal/wallets/${CASH}`, method: "PATCH", body: { name: "Pocket" } });
+    await sync;
+    expect(store.getPersonalState().book!.wallets[0].name).toBe("Pocket");
+    server.offline = false;
+    await settle();
+    expect(server.meta.u1.wallets[0].name).toBe("Pocket");
+    expect(store.getPersonalState().book!.wallets[0].name).toBe("Pocket");
   });
 
   it("signing out forgets the copy", async () => {

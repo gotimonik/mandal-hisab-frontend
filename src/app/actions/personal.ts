@@ -4,8 +4,8 @@ import { apiCall } from "@/lib/server/api";
 import { toActionError } from "@/app/actions/api";
 import type { ActionResult } from "@/lib/action-result";
 
-/** Only what the offline Personal Hisab needs: its sync and the entry endpoints. */
-const PATHS = /^\/me\/personal\/(sync|entries(\/[a-f0-9]{24})?)$/;
+/** Only what the offline Personal Hisab sends: its sync, entries, wallets, categories, settings, reminders and books. */
+const PATHS = /^\/me\/personal\/(sync|settings|(entries|wallets|categories|books)(\/[a-f0-9]{24})?|reminders(\/[a-f0-9]{24}(\/(paid|later|skip))?)?)$/;
 
 /**
  * Personal Hisab offline (features/personal/offline): one call to the API for a named book.
@@ -20,7 +20,8 @@ export async function personalApi<T = unknown>(input: { bookId: string | null; p
   try {
     const data = await apiCall<T>(input.path, {
       method: input.method,
-      body: input.method === "POST" || input.method === "PATCH" ? (input.body ?? {}) : undefined,
+      // DELETE carries a body only where the API asks for one (deleting a book: its name typed again)
+      body: input.method === "POST" || input.method === "PATCH" ? (input.body ?? {}) : input.method === "DELETE" ? input.body : undefined,
       headers: input.bookId ? { "X-Personal-Book": input.bookId } : undefined,
     });
     return { ok: true, data };

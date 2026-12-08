@@ -9,13 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Money } from "@/components/app/money";
 import { PageSkeleton } from "@/components/app/page-skeleton";
 import { useT } from "@/i18n/client";
-import type { T } from "@/i18n/core";
+import type { Key, T } from "@/i18n/core";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { categoryName, mandalLabel, walletName } from "../types";
 import type { Book } from "../entry-dialog";
+import { BottomBar } from "../personal-nav";
+import type { AccountUser } from "@/components/app/account-menu";
 import { lookup, toPEntry } from "./model";
-import { dismissOp, onServerChanged, setOnline, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
+import { dismissOp, onServerChanged, setOnline, setTranslator, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
 
 /** Change the page's query string without asking the server (works offline; useSearchParams follows it). */
 export function pushQuery(changes: Record<string, string | null>) {
@@ -33,6 +35,11 @@ export function useLocalBook(): Book {
   return useMemo(() => ({ wallets: s.book?.wallets ?? [], categories: s.book?.categories ?? [] }), [s.book]);
 }
 
+/** The phone bottom bar with this device's copy of the book (its "＋ add" works offline). */
+export function LocalBottomBar({ user }: { user?: AccountUser }) {
+  return <BottomBar book={useLocalBook()} user={user} />;
+}
+
 /** Shows its children once this device has a copy of the book; until then a skeleton (or why it couldn't load). */
 export function OfflineGate({ children }: { children: ReactNode }) {
   const t = useT();
@@ -43,7 +50,7 @@ export function OfflineGate({ children }: { children: ReactNode }) {
     return (
       <div className="flex flex-col items-center gap-3 rounded-2xl bg-card p-8 text-center shadow-card ring-1 ring-foreground/[0.06]">
         <CloudOff className="size-8 text-muted-foreground" />
-        <p className="text-sm">{s.online ? s.failed : t("phOff.loadFailed")}</p>
+        <p className="text-sm">{s.online ? s.failed : s.books ? t("phOff.bookNotReady") : t("phOff.loadFailed")}</p>
         <Button variant="outline" size="sm" onClick={() => void syncPersonal()}>
           <RefreshCw /> {t("phOff.retry")}
         </Button>
@@ -52,8 +59,23 @@ export function OfflineGate({ children }: { children: ReactNode }) {
   return <PageSkeleton />;
 }
 
+/** What a request (anything but an entry) is, for the list: "New wallet · Paytm". */
+function reqLabel(t: T, op: Op) {
+  const { path, method } = op.req!;
+  const [, what, , action] = /^\/me\/personal\/([a-z]+)(\/[a-f0-9]{24})?(?:\/([a-z]+))?$/.exec(path) ?? [];
+  const pick = (n: Key, e: Key, d: Key) => t(method === "POST" ? n : method === "PATCH" ? e : d);
+  const label =
+    what === "wallets" ? pick("phOff.req.walletNew", "phOff.req.walletEdit", "phOff.req.walletDel")
+    : what === "categories" ? pick("phOff.req.catNew", "phOff.req.catEdit", "phOff.req.catDel")
+    : what === "books" ? pick("phOff.req.bookNew", "phOff.req.bookEdit", "phOff.req.bookDel")
+    : what === "reminders" ? (action === "paid" ? t("phOff.req.remPaid") : action === "later" ? t("phOff.req.remLater") : action === "skip" ? t("phOff.req.remSkip") : pick("phOff.req.remNew", "phOff.req.remEdit", "phOff.req.remDel"))
+    : t("phOff.req.settings");
+  return [label, op.title].filter(Boolean).join(" · ");
+}
+
 /** "New · Food & dining · 12 Dec" for one waiting / refused change. */
 function opLine(t: T, op: Op, s: ReturnType<typeof usePersonalStore>) {
+  if (op.kind === "req" || !op.entry) return reqLabel(t, op);
   const kind = op.kind === "create" ? t("phOff.kindCreate") : op.kind === "delete" ? t("phOff.kindDelete") : t("phOff.kindUpdate");
   if (!s.book || op.bookId !== s.bookId) return [kind, t("phOff.otherBook"), formatDate(op.entry.date)].join(" · ");
   const e = toPEntry(op.entry, lookup(s.book));
@@ -73,6 +95,9 @@ export function PersonalOffline() {
   const pathname = usePathname();
   const s = usePersonalStore();
   const [open, setOpen] = useState(false);
+
+  // messages for changes this device refuses, in the person's language
+  useEffect(() => setTranslator((k) => t(`phOff.msg.${k}` as Key)), [t]);
 
   useEffect(() => {
     startPersonalOffline();
@@ -160,7 +185,7 @@ export function PersonalOffline() {
                       <span className="block truncate font-medium">{opLine(t, o, s)}</span>
                       {o.note && <span className="block truncate text-xs text-muted-foreground">{o.note}</span>}
                     </span>
-                    <Money paise={o.entry.amountPaise} className="shrink-0 font-semibold" />
+                    {(o.entry?.amountPaise ?? o.amountPaise) ? <Money paise={o.entry?.amountPaise ?? o.amountPaise ?? 0} className="shrink-0 font-semibold" /> : null}
                   </li>
                 ))}
               </ul>
@@ -177,7 +202,13 @@ export function PersonalOffline() {
                   <li key={o.seq} className="flex items-center gap-3 px-3 py-2.5 text-sm">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">
-                        {opLine(t, o, s)} · <Money paise={o.entry.amountPaise} />
+                        {opLine(t, o, s)}
+                        {(o.entry?.amountPaise ?? o.amountPaise) ? (
+                          <>
+                            {" · "}
+                            <Money paise={o.entry?.amountPaise ?? o.amountPaise ?? 0} />
+                          </>
+                        ) : null}
                       </span>
                       <span className="block text-xs text-rose-700 dark:text-rose-300">{o.error}</span>
                     </span>
