@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import { useParams, usePathname } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
@@ -21,6 +22,29 @@ export function useLocal() {
   const wallets = useMemo(() => walletBalances(book, s.entries), [book, s.entries]);
   const forms: Book = useMemo(() => ({ wallets: book.wallets, categories: book.categories }), [book]);
   return { s, book, entries: s.entries, wallets, forms, today };
+}
+
+const onPop = (cb: () => void) => {
+  window.addEventListener("popstate", cb);
+  return () => window.removeEventListener("popstate", cb);
+};
+
+/**
+ * A wallet's / category's id from the address itself. Offline, the page may come from a copy kept
+ * for another one (public/sw.js keeps one copy per screen), so the route's own params can be stale:
+ * the first render matches that copy, then this follows the address.
+ */
+export function useIdFromPath(prefix: "/personal/wallets/" | "/personal/categories/", param: string) {
+  const params = useParams<Record<string, string>>();
+  usePathname(); // re-read after in-app navigation
+  return useSyncExternalStore(
+    onPop,
+    () => {
+      const p = window.location.pathname;
+      return p.startsWith(prefix) ? decodeURIComponent(p.slice(prefix.length).split("/")[0]) : params[param];
+    },
+    () => params[param],
+  );
 }
 
 /** "Page 2 of 5" with Previous / Next, changing ?page= without asking the server. */

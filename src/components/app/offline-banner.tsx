@@ -29,6 +29,13 @@ export function OfflineBanner() {
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin) return;
+      // Personal Hisab works offline: its pages are kept on this device (public/sw.js) — open it the plain way
+      if (/^\/personal(\/|$)/.test(url.pathname) && navigator.serviceWorker?.controller) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.assign(url.href);
+        return;
+      }
       // a link to a spot on this same page still works
       if (url.pathname === window.location.pathname && url.search === window.location.search && url.hash) return;
       e.preventDefault();

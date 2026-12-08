@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Personal Hisab offline (public/sw.js): always check for a new version of the worker
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
       {
         source: "/:path*",
         headers: [

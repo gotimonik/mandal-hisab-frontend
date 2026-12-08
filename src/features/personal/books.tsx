@@ -47,7 +47,10 @@ function useSwitchBook(list: BookList) {
       const section = pathname.split("/").slice(0, 3).join("/") || "/personal";
       toast.success(message ?? t("ph.books.switched", { name: bookName(t, book) }));
       const to = section === "/personal/books" ? "/personal" : section;
-      if (to !== pathname) router.push(to);
+      if (to === pathname) return;
+      // offline, a kept page opens only the plain way (public/sw.js)
+      if (navigator.onLine === false && navigator.serviceWorker?.controller) window.location.assign(to);
+      else router.push(to);
     });
   return { go, pending };
 }

@@ -218,6 +218,14 @@ async function rememberOnServer() {
 /** On the sign-in page: nobody should see the last person's hisab. Changes not yet sent are kept for when they sign in again. */
 export async function forgetSignedOut() {
   writePointer(null);
+  // and the Personal Hisab pages the service worker kept (they show the person's name)
+  try {
+    window.localStorage.removeItem("mh-sw-warmed");
+    navigator.serviceWorker?.controller?.postMessage({ type: "forget" });
+    if (typeof caches !== "undefined") void caches.delete("mh-personal-pages-v1");
+  } catch {
+    /* nothing kept */
+  }
   entryMap = new Map();
   set({ user: null, bookId: null, book: null, books: null, entries: [], ops: [], ready: false, failed: null });
   await forgetUsersExcept(null);

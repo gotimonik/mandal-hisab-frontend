@@ -19,6 +19,8 @@ import type { AccountUser } from "@/components/app/account-menu";
 import { lookup, toPEntry } from "./model";
 import { dismissOp, onServerChanged, setOnline, setTranslator, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
 
+const WARMED = "mh-sw-warmed";
+
 /** Change the page's query string without asking the server (works offline; useSearchParams follows it). */
 export function pushQuery(changes: Record<string, string | null>) {
   const url = new URL(window.location.href);
@@ -115,6 +117,34 @@ export function PersonalOffline() {
       window.clearInterval(id);
     };
   }, []);
+
+  // the service worker (public/sw.js) keeps every Personal Hisab screen, so pages open with no internet too
+  useEffect(() => {
+    if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  }, []);
+  const firstWallet = s.book?.wallets[0]?._id;
+  const firstCategory = s.book?.categories[0]?._id;
+  useEffect(() => {
+    if (!s.online || !s.ready || !("serviceWorker" in navigator)) return;
+    let last = 0;
+    try {
+      last = Number(window.localStorage.getItem(WARMED)) || 0;
+    } catch {
+      /* private mode */
+    }
+    if (Date.now() - last < 6 * 3_600_000) return;
+    void navigator.serviceWorker.ready.then((reg) => {
+      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/books", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
+      reg.active?.postMessage({ type: "warm", urls });
+      try {
+        window.localStorage.setItem(WARMED, String(Date.now()));
+      } catch {
+        /* private mode */
+      }
+      // code that loads only when it's needed (app lock, haptics, sharing a file): load it once now so it's kept too
+      void Promise.allSettled([import("@capacitor/preferences"), import("@capacitor/haptics"), import("@capacitor/filesystem"), import("@capacitor/share")]);
+    });
+  }, [s.online, s.ready, firstWallet, firstCategory]);
 
   // pages the server still draws pick up changes once they reach it
   useEffect(() => onServerChanged(() => router.refresh()), [router]);

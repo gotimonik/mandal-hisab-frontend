@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, BookText, ChevronRight, Info, Target, Wallet } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/app/page-header";
@@ -26,7 +26,7 @@ import { overview } from "../offline/model";
 import { entryList, summary } from "../offline/local";
 import { OfflineGate } from "../offline/personal-offline";
 import { localMutate } from "../offline/store";
-import { LocalPagination, useLocal } from "../offline/ui";
+import { LocalPagination, useIdFromPath, useLocal } from "../offline/ui";
 
 /** Not on this device (removed, or another book's): a short note instead of the page. */
 function Gone({ back, label }: { back: string; label: string }) {
@@ -116,7 +116,7 @@ export function WalletPage() {
 }
 function WalletOne() {
   const t = useT();
-  const { walletId } = useParams<{ walletId: string }>();
+  const walletId = useIdFromPath("/personal/wallets/", "walletId");
   const sp = useSearchParams();
   const { book, entries, wallets, forms, today } = useLocal();
   const page = pageOf(sp);
@@ -267,7 +267,7 @@ export function CategoryPage() {
 }
 function CategoryOne() {
   const t = useT();
-  const { categoryId } = useParams<{ categoryId: string }>();
+  const categoryId = useIdFromPath("/personal/categories/", "categoryId");
   const sp = useSearchParams();
   const { book, entries, forms, today } = useLocal();
   const page = pageOf(sp);

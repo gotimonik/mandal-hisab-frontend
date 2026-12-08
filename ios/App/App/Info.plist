@@ -26,6 +26,12 @@
 	<false/>
 	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
 	<false/>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>mandalhisab.com</string>
+		<string>www.mandalhisab.com</string>
+		<string>localhost</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>

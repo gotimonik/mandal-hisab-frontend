@@ -54,7 +54,15 @@ const config: CapacitorConfig = {
     // Sign in with Google / Apple (features/auth/social-sign-in.tsx): only those two are built in.
     SocialLogin: { providers: { google: true, apple: true, facebook: false, twitter: false }, logLevel: 1 },
   },
-  ios: { contentInset: "never" },
+  ios: {
+    contentInset: "never",
+    // Personal Hisab works offline through a service worker (public/sw.js). iOS runs one in the app only
+    // for its "app-bound domains": Info.plist WKAppBoundDomains lists mandalhisab.com, www.mandalhisab.com and
+    // localhost (the built-in start / offline pages). Links to other sites still open outside the app.
+    // Testing on a phone against `npm run dev` on another address (CAP_SERVER_URL=http://192.168…): add that
+    // address to WKAppBoundDomains for the test build, or iOS won't load it in the app.
+    limitsNavigationsToAppBoundDomains: true,
+  },
   android: { allowMixedContent: false },
 };
 

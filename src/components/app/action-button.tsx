@@ -47,8 +47,13 @@ export function ActionButton({ path, method = "POST", body, children, variant = 
       setOpen(false);
       setReason("");
       toast.success(successMessage);
-      if (redirectTo) router.push(redirectTo);
-      router.refresh();
+      if (redirectTo) {
+        // offline, a page kept on this device (Personal Hisab, public/sw.js) opens only the plain way
+        if (navigator.onLine === false && navigator.serviceWorker?.controller) return void window.location.assign(redirectTo);
+        router.push(redirectTo);
+      }
+      // a change made on the device (Personal Hisab) is already on screen: nothing to fetch
+      if (mutate === apiMutate) router.refresh();
     });
 
   if (!confirm) {
