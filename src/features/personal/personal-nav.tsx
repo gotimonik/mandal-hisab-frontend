@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar, type AccountUser } from "@/components/app/account-menu";
-import { BarChart3, BellRing, BookOpen, BookText, Building2, CalendarDays, ChevronDown, ChevronRight, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, UserRoundPlus, Wallet, X } from "lucide-react";
+import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, CalendarDays, CalendarRange, PiggyBank, ChevronDown, ChevronRight, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, UserRoundPlus, Wallet, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -26,8 +26,11 @@ export const SECTIONS: { href: string; key: string; icon: typeof Wallet; tone: T
   { href: "/personal/report", key: "report", icon: BarChart3, tone: "violet" },
   { href: "/personal/wallets", key: "wallets", icon: Wallet, tone: "emerald" },
   { href: "/personal/budgets", key: "budgets", icon: Target, tone: "rose" },
+  { href: "/personal/goals", key: "goals", icon: PiggyBank, tone: "violet" },
   { href: "/personal/occasions", key: "occasions", icon: Sparkles, tone: "amber" },
   { href: "/personal/reminders", key: "reminders", icon: BellRing, tone: "amber" },
+  { href: "/personal/year", key: "year", icon: CalendarRange, tone: "indigo" },
+  { href: "/personal/tools", key: "tools", icon: Calculator, tone: "sky" },
   { href: "/personal/categories", key: "categories", icon: Tags, tone: "orange" },
 ];
 const isActive = (path: string, href: string) => (href === "/personal" ? path === href : path === href || path.startsWith(`${href}/`));
@@ -37,9 +40,12 @@ const MAIN_TABS = ["overview", "udhar", "household", "entries", "report"];
 const MORE_LINKS: { href: string; key: string; icon: typeof Wallet }[] = [
   { href: "/personal/wallets", key: "wallets", icon: Wallet },
   { href: "/personal/budgets", key: "budgets", icon: Target },
+  { href: "/personal/goals", key: "goals", icon: PiggyBank },
   { href: "/personal/occasions", key: "occasions", icon: Sparkles },
   { href: "/personal/reminders", key: "reminders", icon: BellRing },
   { href: "/personal/categories", key: "categories", icon: Tags },
+  { href: "/personal/year", key: "year", icon: CalendarRange },
+  { href: "/personal/tools", key: "tools", icon: Calculator },
   { href: "/personal/passbook", key: "passbook", icon: BookText },
   { href: "/personal/books", key: "books", icon: BookOpen },
 ];
@@ -189,11 +195,14 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
             <MoreRow href="/personal/wallets" icon={<Wallet />} tone="sky" title={t("ph.more.wallets")} hint={t("ph.more.walletsHint")} onPick={close} />
             <MoreRow href="/personal/report" icon={<BarChart3 />} tone="violet" title={t("ph.tabs.report")} hint={t("ph.more.reportHint")} onPick={close} />
             <MoreRow href="/personal/passbook" icon={<BookText />} tone="slate" title={t("ph.passbook.title")} hint={t("ph.passbook.sheetHint")} onPick={close} />
+            <MoreRow href="/personal/year" icon={<CalendarRange />} tone="indigo" title={t("ph.tabs.year")} hint={t("ph.more.yearHint")} onPick={close} />
           </MoreGroup>
           <MoreGroup title={t("ph.more.plan")}>
             <MoreRow href="/personal/budgets" icon={<Target />} tone="rose" title={t("ph.tabs.budgets")} hint={t("ph.more.budgetsHint")} onPick={close} />
+            <MoreRow href="/personal/goals" icon={<PiggyBank />} tone="violet" title={t("ph.tabs.goals")} hint={t("ph.more.goalsHint")} onPick={close} />
             <MoreRow href="/personal/occasions" icon={<Sparkles />} tone="amber" title={t("ph.tabs.occasions")} hint={t("ph.more.occasionsHint")} onPick={close} />
             <MoreRow href="/personal/reminders" icon={<BellRing />} tone="orange" title={t("ph.tabs.reminders")} hint={t("ph.sections.reminders")} onPick={close} />
+            <MoreRow href="/personal/tools" icon={<Calculator />} tone="sky" title={t("ph.tabs.tools")} hint={t("ph.more.toolsHint")} onPick={close} />
           </MoreGroup>
           <MoreGroup title={t("ph.more.setup")}>
             <MoreRow href="/personal/categories" icon={<Tags />} tone="slate" title={t("ph.tabs.categories")} onPick={close} />

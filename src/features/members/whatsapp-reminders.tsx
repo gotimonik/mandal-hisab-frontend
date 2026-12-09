@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Check, ChevronDown, Copy, Share2, Users } from "lucide-react";
@@ -14,6 +14,8 @@ import { waLink, waNumber } from "@/lib/whatsapp";
 import { monthName } from "@/i18n/core";
 import { useLang, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import { apiMutate } from "@/lib/api-client";
+import { site } from "@/config/site";
 
 type Ctx = Omit<ReminderContext, "t" | "lang" | "money">;
 
@@ -64,8 +66,6 @@ export function WhatsAppReminders({ orgId, rows, ctx }: { orgId: string; rows: R
   const money = useMoney();
   const c: ReminderContext = useMemo(() => ({ ...ctx, t, lang, money }), [ctx, t, lang, money]);
   const [namePaid, setNamePaid] = useState(false);
-  const [sent, setSent] = useState<Set<string>>(new Set());
-  const [openRow, setOpenRow] = useState<string | null>(null);
   const due = rows.filter((r) => r.totalPaise > 0);
   const group = useMemo(() => groupReminder(rows, c, { namePaid }), [rows, c, namePaid]);
   const month = monthName(lang, ctx.month);
@@ -109,14 +109,58 @@ export function WhatsAppReminders({ orgId, rows, ctx }: { orgId: string; rows: R
         wide
         openParam="wa1"
       >
+        <OneByOne orgId={orgId} due={due} c={c} month={month} />
+      </FormDialog>
+    </div>
+  );
+}
+
+/**
+ * The one-by-one list (mounted when the dialog opens). Each message can end with the member's own
+ * private hisab link, so they can see every entry behind the amount; links are made as needed.
+ */
+function OneByOne({ orgId, due, c, month }: { orgId: string; due: ReminderRow[]; c: ReminderContext; month: string }) {
+  const t = useT();
+  const lang = useLang();
+  const money = useMoney();
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [withLink, setWithLink] = useState(true);
+  const [links, setLinks] = useState<Record<string, string> | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const ids = due.map((r) => r.memberId).join(",");
+
+  useEffect(() => {
+    if (!withLink || links || !ids) return;
+    let live = true;
+    apiMutate<{ links: Record<string, string> }>({ path: `/orgs/${orgId}/member-links`, body: { memberIds: ids.split(",") } }).then((r) => {
+      if (!live) return;
+      if (r.ok) setLinks(r.data.links);
+      else setLinkError(r.error);
+    });
+    return () => {
+      live = false;
+    };
+  }, [withLink, links, ids, orgId]);
+
+  const linkOf = (memberId: string) => (withLink && links?.[memberId] ? `${site.url}${links[memberId]}?l=${lang}` : null);
+
+  return (
+    <>
         {due.length === 0 ? (
           <FormNote tone="good">{t("remind.nobody", { month })}</FormNote>
         ) : (
           <>
+            <label className="mb-1 flex items-center gap-2 text-sm">
+              <input type="checkbox" className="size-4 accent-primary" checked={withLink} onChange={(e) => setWithLink(e.target.checked)} />
+              {t("remind.withLink")}
+            </label>
+            <p className="mb-3 pl-6 text-xs text-muted-foreground">{withLink && !links && !linkError ? t("remind.linkMaking") : t("remind.withLinkHint")}</p>
+            {linkError && <FormNote tone="warn">{linkError}</FormNote>}
             <p className="mb-2 text-sm font-semibold">{t("remind.toRemind", { n: due.length })}</p>
             <ul className="flex flex-col divide-y divide-foreground/[0.06] overflow-hidden rounded-xl ring-1 ring-foreground/10">
               {due.map((r) => {
-                const text = memberReminder(r, c);
+                const text = memberReminder(r, c, linkOf(r.memberId));
                 const phone = waNumber(r.phone);
                 const isOpen = openRow === r.memberId;
                 const done = sent.has(r.memberId);
@@ -155,7 +199,6 @@ export function WhatsAppReminders({ orgId, rows, ctx }: { orgId: string; rows: R
             </ul>
           </>
         )}
-      </FormDialog>
-    </div>
+    </>
   );
 }

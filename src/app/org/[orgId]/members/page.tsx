@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, FileSpreadsheet, Phone, Users } from "lucide-react";
+import { CalendarClock, FileSpreadsheet, Phone, Users, Lightbulb } from "lucide-react";
 import { SearchBox } from "@/components/app/filter-bar";
 import { MemberAvatar } from "@/components/app/bits";
 import { SharesChip } from "@/features/monthly/month-list";
@@ -61,6 +61,9 @@ export default async function MembersPage({
           <>
             <Link href={`/org/${orgId}/members/sheet`} className={buttonVariants({ variant: "outline" })}>
               <FileSpreadsheet /> {t("sheet.button")}
+            </Link>
+            <Link href={`/org/${orgId}/members/insights`} className={buttonVariants({ variant: "outline" })}>
+              <Lightbulb /> {t("insights.button")}
             </Link>
             <Link href={`/org/${orgId}/members/collect`} className={buttonVariants({ variant: "outline" })}>
               <CalendarClock /> {t("collectSheet.button")}

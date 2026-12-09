@@ -293,7 +293,12 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
             <span className="flex size-8 items-center justify-center rounded-[10px] bg-gold/25 text-[#8a6a10]">
               <Sparkles className="size-4" />
             </span>
-            <h2 className="font-bold">{tr("dash.insights")}</h2>
+            <h2 className="flex-1 font-bold">{tr("dash.insights")}</h2>
+            {can(org, "members.view") && (
+              <Link href={`/org/${orgId}/members/insights`} className="text-sm font-semibold text-primary hover:underline">
+                {tr("insights.title")} →
+              </Link>
+            )}
           </div>
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
             {insights.map((x) => (

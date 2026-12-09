@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Mic, MicOff, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
 import { useSetDefault } from "./manage-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,10 @@ import { IconChip } from "@/components/app/bits";
 import { Money } from "@/components/app/money";
 import { dropQueryParam } from "@/components/app/form-dialog";
 import { apiMutate } from "@/lib/api-client";
-import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError, usePersonalStore } from "./offline/store";
+import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError, personalRequest, usePersonalStore } from "./offline/store";
+import { nextDue } from "./offline/local";
+import { useVoice } from "@/features/collect-day/use-voice";
+import { parseSpokenEntry } from "./voice-entry";
 import { dropBill, isLocalBill, keepBill, openBill } from "./offline/bills";
 import { apiRead, scanPersonalBill } from "@/app/actions/api";
 import { track } from "@/lib/analytics";
@@ -70,6 +73,14 @@ const saveLast = (type: EntryType, id: string) => {
 export interface EntryDefaults {
   categoryId?: string;
   walletId?: string;
+  /** "Move money": the wallet it goes to (e.g. a savings goal) */
+  toWalletId?: string;
+  /** filled in (e.g. from voice): rupees as typed, a note, a day */
+  amount?: string;
+  note?: string;
+  date?: string;
+  /** open listening for a spoken entry straight away ("Quick add by voice") */
+  listen?: boolean;
 }
 
 function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone }: { book: Book; type: ManualType; entry?: PEntry; defaults?: EntryDefaults; initialBill?: File; onDone: () => void }) {
@@ -88,12 +99,18 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
   };
   const { set: setDefault, pending: settingDefault } = useSetDefault();
   const [type, setType] = useState<ManualType>((entry?.type as ManualType | undefined) ?? startType);
-  const [amount, setAmount] = useState(entry ? paiseToRupeeInput(entry.amountPaise) : "");
-  const [date, setDate] = useState(entry?.date ?? todayISO());
+  const [amount, setAmount] = useState(entry ? paiseToRupeeInput(entry.amountPaise) : (defaults?.amount ?? ""));
+  const [date, setDate] = useState(entry?.date ?? defaults?.date ?? todayISO());
   const [categoryId, setCategoryId] = useState(entry?.category?._id ?? defaults?.categoryId ?? (entry ? "" : (defaultCategory(startType) ?? "")));
-  const [walletId, setWalletId] = useState(entry?.wallet?._id ?? (defaults?.walletId && wallets.some((w) => w._id === defaults.walletId && !w.isArchived) ? defaults.walletId : firstWallet()));
-  const [toWalletId, setToWalletId] = useState(entry?.toWallet?._id ?? wallets.find((w) => !w.isArchived && w._id !== (entry?.wallet?._id ?? firstWallet()))?._id ?? "");
-  const [note, setNote] = useState(entry?.note ?? "");
+  const liveTo = defaults?.toWalletId && wallets.some((w) => w._id === defaults.toWalletId && !w.isArchived) ? defaults.toWalletId : undefined;
+  const [walletId, setWalletId] = useState(
+    entry?.wallet?._id ??
+      (defaults?.walletId && wallets.some((w) => w._id === defaults.walletId && !w.isArchived) ? defaults.walletId : liveTo && firstWallet() === liveTo ? (wallets.find((w) => !w.isArchived && w._id !== liveTo)?._id ?? "") : firstWallet()),
+  );
+  const [toWalletId, setToWalletId] = useState(entry?.toWallet?._id ?? liveTo ?? wallets.find((w) => !w.isArchived && w._id !== (entry?.wallet?._id ?? firstWallet()))?._id ?? "");
+  const [note, setNote] = useState(entry?.note ?? defaults?.note ?? "");
+  /** new spending / income only: also set up a monthly reminder that adds it again in one tap */
+  const [repeat, setRepeat] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -139,6 +156,32 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
     else toast.warning(t("ph.bill.noTotal"));
   };
 
+  /** quick add by voice: "doodh 120 cash" fills the amount, category, wallet and note */
+  const onHeard = useCallback(
+    (text: string) => {
+      const v = parseSpokenEntry(text, { wallets: allWallets, categories: allCategories }, (c) => categoryName(t, c), (w) => walletName(t, w));
+      if (v.type !== type) setType(v.type);
+      if (v.amountPaise) setAmount(paiseToRupeeInput(v.amountPaise));
+      setCategoryId(v.categoryId ?? defaultCategory(v.type) ?? "");
+      if (v.walletId) setWalletId(v.walletId);
+      if (v.note) setNote(v.note);
+      setError(null);
+      setAmountError(null);
+      if (v.amountPaise) toast.success(t("ph.entry.voiceHeard", { text }));
+      else toast.warning(t("ph.entry.voiceNone"));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allWallets, allCategories, type, t],
+  );
+  const voice = useVoice(lang, onHeard);
+  const autoListen = useRef(!!defaults?.listen && !entry);
+  useEffect(() => {
+    if (autoListen.current && voice.supported) {
+      autoListen.current = false;
+      voice.start();
+    }
+  }, [voice.supported, voice]);
+
   const cats = allCategories.filter((c) => c.kind === (type === "income" ? "income" : "expense") && (!c.isArchived || c._id === entry?.category?._id));
   const selectedCat = cats.find((c) => c._id === categoryId && !c.isArchived);
   const selectedWallet = wallets.find((w) => w._id === walletId);
@@ -170,7 +213,15 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
     }
     billSaved.current = true;
     if (type !== "transfer") saveLast(type, walletId);
-    toast.success(navigator.onLine === false ? t("phOff.savedOffline") : entry ? t("ph.entry.updated") : t("ph.entry.saved"));
+    if (repeat && !entry && type !== "transfer" && selectedCat) {
+      const due = nextDue(date, "monthly", Number(date.slice(8, 10)));
+      const r = personalRequest({
+        path: "/me/personal/reminders",
+        body: { kind: type === "income" ? "receive" : "pay", title: (note.trim() || categoryName(t, selectedCat)).slice(0, 80), amount: a.data, categoryId, walletId, repeat: "monthly", dueDate: due, time: "09:00", remindBeforeMinutes: 0 },
+      });
+      if (r.ok) toast.success(t("ph.entry.repeatSet", { date: formatDate(due) }));
+      else toast.warning(r.error);
+    } else toast.success(navigator.onLine === false ? t("phOff.savedOffline") : entry ? t("ph.entry.updated") : t("ph.entry.saved"));
     onDone();
   };
 
@@ -247,7 +298,20 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
               placeholder="0"
               className={cn("h-20 border-0 bg-muted/60 px-12 text-[44px] font-extrabold tracking-tight md:h-20 md:text-[40px]", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}
             />
+            {!entry && type !== "transfer" && voice.supported && (
+              <button
+                type="button"
+                onClick={() => (voice.listening ? voice.stop() : voice.start())}
+                aria-label={t("ph.entry.voice")}
+                aria-pressed={voice.listening}
+                className={cn("absolute top-1/2 right-2.5 flex size-12 -translate-y-1/2 items-center justify-center rounded-full transition-colors [&_svg]:size-6", voice.listening ? "animate-pulse bg-destructive text-white" : "bg-card text-primary shadow-sm ring-1 ring-border hover:bg-muted")}
+              >
+                {voice.listening ? <MicOff /> : <Mic />}
+              </button>
+            )}
           </div>
+          {voice.listening && <p className="text-sm font-medium text-primary">{t("ph.entry.voiceListening")}</p>}
+          {voice.error && !voice.listening && voice.error !== "no-speech" && voice.error !== "aborted" && <p className="text-xs text-muted-foreground">{t("ph.entry.voiceNo")}</p>}
         </Field>
 
         {type !== "transfer" && (
@@ -359,6 +423,16 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
             <Input id="pe-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(type === "expense" ? "ph.entry.notePhExpense" : type === "income" ? "ph.entry.notePhIncome" : "ph.entry.notePhTransfer")} />
           </Field>
         </div>
+
+        {!entry && type !== "transfer" && (
+          <label className="flex items-start gap-2.5 rounded-2xl bg-muted/60 p-3 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />
+            <span>
+              <span className="block font-semibold">{t(type === "income" ? "ph.entry.repeatIn" : "ph.entry.repeatOut")}</span>
+              <span className="block text-xs text-muted-foreground">{t("ph.entry.repeatHint")}</span>
+            </span>
+          </label>
+        )}
 
         {/* spending / income dated in another month doesn't show in this month's totals — say so */}
         {type !== "transfer" && (!entry || date !== entry.date) && /^\d{4}-\d{2}-\d{2}$/.test(date) && date.slice(0, 7) !== todayISO().slice(0, 7) && (

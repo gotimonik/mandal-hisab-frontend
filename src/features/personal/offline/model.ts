@@ -221,7 +221,7 @@ export function rupeesToPaise(v: string): number {
 
 /* ------------------------------------------------------------------ joining ids to names */
 
-const walletOut = (w: PWallet): PWallet => ({ _id: w._id, name: w.name, key: w.key ?? null, kind: w.kind, upiApp: w.kind === "upi" ? (w.upiApp ?? null) : null, isArchived: w.isArchived });
+const walletOut = (w: PWallet): PWallet => ({ _id: w._id, name: w.name, key: w.key ?? null, kind: w.kind, upiApp: w.kind === "upi" ? (w.upiApp ?? null) : null, isArchived: w.isArchived, goal: w.goal ?? null });
 const categoryOut = (k: PCategory): PCategory => ({ _id: k._id, kind: k.kind, name: k.name, key: k.key ?? null, tone: k.tone, icon: k.icon ?? null, monthlyBudgetPaise: k.monthlyBudgetPaise ?? null, isArchived: k.isArchived });
 
 export interface Lookup {

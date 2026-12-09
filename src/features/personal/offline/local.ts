@@ -9,7 +9,7 @@
  * personal-books.service. tests/unit/personal-offline-local.test.ts checks the rules.
  */
 import type { Tone } from "@/lib/tones";
-import type { CategoryTotal, EntryList, EntryType, PCategory, PEntry, PReminder, Repeat, ReminderList, Summary, UpiApp, WalletKind } from "../types";
+import type { CategoryTotal, EntryList, EntryType, PCategory, PEntry, PReminder, Repeat, ReminderList, Summary, UpiApp, WalletGoal, WalletKind } from "../types";
 import { byNewest, lookup, newObjectId, rupeesToPaise, toPEntry, type BookData, type RawEntry, type RawHousehold, type RawOccasion, type RawUdhar, type SyncWallet, udharBalance } from "./model";
 import { HOUSEHOLD_KINDS, HOUSEHOLD_UNITS, monthBill } from "./household";
 
@@ -260,11 +260,22 @@ export interface Local {
 export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
 
 /** Messages the device can refuse with (keys in phOff.*). */
-export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain";
+export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vGoal";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const paise = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? rupeesToPaise(v) : null);
 const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+
+/** a goal as sent ({ target: "20000", by }) → as kept ({ targetPaise, by }); undefined = not sent; false = not valid */
+function goalOf(v: unknown): WalletGoal | null | undefined | false {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  const g = v as { target?: unknown; by?: unknown };
+  const target = paise(g.target);
+  if (!target || target <= 0) return false;
+  const by = typeof g.by === "string" && /^\d{4}-\d{2}-\d{2}$/.test(g.by) ? g.by : null;
+  return { targetPaise: target, by };
+}
 
 function walletCreate(l: Local, body: Body): Applied {
   const name = str(body.name);
@@ -272,7 +283,9 @@ function walletCreate(l: Local, body: Body): Applied {
   if (l.book.wallets.some((w) => same(w.name, name))) return { ok: false, error: "vNameTaken" };
   const id = typeof body.id === "string" ? body.id : newObjectId();
   const kind = (body.kind as WalletKind) ?? "cash";
-  const w: SyncWallet = { _id: id, name, key: null, kind, upiApp: kind === "upi" ? ((body.upiApp as UpiApp | null) ?? null) : null, isArchived: false, openingBalancePaise: paise(body.openingBalance) ?? 0, balancePaise: 0, entryCount: 0 };
+  const goal = goalOf(body.goal);
+  if (goal === false) return { ok: false, error: "vGoal" };
+  const w: SyncWallet = { _id: id, name, key: null, kind, upiApp: kind === "upi" ? ((body.upiApp as UpiApp | null) ?? null) : null, isArchived: false, openingBalancePaise: paise(body.openingBalance) ?? 0, balancePaise: 0, entryCount: 0, goal: goal ?? null };
   return { ok: true, book: { ...l.book, wallets: [...l.book.wallets, w] }, body: { ...body, id }, data: { wallet: w }, title: name };
 }
 
@@ -291,6 +304,9 @@ function walletUpdate(l: Local, id: string, body: Body): Applied {
   if (next.kind !== "upi") next.upiApp = null;
   else if (body.upiApp !== undefined) next.upiApp = (body.upiApp as UpiApp | null) ?? null;
   if (body.openingBalance !== undefined) next.openingBalancePaise = paise(body.openingBalance) ?? 0;
+  const goal = goalOf(body.goal);
+  if (goal === false) return { ok: false, error: "vGoal" };
+  if (goal !== undefined) next.goal = goal;
   if (body.isArchived !== undefined) {
     next.isArchived = !!body.isArchived;
     if (next.isArchived) next.isDefault = false;

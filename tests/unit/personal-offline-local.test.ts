@@ -50,6 +50,15 @@ describe("wallets and categories offline", () => {
     expect(applyRequest({ book: r.book, entries: [] }, { path: "/me/personal/wallets", method: "POST", body: { name: " paytm " } }, "2026-12-08")).toEqual({ ok: false, error: "vNameTaken" });
   });
 
+  it("a savings goal is kept on its wallet, changed, and taken off", () => {
+    const r = ok(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/wallets", method: "POST", body: { id: ID, name: "Diwali", kind: "other", goal: { target: "20000", by: "2027-10-15" } } }, "2026-12-08"));
+    expect(r.book.wallets.at(-1)?.goal).toEqual({ targetPaise: 2_000_000, by: "2027-10-15" });
+    const p = ok(applyRequest({ book: r.book, entries: [] }, { path: `/me/personal/wallets/${ID}`, method: "PATCH", body: { goal: { target: "25000", by: null } } }, "2026-12-08"));
+    expect(p.book.wallets.at(-1)?.goal).toEqual({ targetPaise: 2_500_000, by: null });
+    expect(ok(applyRequest({ book: p.book, entries: [] }, { path: `/me/personal/wallets/${ID}`, method: "PATCH", body: { goal: null } }, "2026-12-08")).book.wallets.at(-1)?.goal).toBeNull();
+    expect(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/wallets", method: "POST", body: { name: "Bad", goal: { target: "0" } } }, "2026-12-08")).toEqual({ ok: false, error: "vGoal" });
+  });
+
   it("renaming drops the starter key; the last wallet can't be hidden; a used one is hidden, not deleted", () => {
     const r = ok(applyRequest({ book: book(), entries: [] }, { path: `/me/personal/wallets/${CASH}`, method: "PATCH", body: { name: "Pocket" } }, "2026-12-08"));
     expect(r.book.wallets[0]).toMatchObject({ name: "Pocket", key: null });

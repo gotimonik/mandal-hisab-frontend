@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, Lock, Phone, ReceiptText, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { api } from "@/lib/server/api";
+import { LinkUpadRequest } from "@/features/public/link-upad-request";
 import { moneyFmt } from "@/lib/currency";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ interface MemberHisab {
   haptaPerMonthPaise: number | null;
   haptaDueDay: number | null;
   upads: { number: string; date: string; principalPaise: number; outstandingPaise: number; monthlyRate: string }[];
+  upadRequest?: { allowed: boolean; latest: { status: string; amountPaise: number; purpose: string | null; createdAt: string; decidedAt: string | null; reason: string | null } | null };
   dues: { haptaPaise: number; haptaMonths: string[]; interestPaise: number; installmentPaise: number; totalPaise: number };
   recent: { date: string; kind: string; description?: string; amountPaise: number }[];
 }
@@ -248,6 +250,42 @@ export default async function MemberHisabPage({ params, searchParams }: { params
           </section>
         );
       })}
+
+      {/* asking for upad from here: waits for an admin to approve it */}
+      {h.upadRequest?.allowed && (
+        <LinkUpadRequest
+          token={token}
+          symbol={money.symbol}
+          latest={
+            h.upadRequest.latest && {
+              status: h.upadRequest.latest.status,
+              amount: money.fmt(h.upadRequest.latest.amountPaise),
+              purpose: h.upadRequest.latest.purpose,
+              when: formatDate(h.upadRequest.latest.decidedAt ?? h.upadRequest.latest.createdAt),
+              reason: h.upadRequest.latest.reason,
+            }
+          }
+          labels={{
+            title: t("pub.ur.title"),
+            sub: t("pub.ur.sub"),
+            ask: t("pub.ur.ask"),
+            amount: t("pub.ur.amount"),
+            purpose: t("pub.ur.purpose"),
+            purposePh: t("pub.ur.purposePh"),
+            send: t("pub.ur.send"),
+            cancel: t("pub.ur.cancel"),
+            back: t("pub.ur.back"),
+            sent: t("pub.ur.sent"),
+            pending: t("pub.ur.pending"),
+            approved: t("pub.ur.approved"),
+            rejected: t("pub.ur.rejected"),
+            cancelled: t("pub.ur.cancelled"),
+            takeBack: t("pub.ur.takeBack"),
+            askAgain: t("pub.ur.askAgain"),
+            badAmount: t("pub.ur.badAmount"),
+          }}
+        />
+      )}
 
       {/* recent entries: money in green, money out red */}
       <section className={CARD}>

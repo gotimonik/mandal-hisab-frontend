@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { ClipboardList } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { api, qs } from "@/lib/server/api";
 import { can, getOrg } from "@/lib/server/data";
 import { PageHeader } from "@/components/app/page-header";
@@ -24,7 +27,15 @@ export default async function CollectDayPage({ params }: PageProps<"/org/[orgId]
   const [sheet, summary] = await Promise.all([api<{ rows: DayRow[] }>(`/orgs/${orgId}/collection-sheet${qs({ month })}`), api<DaySummary>(`/orgs/${orgId}/collect-day`)]);
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title={t("cday.title")} description={t("cday.desc")} />
+      <PageHeader
+        title={t("cday.title")}
+        description={t("cday.desc")}
+        actions={
+          <Link href={`/org/${orgId}/meetings/day-sheet`} className={buttonVariants({ variant: "outline" })}>
+            <ClipboardList /> {t("dsheet.button")}
+          </Link>
+        }
+      />
       <CollectDay orgId={orgId} mandalName={org.name} monthLabel={monthName(lang, month)} rows={sheet.rows} summary={summary} methods={org.settings.paymentMethods?.length ? org.settings.paymentMethods : ["cash"]} />
     </div>
   );

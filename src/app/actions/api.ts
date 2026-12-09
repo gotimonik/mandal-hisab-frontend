@@ -183,3 +183,17 @@ export async function restoreMandalBackup(formData: FormData, opts: { dryRun?: b
     return { ok: false, error: "Restore failed — the server couldn't be reached" };
   }
 }
+
+/**
+ * A member asking for upad (or taking the request back) from their private hisab link — no
+ * sign-in; the link itself is checked by the API.
+ */
+export async function linkUpadRequest(token: string, input: { amount: string; purpose?: string; idempotencyKey: string } | "cancel"): Promise<ActionResult<{ ok: boolean }>> {
+  if (!/^[a-f0-9]{24}\.\d{1,6}\.[A-Za-z0-9_-]{10,40}$/.test(token)) return { ok: false, error: "Not allowed" };
+  const path = `/public/member-hisab/${token}/upad-request${input === "cancel" ? "/cancel" : ""}`;
+  try {
+    return { ok: true, data: await apiCall<{ ok: boolean }>(path, { method: "POST", body: input === "cancel" ? {} : input }) };
+  } catch (e) {
+    return toActionError(e);
+  }
+}

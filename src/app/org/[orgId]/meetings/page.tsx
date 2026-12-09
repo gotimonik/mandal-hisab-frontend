@@ -1,6 +1,8 @@
-import { CalendarCheck } from "lucide-react";
+import Link from "next/link";
+import { CalendarCheck, ClipboardList } from "lucide-react";
 import { api } from "@/lib/server/api";
-import { getOrg } from "@/lib/server/data";
+import { can, getOrg } from "@/lib/server/data";
+import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/app/empty-state";
 import { SectionTitle } from "@/components/app/bits";
@@ -26,7 +28,16 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
       <PageHeader
         title={tr("meetings.title")}
         description={tr("meetings.desc")}
-        actions={canManage ? <MeetingDialog defaultPlace={data.defaultPlace} timezone={org.settings.timezone} defaultOpen={sp.new === "1"} /> : null}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {can(org, "payments.view") && (
+              <Link href={`/org/${orgId}/meetings/day-sheet`} className={buttonVariants({ variant: "outline" })}>
+                <ClipboardList /> {tr("dsheet.button")}
+              </Link>
+            )}
+            {canManage && <MeetingDialog defaultPlace={data.defaultPlace} timezone={org.settings.timezone} defaultOpen={sp.new === "1"} />}
+          </div>
+        }
       />
       <section aria-label={tr("meetings.upcoming")}>
         <SectionTitle>{tr("meetings.upcoming")}</SectionTitle>

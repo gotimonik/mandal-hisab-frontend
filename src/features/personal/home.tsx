@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, Building2, CalendarClock, ChevronLeft, ChevronRight, NotebookPen, Target } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Bell, Building2, Calculator, CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Mic, NotebookPen, PiggyBank, Target } from "lucide-react";
 import { Money } from "@/components/app/money";
 import { EmptyState } from "@/components/app/empty-state";
 import { IconChip, ProgressBar, SectionTitle } from "@/components/app/bits";
@@ -12,7 +12,8 @@ import { useLang, useT } from "@/i18n/client";
 import { monthName, type T } from "@/i18n/core";
 import { TONE_SOLID } from "@/lib/tones";
 import { formatDate, formatDateTime, formatINR, todayISO } from "@/lib/format";
-import { AddEntryTiles, EntryRow } from "./entry-dialog";
+import { AddEntryTiles, EntryRow, NewEntryDialog, type Book } from "./entry-dialog";
+import { GoalCard, goalStatus } from "./goals";
 import { DailyChart } from "./charts";
 import { categoryName, type CategoryTotal } from "./types";
 import { CategoryIcon } from "./icons";
@@ -185,6 +186,7 @@ function Home() {
             </Link>
           )}
         </div>
+        <VoiceQuickAdd book={book} />
       </section>
 
       {/* on a computer there's no bottom bar: add here (on phones the big + does it; ?add= still opens it) */}
@@ -293,6 +295,33 @@ function Home() {
         </section>
       )}
 
+      {/* the savings goal closest to done, or a nudge to start one */}
+      {(() => {
+        const goals = o.wallets.filter((w) => w.goal && !w.isArchived && !goalStatus(w, today).done).sort((a, b) => goalStatus(b, today).pct - goalStatus(a, today).pct);
+        return goals.length > 0 ? (
+          <section className="mb-4" aria-label={t("ph.goal.title")}>
+            <SectionTitle action={<Link href="/personal/goals" className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.goal.title")}</SectionTitle>
+            <Link href="/personal/goals" className="block rounded-2xl active:scale-[0.99]">
+              <GoalCard w={goals[0]} book={book} today={today} compact />
+            </Link>
+          </section>
+        ) : null;
+      })()}
+
+      {/* more tools, one tap away */}
+      <nav aria-label={t("ph.tabs.tools")} className="mb-4 grid grid-cols-3 gap-2">
+        {[
+          { href: "/personal/goals", icon: <PiggyBank />, label: t("ph.tabs.goals"), cls: "bg-violet-500/12 text-violet-700" },
+          { href: "/personal/year", icon: <CalendarRange />, label: t("ph.tabs.year"), cls: "bg-indigo-500/12 text-indigo-700" },
+          { href: "/personal/tools", icon: <Calculator />, label: t("ph.tabs.tools"), cls: "bg-sky-500/12 text-sky-700" },
+        ].map((x) => (
+          <Link key={x.href} href={x.href} className="flex flex-col items-center gap-1.5 rounded-[18px] bg-card px-2 py-3 text-center ring-1 ring-border active:scale-[0.98]">
+            <span className={`flex size-10 items-center justify-center rounded-[13px] [&_svg]:size-5 ${x.cls}`}>{x.icon}</span>
+            <span className="text-[13px] leading-tight font-semibold">{x.label}</span>
+          </Link>
+        ))}
+      </nav>
+
       {occasion && (
         <section className="mb-4" aria-label={occasion.name}>
           <SectionTitle action={<Link href="/personal/occasions" className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.oc.title")}</SectionTitle>
@@ -356,6 +385,33 @@ function Home() {
           <MyMandalsCard snap={s.book!.mandals} walletTotalPaise={o.totalBalancePaise} udharNetPaise={ud.netPaise} t={t} />
         </div>
       )}
+    </>
+  );
+}
+
+/** "Say it": opens a new entry listening — "milk 120 cash" fills it in. Only where the phone can listen. */
+function VoiceQuickAdd({ book }: { book: Book }) {
+  const t = useT();
+  const [can, setCan] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCan(!!(w.SpeechRecognition ?? w.webkitSpeechRecognition));
+  }, []);
+  if (!can) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-3.5 py-2.5 text-left hover:bg-white/18 active:scale-[0.99]">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-primary">
+          <Mic className="size-5" />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[15px] font-bold">{t("ph.home.sayIt")}</span>
+          <span className="block truncate text-[13px] text-white/80">{t("ph.home.sayItSub")}</span>
+        </span>
+      </button>
+      <NewEntryDialog book={book} type={open ? "expense" : null} onClose={() => setOpen(false)} defaults={{ listen: true }} />
     </>
   );
 }

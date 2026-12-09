@@ -68,11 +68,12 @@ function monthsShort(c: ReminderContext, months: { month: string; paise: number 
   return ` (${months.map((m) => new Intl.DateTimeFormat(intlLocale(c.lang), { month: "short", timeZone: "UTC" }).format(new Date(`${m.month}-01T00:00:00Z`))).join(", ")})`;
 }
 
-/** One member's reminder: earlier months, this month, total. */
-export function memberReminder(r: ReminderRow, c: ReminderContext): string {
+/** One member's reminder: earlier months, this month, total — and their own hisab link, when given. */
+export function memberReminder(r: ReminderRow, c: ReminderContext, link?: string | null): string {
   const { t, money } = c;
   const month = monthName(c.lang, c.month);
-  if (r.totalPaise <= 0) return t("remind.nothing", { name: r.name, mandal: c.mandal, month });
+  const linkLines = link ? ["", t("remind.linkLine"), link] : [];
+  if (r.totalPaise <= 0) return [t("remind.nothing", { name: r.name, mandal: c.mandal, month }), ...linkLines].join("\n");
   const out: string[] = [t("remind.greeting", { name: r.name }), t("remind.heading", { mandal: c.mandal, month }), ""];
 
   if (r.earlierPaise > 0) {
@@ -97,7 +98,7 @@ export function memberReminder(r: ReminderRow, c: ReminderContext): string {
   out.push(RULE, t("remind.total", { amount: money.fmt(r.totalPaise) }));
   if (r.earlierPaise > 0 && current > 0) out.push(t("remind.split", { a: money.fmt(r.earlierPaise), b: money.fmt(current) }));
   if (r.advanceUsedPaise > 0) out.push(t("remind.advance", { amount: money.fmt(r.advanceUsedPaise) }));
-  out.push("", t("remind.thanks"));
+  out.push("", t("remind.thanks"), ...linkLines);
   return out.join("\n");
 }
 

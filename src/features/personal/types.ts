@@ -26,6 +26,13 @@ export interface PWallet {
   isArchived: boolean;
   /** new entries start with this wallet */
   isDefault?: boolean;
+  /** a savings goal: money moved into this wallet counts towards it */
+  goal?: WalletGoal | null;
+}
+export interface WalletGoal {
+  targetPaise: number;
+  /** YYYY-MM-DD, or null for no date */
+  by: string | null;
 }
 export interface PWalletWithBalance extends PWallet {
   openingBalancePaise: number;
