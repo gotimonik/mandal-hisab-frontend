@@ -106,11 +106,17 @@ export function FormNote({ tone = "info", children, className }: { tone?: "info"
  * The main submit button: full width and tall on phones. `page` makes it the
  * large rounded one used at the bottom of full-page forms.
  */
+/**
+ * The form's main button. Inside a dialog it stays pinned to the bottom while the form scrolls,
+ * so Save is always in sight; elsewhere the wrapper takes no space of its own (display: contents).
+ */
 export function SubmitButton({ pending, icon, children, page = false, className, disabled, ...props }: ComponentProps<typeof Button> & { pending?: boolean; icon?: ReactNode; page?: boolean }) {
   return (
-    <Button type="submit" size="lg" {...props} disabled={pending || disabled} className={cn("w-full", page && "h-12 rounded-2xl text-base sm:w-auto sm:self-start sm:px-6", className)}>
-      {pending ? <Loader2 className="animate-spin" /> : icon} {children}
-    </Button>
+    <div className="contents in-data-[slot=dialog-content]:sticky in-data-[slot=dialog-content]:bottom-0 in-data-[slot=dialog-content]:z-10 in-data-[slot=dialog-content]:-mx-4 in-data-[slot=dialog-content]:block in-data-[slot=dialog-content]:bg-popover in-data-[slot=dialog-content]:px-4 in-data-[slot=dialog-content]:pt-2.5 in-data-[slot=dialog-content]:pb-1 in-data-[slot=dialog-content]:shadow-[0_-10px_14px_-10px_rgb(0_0_0/0.18)] sm:in-data-[slot=dialog-content]:-mx-5 sm:in-data-[slot=dialog-content]:px-5">
+      <Button type="submit" size="lg" {...props} disabled={pending || disabled} className={cn("w-full", page && "h-12 rounded-2xl text-base sm:w-auto sm:self-start sm:px-6", className)}>
+        {pending ? <Loader2 className="animate-spin" /> : icon} {children}
+      </Button>
+    </div>
   );
 }
 

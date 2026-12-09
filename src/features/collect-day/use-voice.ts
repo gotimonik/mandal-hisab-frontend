@@ -42,7 +42,7 @@ export function voiceErrorKey(error: string | null): "voiceErrBlocked" | "voiceE
   if (!error || error === "no-speech" || error === "aborted") return null;
   if (error === "not-allowed") return "voiceErrBlocked";
   if (error === "service-not-allowed") return "voiceErrNoService";
-  if (error === "network") return "voiceErrNetwork";
+  if (error === "network") return typeof navigator !== "undefined" && navigator.onLine ? "voiceErrNoService" : "voiceErrNetwork";
   if (error === "audio-capture") return "voiceErrNoMic";
   return "voiceNo";
 }
@@ -83,12 +83,15 @@ export function useVoice(lang: string, onText: (text: string) => void) {
       r.onend = () => {
         // Gujarati / Hindi not offered on this phone: listen again in Indian English
         if (failed === "language-not-supported" && locale !== "en-IN") return listen("en-IN");
-        if (failed && NEVER.has(failed)) {
+        // "network" while the device is online: this browser has no speech service (Electron-based
+        // and some privacy browsers) — it will never work here, so stop offering the mic
+        if (failed && (NEVER.has(failed) || (failed === "network" && navigator.onLine))) {
           try {
             localStorage.setItem(BROKEN, "1");
           } catch {
             /* nothing to remember it in */
           }
+          setSupported(false);
         }
         setError(failed);
         setListening(false);
