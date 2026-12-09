@@ -2370,6 +2370,8 @@ export const hi: Dict = {
       voiceErrNoMic: "माइक्रोफ़ोन नहीं मिला। जाँचें कि वह जुड़ा और चालू है।",
       voiceListeningEn: "सुन रहा हूँ… अंग्रेज़ी में बोलें, जैसे “milk 120 cash”",
       voiceIosNote: "iPhone पर वॉइस अंग्रेज़ी में चलता है — जैसे “milk 120 cash” या “petrol 500 bank” बोलें।",
+      allCats: "सभी {n} कैटेगरी दिखाएँ",
+      fewerCats: "कम दिखाएँ",
     },
     list: {
       moneyOut: "गया पैसा",

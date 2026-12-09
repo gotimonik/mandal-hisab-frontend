@@ -2368,6 +2368,8 @@ export const en = {
       voiceErrNoMic: "No microphone found. Check that one is connected and allowed.",
       voiceListeningEn: "Listening… say it in English, like “milk 120 cash”",
       voiceIosNote: "On iPhone, voice works in English — say it like “milk 120 cash” or “petrol 500 bank”.",
+      allCats: "Show all {n} categories",
+      fewerCats: "Show fewer",
     },
     list: {
       moneyOut: "Money out",

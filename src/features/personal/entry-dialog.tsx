@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Mic, MicOff, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ChevronDown, ExternalLink, FileText, Loader2, Mic, MicOff, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
 import { useSetDefault } from "./manage-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -70,6 +70,9 @@ const saveLast = (type: EntryType, id: string) => {
 
 /** Add / edit one entry. `entry` = edit, otherwise a new entry of `type`. */
 /** Pre-filled choices, e.g. "add spending" from a category's own page. */
+/** categories shown before "Show all": one row */
+const TOP_CATS = 4;
+
 export interface EntryDefaults {
   categoryId?: string;
   walletId?: string;
@@ -184,6 +187,19 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
 
   const cats = allCategories.filter((c) => c.kind === (type === "income" ? "income" : "expense") && (!c.isArchived || c._id === entry?.category?._id));
   const selectedCat = cats.find((c) => c._id === categoryId && !c.isArchived);
+  // the categories used most in this book first; only the top few until "Show all" is tapped
+  const { entries: bookEntries } = usePersonalStore();
+  const [showAllCats, setShowAllCats] = useState(false);
+  const uses = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of bookEntries) if (e.categoryId) m.set(e.categoryId, (m.get(e.categoryId) ?? 0) + 1);
+    return m;
+  }, [bookEntries]);
+  const rankedCats = [...cats].sort((a, b) => (uses.get(b._id) ?? 0) - (uses.get(a._id) ?? 0));
+  const topCats = rankedCats.slice(0, TOP_CATS);
+  // the chosen one always shows (from a bill, voice or the default)
+  const chosenCat = rankedCats.find((c) => c._id === categoryId);
+  const shownCats = showAllCats || rankedCats.length <= TOP_CATS ? rankedCats : chosenCat && !topCats.includes(chosenCat) ? [...topCats.slice(0, TOP_CATS - 1), chosenCat] : topCats;
   const selectedWallet = wallets.find((w) => w._id === walletId);
 
   const save = () => {
@@ -315,11 +331,20 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
           {!voice.listening && voiceErrorKey(voice.error) && <p className="max-w-sm text-xs text-amber-800 dark:text-amber-200">{t(`ph.entry.${voiceErrorKey(voice.error)!}`)}</p>}
         </Field>
 
+        <div className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)] gap-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3">
+          <Field label={t("common.date")} htmlFor="pe-date">
+            <Input id="pe-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+          <Field label={t("ph.entry.note")} htmlFor="pe-note">
+            <Input id="pe-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(type === "expense" ? "ph.entry.notePhExpense" : type === "income" ? "ph.entry.notePhIncome" : "ph.entry.notePhTransfer")} />
+          </Field>
+        </div>
+
         {type !== "transfer" && (
           <fieldset className="flex min-w-0 flex-col gap-1.5">
             <legend className="mb-2 text-base font-bold">{type === "income" ? t("ph.entry.whereFrom") : t("ph.entry.whatFor")}</legend>
             <div className="grid grid-cols-4 gap-2">
-              {cats.map((c) => (
+              {shownCats.map((c) => (
                 <button
                   key={c._id}
                   type="button"
@@ -334,10 +359,18 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                   <span className="line-clamp-2 break-words">{categoryName(t, c)}</span>
                 </button>
               ))}
-              <Link href="/personal/categories" className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-foreground/20 px-1 py-2 text-center text-[13px] leading-tight font-semibold text-muted-foreground hover:bg-muted">
-                <Settings2 className="size-[26px]" /> {t("ph.entry.editCategories")}
-              </Link>
+              {showAllCats && (
+                <Link href="/personal/categories" className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-foreground/20 px-1 py-2 text-center text-[13px] leading-tight font-semibold text-muted-foreground hover:bg-muted">
+                  <Settings2 className="size-[26px]" /> {t("ph.entry.editCategories")}
+                </Link>
+              )}
             </div>
+            {cats.length > TOP_CATS && (
+              <button type="button" onClick={() => setShowAllCats((v) => !v)} aria-expanded={showAllCats} className="mt-1 flex min-h-11 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-primary hover:bg-muted">
+                {showAllCats ? t("ph.entry.fewerCats") : t("ph.entry.allCats", { n: cats.length })}
+                <ChevronDown className={cn("size-4 transition-transform", showAllCats && "rotate-180")} />
+              </button>
+            )}
             {selectedCat && (
               <DefaultLine
                 isDefault={!!selectedCat.isDefault}
@@ -416,14 +449,6 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
           )
         )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[10rem_1fr]">
-          <Field label={t("common.date")} htmlFor="pe-date">
-            <Input id="pe-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </Field>
-          <Field label={t("ph.entry.note")} htmlFor="pe-note">
-            <Input id="pe-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(type === "expense" ? "ph.entry.notePhExpense" : type === "income" ? "ph.entry.notePhIncome" : "ph.entry.notePhTransfer")} />
-          </Field>
-        </div>
 
         {!entry && type !== "transfer" && (
           <label className="flex items-start gap-2.5 rounded-2xl bg-muted/60 p-3 text-sm">
