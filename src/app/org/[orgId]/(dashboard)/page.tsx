@@ -238,7 +238,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
             </div>
             <span className="rounded-2xl bg-white/15 px-3 py-1.5 text-lg font-bold tabular-nums backdrop-blur">{pct}%</span>
           </div>
-          <ProgressBar value={pct} className="relative mt-4 h-3 bg-white/20" barClassName="bg-gold" label={`${month} collection`} />
+          <ProgressBar value={pct} className="relative mt-4 h-3 bg-white/20" barClassName="bg-gradient-to-r from-amber-300 to-yellow-200" label={`${month} collection`} />
           <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-white/90">
               {monthDue > 0 ? (
@@ -252,7 +252,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
               )}
             </p>
             {can(org, "payments.record") && (
-              <Link href={`${base}/monthly${monthDue > 0 ? "?show=due" : ""}`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-gold text-gold-foreground shadow-md shadow-black/10 hover:bg-gold/90 md:h-11")}>
+              <Link href={`${base}/monthly${monthDue > 0 ? "?show=due" : ""}`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-white text-indigo-700 shadow-md shadow-black/10 hover:bg-white/90 md:h-11")}>
                 <HandCoins /> {tr("dash.collectHapta")}
               </Link>
             )}
@@ -579,4 +579,4 @@ function MemberShare({ cashPaise, upadPaise, pendingHaptaPaise, upadInterestPais
   );
 }
 
-const TONE_DOT: Partial<Record<Tone, string>> = { emerald: "bg-emerald-500", orange: "bg-orange-500", indigo: "bg-emerald-500", amber: "bg-amber-500" };
+const TONE_DOT: Partial<Record<Tone, string>> = { emerald: "bg-emerald-500", orange: "bg-orange-500", indigo: "bg-indigo-500", amber: "bg-amber-500" };

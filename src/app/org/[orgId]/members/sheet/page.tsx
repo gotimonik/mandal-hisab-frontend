@@ -34,7 +34,7 @@ interface Sheet {
 const GREEN = "#1d6b4a";
 
 /** soft initial circles (dark text on a light tint: AA contrast) */
-const AVATAR = ["bg-emerald-100 text-emerald-800", "bg-sky-100 text-sky-800", "bg-amber-100 text-amber-900", "bg-violet-100 text-violet-800", "bg-rose-100 text-rose-800", "bg-emerald-100 text-emerald-800"];
+const AVATAR = ["bg-emerald-100 text-emerald-800", "bg-sky-100 text-sky-800", "bg-amber-100 text-amber-900", "bg-violet-100 text-violet-800", "bg-rose-100 text-rose-800", "bg-teal-100 text-teal-800"];
 
 /** the sheet is drawn this wide when shared, whatever the screen */
 const SHEET_WIDTH = 960;
@@ -50,7 +50,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
   const parts: { value: number; label: string; dot: string; sub?: string }[] = [
     { value: s.cashPaise, label: t("dash.shareCash"), dot: "bg-emerald-500" },
     { value: tot.upadPaise, label: t("dash.shareUpad"), dot: "bg-orange-500" },
-    { value: tot.haptaDuePaise, label: t("dash.shareHapta2"), dot: "bg-emerald-500" },
+    { value: tot.haptaDuePaise, label: t("dash.shareHapta2"), dot: "bg-indigo-500" },
     {
       value: tot.interestDuePaise,
       label: t("dash.shareInterest"),
@@ -148,7 +148,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
         <article id="hisab-sheet" className="@container w-full rounded-3xl bg-white text-zinc-900 shadow-card ring-1 ring-zinc-200 print:rounded-none print:shadow-none print:ring-0">
           <div className="px-4 py-5 @3xl:px-8 @3xl:py-7 print:p-0">
           {/* the Mandal */}
-          <header data-row className="-mx-1 -mt-1 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl @3xl:-mx-3 @3xl:-mt-2 @3xl:flex-nowrap @3xl:gap-4 bg-emerald-50 px-4 py-4 ring-1 ring-emerald-100">
+          <header data-row className="-mx-1 -mt-1 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl @3xl:-mx-3 @3xl:-mt-2 @3xl:flex-nowrap @3xl:gap-4 bg-gradient-to-r from-emerald-50 via-teal-50 to-white px-4 py-4 ring-1 ring-emerald-100">
             <div className="flex min-w-0 items-center gap-3.5">
               <OrgLogo logoUrl={org.logoUrl} className="size-12 rounded-full shadow-sm ring-2 ring-white @3xl:size-14">
                 <span className="flex size-12 @3xl:size-14 items-center justify-center rounded-full text-2xl font-bold text-white" style={{ backgroundColor: GREEN }}>

@@ -30,7 +30,7 @@ export function PhoneMockup({ className }: { className?: string }) {
               </div>
               <p className="text-[10px] text-white/80">of ₹50,000 expected</p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/20">
-                <div className="h-full w-[76%] rounded-full bg-amber-300" />
+                <div className="h-full w-[76%] rounded-full bg-gradient-to-r from-amber-300 to-yellow-200" />
               </div>
             </div>
             <div className="grid grid-cols-4 gap-1.5">

@@ -50,7 +50,7 @@ interface CollectionSheet {
 
 /** the sheet's colour: a calm indigo (the hisab sheet is green, so the two aren't mixed up); red for old dues */
 const INK = "#3730a3";
-const AVATAR = ["bg-emerald-100 text-emerald-800", "bg-sky-100 text-sky-800", "bg-amber-100 text-amber-900", "bg-violet-100 text-violet-800", "bg-rose-100 text-rose-800", "bg-emerald-100 text-emerald-800"];
+const AVATAR = ["bg-indigo-100 text-indigo-800", "bg-sky-100 text-sky-800", "bg-amber-100 text-amber-900", "bg-violet-100 text-violet-800", "bg-rose-100 text-rose-800", "bg-teal-100 text-teal-800"];
 /** the sheet is drawn this wide when shared, whatever the screen */
 const SHEET_WIDTH = 960;
 
@@ -81,7 +81,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
       .map(([l, v]) => `${l} ${money.short(v as number)}`)
       .join(" · ");
   const parts: { value: number; label: string; dot: string; sub?: string }[] = [
-    { value: tot.haptaPaise, label: t("collectSheet.kpiHapta", { month }), dot: "bg-emerald-500" },
+    { value: tot.haptaPaise, label: t("collectSheet.kpiHapta", { month }), dot: "bg-indigo-500" },
     { value: tot.interestPaise, label: t("collectSheet.kpiInterest", { month }), dot: "bg-amber-500" },
     ...(showInst ? [{ value: tot.installmentPaise, label: t("collectSheet.kpiInstallment", { month }), dot: "bg-orange-500" }] : []),
     { value: tot.earlierPaise, label: t("collectSheet.kpiEarlier"), dot: "bg-rose-500", sub: tot.earlierPaise ? earlierParts(tot) : undefined },
@@ -116,7 +116,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
               <span className="shrink-0 text-right">
                 <span className="block text-[11px] text-zinc-500">{t("collectSheet.colTotal")}</span>
                 {r.totalPaise ? (
-                  <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[14px] font-bold whitespace-nowrap text-emerald-900 tabular-nums">{money.short(r.totalPaise)}</span>
+                  <span className="inline-block rounded-full bg-indigo-100 px-2.5 py-0.5 text-[14px] font-bold whitespace-nowrap text-indigo-900 tabular-nums">{money.short(r.totalPaise)}</span>
                 ) : (
                   <span className="text-[12.5px] text-emerald-700">{t("collectSheet.nothing")}</span>
                 )}
@@ -134,12 +134,12 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
             {r.advanceUsedPaise > 0 && <p className="mt-1 text-[12px] text-zinc-500">{t("collectSheet.advance", { amount: money.short(r.advanceUsedPaise) })}</p>}
           </li>
         ))}
-        <li className="rounded-2xl bg-emerald-50 p-3 text-emerald-950 ring-1 ring-emerald-200">
+        <li className="rounded-2xl bg-indigo-50 p-3 text-indigo-950 ring-1 ring-indigo-200">
           <div className="flex items-center justify-between gap-2">
             <b className="text-[15px]">{t("collectSheet.total")}</b>
             <span className="font-bold tabular-nums">{money.short(tot.totalPaise)}</span>
           </div>
-          <dl className={cn("mt-2 grid gap-x-3 gap-y-2 border-t border-emerald-100 pt-2 font-semibold tabular-nums", showInst ? "grid-cols-4" : "grid-cols-3")}>
+          <dl className={cn("mt-2 grid gap-x-3 gap-y-2 border-t border-indigo-100 pt-2 font-semibold tabular-nums", showInst ? "grid-cols-4" : "grid-cols-3")}>
             {cell(t("collectSheet.colHapta"), money.short(tot.haptaPaise))}
             {cell(t("collectSheet.colInterest"), <span className="text-amber-800">{money.short(tot.interestPaise)}</span>)}
             {showInst && cell(t("collectSheet.colInstallment"), <span className="text-orange-800">{money.short(tot.installmentPaise)}</span>)}
@@ -188,7 +188,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
         <article id="collect-sheet" className="@container w-full rounded-3xl bg-white text-zinc-900 shadow-card ring-1 ring-zinc-200 print:rounded-none print:shadow-none print:ring-0">
           <div className="px-4 py-5 @3xl:px-8 @3xl:py-7 print:p-0">
             {/* the Mandal and the month */}
-            <header data-row className="-mx-1 -mt-1 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-4 ring-1 ring-emerald-100 @3xl:-mx-3 @3xl:-mt-2 @3xl:flex-nowrap @3xl:gap-4">
+            <header data-row className="-mx-1 -mt-1 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-50 via-sky-50 to-white px-4 py-4 ring-1 ring-indigo-100 @3xl:-mx-3 @3xl:-mt-2 @3xl:flex-nowrap @3xl:gap-4">
               <div className="flex min-w-0 items-center gap-3.5">
                 <OrgLogo logoUrl={org.logoUrl} className="size-12 rounded-full shadow-sm ring-2 ring-white @3xl:size-14">
                   <span className="flex size-12 items-center justify-center rounded-full text-2xl font-bold text-white @3xl:size-14" style={{ backgroundColor: INK }}>
@@ -204,7 +204,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
                   </p>
                 </div>
               </div>
-              <p className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[14px] font-medium text-emerald-800 shadow-sm ring-1 ring-emerald-100">{t("collectSheet.members", { n: s.members, count: s.toCollectCount })}</p>
+              <p className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-[14px] font-medium text-indigo-800 shadow-sm ring-1 ring-indigo-100">{t("collectSheet.members", { n: s.members, count: s.toCollectCount })}</p>
             </header>
 
             {/* the total, and what it's made of */}
@@ -239,7 +239,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
 
             {/* every member */}
             {memberCards()}
-            <div className="mt-6 hidden overflow-hidden rounded-2xl ring-1 ring-emerald-200 @3xl:block print:!block">
+            <div className="mt-6 hidden overflow-hidden rounded-2xl ring-1 ring-indigo-200 @3xl:block print:!block">
               <table className="w-full table-fixed border-collapse text-[14.5px]">
                 <caption className="sr-only">{t("collectSheet.forMonth", { month })}</caption>
                 <colgroup>
@@ -252,7 +252,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
                   <col className="w-[7.4rem]" />
                 </colgroup>
                 <thead className="text-[13px] leading-tight">
-                  <tr data-row className="bg-emerald-50 text-emerald-900">
+                  <tr data-row className="bg-indigo-50 text-indigo-900">
                     <th scope="col" className="px-2 py-2.5 text-center font-semibold">{t("sheet.colNo")}</th>
                     <th scope="col" className="px-2 py-2.5 text-left font-semibold">{t("sheet.colName")}</th>
                     <th scope="col" className="px-2 py-2.5 text-center font-semibold">{t("collectSheet.colHapta")}</th>
@@ -295,13 +295,13 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
                         )}
                       </td>
                       <td className={td}>
-                        {r.totalPaise ? <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-[14.5px] font-bold whitespace-nowrap text-emerald-900 tabular-nums">{money.short(r.totalPaise)}</span> : <span className="text-[13px] text-emerald-700">{t("collectSheet.nothing")}</span>}
+                        {r.totalPaise ? <span className="inline-block rounded-full bg-indigo-100 px-3 py-1 text-[14.5px] font-bold whitespace-nowrap text-indigo-900 tabular-nums">{money.short(r.totalPaise)}</span> : <span className="text-[13px] text-emerald-700">{t("collectSheet.nothing")}</span>}
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr data-row className="bg-emerald-50 text-[15px] font-bold text-emerald-950">
+                  <tr data-row className="bg-indigo-50 text-[15px] font-bold text-indigo-950">
                     <td className={td} />
                     <td className={cn(td, "text-left")}>{t("collectSheet.total")}</td>
                     <td className={cn(td, "tabular-nums")}>{money.short(tot.haptaPaise)}</td>

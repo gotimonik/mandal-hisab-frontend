@@ -114,7 +114,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
       {/* the hisab card: what to pay now */}
       <section className="bg-hero relative flex flex-col gap-3.5 overflow-hidden rounded-3xl p-5">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[13px] font-semibold text-[#a9cfc0]">{d.totalPaise > 0 ? t("pub.toPay") : t("pub.status")}</p>
+          <p className="text-[13px] font-semibold text-white/80">{d.totalPaise > 0 ? t("pub.toPay") : t("pub.status")}</p>
           <span className="text-[11px] font-bold tracking-[0.06em] text-gold uppercase">{t("pub.hisabCard")}</span>
         </div>
         {d.totalPaise > 0 ? (
@@ -144,7 +144,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
           </p>
         )}
         {call && (
-          <a href={`tel:${call}`} className="flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-gold px-4 py-3 text-[15px] font-extrabold text-gold-foreground">
+          <a href={`tel:${call}`} className="flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-white px-4 py-3 text-[15px] font-extrabold text-indigo-700">
             <Phone className="size-4" /> {t("pub.call")}
           </a>
         )}
@@ -171,23 +171,23 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               <h2 className="font-extrabold">{t("pub.positionTitle")}</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">{t("pub.standTitle")}</p>
             </div>
-            <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap", st.netPaise >= 0 ? "bg-secondary text-secondary-foreground" : "bg-[#fbecea] text-destructive")}>
+            <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap", st.netPaise >= 0 ? "bg-emerald-500/12 text-emerald-800" : "bg-[#fbecea] text-destructive")}>
               {t(st.netPaise >= 0 ? "pub.toGet" : "pub.toPayTag")}
             </span>
           </div>
-          <p className={cn("text-[34px] leading-none font-bold tabular-nums", st.netPaise >= 0 ? "text-primary" : "text-destructive")}>
+          <p className={cn("text-[34px] leading-none font-bold tabular-nums", st.netPaise >= 0 ? "text-emerald-700" : "text-destructive")}>
             {st.netPaise < 0 ? "−" : ""}
             {money.fmt(Math.abs(st.netPaise))}
           </p>
           {(have > 0 || owe > 0) && (
             <div className="flex h-2.5 gap-[3px] overflow-hidden rounded-full" aria-hidden>
-              {have > 0 && <div className="bg-primary" style={{ flexGrow: have }} />}
+              {have > 0 && <div className="bg-emerald-600" style={{ flexGrow: have }} />}
               {owe > 0 && <div className="bg-[#d2554a]" style={{ flexGrow: owe }} />}
             </div>
           )}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="flex flex-col gap-2 rounded-[14px] bg-[#eef7f2] p-3">
-              <p className="text-[11px] font-bold tracking-[0.05em] text-primary uppercase">{t("pub.whatHave")}</p>
+              <p className="text-[11px] font-bold tracking-[0.05em] text-emerald-700 uppercase">{t("pub.whatHave")}</p>
               {showSavings && <Line label={t("pub.savingsShort")} value={money.short(st.savingsPaise)} />}
               {st.shares > 0 && <Line label={t("pub.shareShort")} value={money.short(st.mandalSharePaise)} />}
               <p className="mt-0.5 border-t border-[#d3e9dd] pt-2 text-[17px] font-bold text-[#0e6b4a] tabular-nums">{money.fmt(st.savingsPaise + st.mandalSharePaise)}</p>
@@ -239,7 +239,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               <Fig label={t("pub.monthlyInterest")} value={money.short(Math.round((u.outstandingPaise * Number(u.monthlyRate)) / 100))} />
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-[#e9eeea]" aria-hidden>
-              <div className="h-full rounded-full bg-primary" style={{ width: `${u.principalPaise ? (returned / u.principalPaise) * 100 : 0}%` }} />
+              <div className="h-full rounded-full bg-emerald-600" style={{ width: `${u.principalPaise ? (returned / u.principalPaise) * 100 : 0}%` }} />
             </div>
             <div className="flex justify-between gap-3 text-xs text-muted-foreground">
               <span>{t("pub.taken", { date: formatDate(u.date) })}</span>
@@ -266,7 +266,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               const inflow = e.amountPaise >= 0;
               return (
                 <li key={i} className="flex items-center gap-3 py-3">
-                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px]", inflow ? "bg-secondary text-[#0e6b4a]" : "bg-[#fbecea] text-destructive")}>
+                  <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px]", inflow ? "bg-emerald-500/12 text-emerald-700" : "bg-[#fbecea] text-destructive")}>
                     {inflow ? <ArrowUp className="size-[18px]" /> : <ArrowDown className="size-[18px]" />}
                   </span>
                   <span className="min-w-0 flex-1">
