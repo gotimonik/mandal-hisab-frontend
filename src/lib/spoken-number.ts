@@ -20,13 +20,16 @@ for (const [w, n] of Object.entries({
   // (never "છે" / "છે" — it also means "is", said after nearly every amount)
   પાચ: 5, નેવુ: 90, છન્નુ: 96, સીત્તેર: 70, બસો: 200, બસ્સો: 200,
   पांच: 5, छः: 6, छ: 6, पन्द्रह: 15, उन्यासी: 79, निन्नानवे: 99, अठ्ठाईस: 28,
-  ek: 1, teen: 3, panch: 5, paanch: 5, saat: 7, aath: 8, pachas: 50,
+  // Gujarati / Hindi numbers as an English recognizer writes them (when the phone has no Gujarati voice)
+  ek: 1, teen: 3, tin: 3, tran: 3, chaar: 4, panch: 5, paanch: 5, saat: 7, aath: 8, dus: 10,
+  vees: 20, vis: 20, bees: 20, bis: 20, tees: 30, tris: 30, chalis: 40, chaalis: 40, pachas: 50, pachaas: 50,
+  sattar: 70, sitter: 70, assi: 80, enshi: 80, nevu: 90, nabbe: 90,
 })) WORDS.set(w, n);
 
 /** "hundred" and the like: multiply what was said before */
-const HUNDRED = new Set(["સો", "सौ", "hundred", "sau"]);
+const HUNDRED = new Set(["સો", "सौ", "hundred", "sau", "so"]);
 const BIG = new Map<string, number>([
-  ["હજાર", 1_000], ["हज़ार", 1_000], ["हजार", 1_000], ["thousand", 1_000], ["hazar", 1_000], ["hajar", 1_000],
+  ["હજાર", 1_000], ["हज़ार", 1_000], ["हजार", 1_000], ["thousand", 1_000], ["hazar", 1_000], ["hajar", 1_000], ["hazaar", 1_000], ["hajaar", 1_000],
   ["લાખ", 100_000], ["लाख", 100_000], ["lakh", 100_000], ["lac", 100_000], ["lakhs", 100_000],
   ["કરોડ", 10_000_000], ["करोड़", 10_000_000], ["करोड", 10_000_000], ["crore", 10_000_000], ["crores", 10_000_000],
 ]);

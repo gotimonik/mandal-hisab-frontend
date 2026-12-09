@@ -23,6 +23,13 @@ function recognitionCtor(): RecognitionCtor | null {
 }
 
 const LOCALE: Record<string, string> = { gu: "gu-IN", hi: "hi-IN", en: "en-IN" };
+/**
+ * Where the phone has no voice for the language: Gujarati falls back to Hindi first — the numbers
+ * and money words sound nearly the same ("એકસો વીસ" ≈ "एक सौ बीस"), far closer than English —
+ * then Indian English.
+ */
+const FALLBACK: Record<string, string[]> = { "gu-IN": ["hi-IN", "en-IN"], "hi-IN": ["en-IN"], "en-IN": [] };
+const nextLocale = (tried: string) => FALLBACK[tried]?.[0] ?? null;
 
 /** errors that mean voice will never work in this browser (not a passing problem): remembered */
 const NEVER = new Set(["service-not-allowed"]);
@@ -96,7 +103,7 @@ export function useVoice(lang: string, onText: (text: string) => void) {
       try {
         const { languages } = await speech.getSupportedLanguages();
         const has = (l: string) => languages.some((x) => x.replace("_", "-").toLowerCase() === l.toLowerCase());
-        if (!has(locale)) locale = has("en-IN") ? "en-IN" : "en-US";
+        if (!has(locale)) locale = [...(FALLBACK[locale] ?? []), "en-US"].find(has) ?? "en-US";
       } catch {
         /* list not available: try the one wanted */
       }
@@ -150,7 +157,8 @@ export function useVoice(lang: string, onText: (text: string) => void) {
       } catch (e) {
         const msg = String((e as Error)?.message ?? e).toLowerCase();
         // Gujarati / Hindi not offered on this phone: listen again in Indian English
-        if (msg.includes("language") && locale !== "en-IN") return listen("en-IN");
+        const next = nextLocale(locale);
+        if (msg.includes("language") && next) return listen(next);
         setError(msg.includes("no match") || msg.includes("didn't understand") || msg.includes("no speech") ? "no-speech" : msg.includes("permission") ? "not-allowed" : msg.includes("network") ? "network" : "other");
       } finally {
         setListening(false);
@@ -179,7 +187,8 @@ export function useVoice(lang: string, onText: (text: string) => void) {
       };
       r.onend = () => {
         // Gujarati / Hindi not offered on this phone: listen again in Indian English
-        if (failed === "language-not-supported" && locale !== "en-IN") return listen("en-IN");
+        const next = nextLocale(locale);
+        if (failed === "language-not-supported" && next) return listen(next);
         // "network" while the device is online: this browser has no speech service (Electron-based
         // and some privacy browsers) — it will never work here, so stop offering the mic
         if (failed && (NEVER.has(failed) || (failed === "network" && navigator.onLine))) {

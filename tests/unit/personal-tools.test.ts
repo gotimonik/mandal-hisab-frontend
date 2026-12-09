@@ -52,6 +52,9 @@ describe("amounts said in words", () => {
     expect(rs("rent 2.5 lakh")).toBe(250_000);
     expect(rs("paid for a coffee 50")).toBe(50);
     expect(rs("nothing here")).toBeNull();
+    // Gujarati heard by an English recognizer
+    expect(rs("ek so vees recharge")).toBe(120);
+    expect(rs("panch hajar")).toBe(5_000);
   });
   it("fills an entry from Gujarati words, leaving them out of the note", () => {
     expect(parse("દૂધ એકસો વીસ રોકડ")).toMatchObject({ amountPaise: 12_000, categoryId: "c1", walletId: "w1", note: "દૂધ" });
