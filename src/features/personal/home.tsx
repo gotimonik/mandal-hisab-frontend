@@ -23,6 +23,7 @@ import { SectionTiles } from "./personal-nav";
 import { BudgetBar, Card } from "./server-bits";
 import { ReminderCard } from "./reminders";
 import { netWorth, overview, shiftMonth, type MandalSnapshot } from "./offline/model";
+import { monthBill } from "./offline/household";
 import { reminderList } from "./offline/local";
 import { usePersonalStore } from "./offline/store";
 import { OfflineGate, useLocalBook, pushQuery } from "./offline/personal-offline";
@@ -138,6 +139,8 @@ function Home() {
   const sync = s.book!.mandalSync;
   const comingUp = rem.reminders.filter((r) => r.status === "overdue" || r.status === "today" || r.status === "soon").slice(0, 4);
   const m = o.monthTotals;
+  const hh = (s.book!.household ?? []).filter((h) => !h.isArchived);
+  const hhSoFar = hh.length ? hh.reduce((a, h) => a + monthBill(h, today.slice(0, 7), today).amountPaise, 0) : null;
   const isThisMonth = o.month === o.today.slice(0, 7);
   const nothingYet = o.recent.length === 0;
   const goMonth = (n: number) => pushQuery({ month: shiftMonth(o.month, n) === today.slice(0, 7) ? null : shiftMonth(o.month, n) });
@@ -170,6 +173,7 @@ function Home() {
             categories: t("ph.sections.categoriesStat", { n: book.categories.filter((k) => !k.isArchived).length }),
             reminders: comingUp.length ? t("ph.rem.comingStat", { n: comingUp.length }) : undefined,
             budgets: o.overallBudget ? t("ph.budget.left", { amount: formatINR(Math.max(0, o.overallBudget.budgetPaise - o.overallBudget.spentPaise), { decimals: false }) }) : undefined,
+            household: hhSoFar === null ? undefined : `${formatINR(hhSoFar, { decimals: false })} ${t("ph.hh.soFar")}`,
             report: m.netPaise >= 0 ? `${t("ph.saved")} ${formatINR(m.netPaise, { decimals: false })}` : undefined,
           }}
         />

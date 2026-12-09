@@ -5,6 +5,7 @@
  * passbook, walletBalances); tests/unit/personal-offline-model.test.ts checks the rules.
  */
 import type { CategoryTotal, EntryType, MandalSync, Overview, PBill, PCategory, PEntry, PWallet, PWalletWithBalance, ReminderList } from "../types";
+import type { HouseholdCalc, HouseholdKind, HouseholdUnit } from "./household";
 import type { BookList, RawReminder } from "./local";
 
 /** An entry as the sync endpoint sends it: ids, not nested wallets / categories. */
@@ -43,6 +44,19 @@ export interface MandalSnapshot {
   }[];
 }
 
+/** A household item (milk, maid …) as stored — the calendar and bills are worked out from it (./household). */
+export interface RawHousehold extends HouseholdCalc {
+  _id: string;
+  name: string;
+  kind: HouseholdKind;
+  unit: HouseholdUnit;
+  /** months paid: "YYYY-MM" → the spending entry made for it */
+  paid: Record<string, { entryId: string; amountPaise: number; date: string }>;
+  categoryId: string | null;
+  walletId: string | null;
+  isArchived: boolean;
+}
+
 /** GET /me/personal/sync */
 export interface SyncPayload {
   serverTime: string;
@@ -63,6 +77,7 @@ export interface SyncPayload {
   entryHash: string;
   ids?: string[];
   mandals?: MandalSnapshot;
+  household?: RawHousehold[];
 }
 
 /** Everything about one book except its entries, as last synced. */
@@ -84,6 +99,7 @@ export interface BookData {
   mandalNames: Record<string, string>;
   /** last known Mandal hisab (kept for offline; refreshed every ~15 minutes when online) */
   mandals?: MandalSnapshot | null;
+  household?: RawHousehold[];
 }
 
 export function bookFromPayload(p: SyncPayload, previous?: BookData | null): BookData {
@@ -101,6 +117,7 @@ export function bookFromPayload(p: SyncPayload, previous?: BookData | null): Boo
     reminderDocs: p.reminderDocs ?? [],
     mandalSync: p.mandalSync,
     mandalNames: p.mandalNames,
+    household: p.household ?? [],
     mandals: p.mandals ?? (previous && previous.user === p.user && previous.bookId === p.book.id ? (previous.mandals ?? null) : null),
   };
 }

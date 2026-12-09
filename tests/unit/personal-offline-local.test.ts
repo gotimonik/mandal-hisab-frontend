@@ -190,3 +190,37 @@ describe("reports and lists offline", () => {
     expect(csv[1]).toBe("2026-11-02,expense,food,Cash,,Chai,,10.00");
   });
 });
+
+describe("household hisab offline (as personal-household.service)", () => {
+  const H = "b".repeat(24);
+  const add = { id: H, name: "Milk", kind: "milk", unit: "litre", pricing: "unit", qty: 1, rate: "64", cutPerLeave: "0", offDays: [], startDate: "2026-11-01", categoryId: FOOD };
+  const withMilk = () => ok(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/household", method: "POST", body: add }, "2026-12-08")).book;
+
+  it("adds an item, and checks its quantity and category", () => {
+    const b = withMilk();
+    expect(b.household).toEqual([expect.objectContaining({ _id: H, ratePaise: 6400, qty: 1, days: {}, paid: {}, cutPerLeavePaise: 0 })]);
+    expect(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/household", method: "POST", body: { ...add, qty: 0.333 } }, "2026-12-08")).toEqual({ ok: false, error: "vHhQty" });
+    expect(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/household", method: "POST", body: { ...add, categoryId: SALARY } }, "2026-12-08")).toEqual({ ok: false, error: "vCategoryKind" });
+  });
+
+  it("marks days and back to usual; pays a month as one spending entry, once", () => {
+    let b = withMilk();
+    b = ok(applyRequest({ book: b, entries: [] }, { path: `/me/personal/household/${H}/days`, method: "POST", body: { dates: ["2026-11-03", "2026-11-04"], qty: 0 } }, "2026-12-08")).book;
+    b = ok(applyRequest({ book: b, entries: [] }, { path: `/me/personal/household/${H}/days`, method: "POST", body: { dates: ["2026-11-04"], qty: null } }, "2026-12-08")).book;
+    expect(b.household![0].days).toEqual({ "2026-11-03": 0 });
+    const paid = ok(applyRequest({ book: b, entries: [] }, { path: `/me/personal/household/${H}/pay`, method: "POST", body: { month: "2026-11" } }, "2026-12-08"));
+    // 29 litres × ₹64
+    expect(paid.addEntry).toMatchObject({ type: "expense", amountPaise: 185600, categoryId: FOOD, walletId: CASH, date: "2026-12-08", note: "Milk · 2026-11" });
+    expect(paid.body.entryId).toBe(paid.addEntry!._id);
+    expect(paid.book.household![0].paid["2026-11"]).toEqual({ entryId: paid.addEntry!._id, amountPaise: 185600, date: "2026-12-08" });
+    // again while the entry is there: refused; the entry deleted: can be paid again
+    expect(applyRequest({ book: paid.book, entries: [paid.addEntry!] }, { path: `/me/personal/household/${H}/pay`, method: "POST", body: { month: "2026-11" } }, "2026-12-08")).toEqual({ ok: false, error: "vHhPaid" });
+    expect(applyRequest({ book: paid.book, entries: [] }, { path: `/me/personal/household/${H}/pay`, method: "POST", body: { month: "2026-11", amount: "1800" } }, "2026-12-08").ok).toBe(true);
+  });
+
+  it("edits, stops and removes", () => {
+    const b = ok(applyRequest({ book: withMilk(), entries: [] }, { path: `/me/personal/household/${H}`, method: "PATCH", body: { rate: "66", isArchived: true } }, "2026-12-08")).book;
+    expect(b.household![0]).toMatchObject({ ratePaise: 6600, isArchived: true, name: "Milk" });
+    expect(ok(applyRequest({ book: b, entries: [] }, { path: `/me/personal/household/${H}`, method: "DELETE" }, "2026-12-08")).book.household).toEqual([]);
+  });
+});
