@@ -1,4 +1,4 @@
-import { spokenAmount } from "@/features/collect-day/queue";
+import { spokenNumber } from "@/lib/spoken-number";
 import type { PCategory, PWallet } from "./types";
 
 /**
@@ -55,7 +55,9 @@ export interface SpokenEntry {
 
 export function parseSpokenEntry(text: string, book: { wallets: PWallet[]; categories: PCategory[] }, label: (c: PCategory) => string, walletLabel: (w: PWallet) => string): SpokenEntry {
   const ws = words(text);
-  const amountPaise = spokenAmount(text);
+  const spoken = spokenNumber(text);
+  const amountPaise = spoken ? Math.round(spoken.rupees * 100) : null;
+  const amountWords = new Set((spoken?.words ?? []).map((w) => norm(w)));
   const type: "expense" | "income" = has(ws, IN_WORDS) ? "income" : "expense";
 
   // a category: its own name said, else an everyday word for one of the starter ones
@@ -96,9 +98,8 @@ export function parseSpokenEntry(text: string, book: { wallets: PWallet[]; categ
   // the note: what was said, without the amount and the words that named the wallet
   const walletWords = new Set([...Object.values(WALLET_WORDS).flat(), ...Object.values(UPI_APP_WORDS).flat(), ...(wallet ? [...words(wallet.name), ...words(walletLabel(wallet))] : [])]);
   const note = text
-    .replace(/[₹]?\s*[\d०-९૦-૯][\d,०-९૦-૯]*(\.\d+)?\s*(rs|rupees|rupiya|rupaye|રૂપિયા|रुपये|रुपए)?/gi, " ")
     .split(/\s+/)
-    .filter((w) => w && !(wallet && walletWords.has(norm(w))))
+    .filter((w) => w && !amountWords.has(norm(w)) && !/^[₹\d०-९૦-૯][\d,.०-९૦-૯]*$/.test(w) && !(wallet && walletWords.has(norm(w))))
     .join(" ")
     .trim();
 

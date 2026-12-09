@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseSpokenEntry } from "@/features/personal/voice-entry";
+import { spokenNumber } from "@/lib/spoken-number";
 import { emi, fd, sip } from "@/features/personal/money-math";
 import type { PCategory, PWallet } from "@/features/personal/types";
 
@@ -23,6 +24,37 @@ describe("quick add by voice", () => {
     expect(parse("something")).toMatchObject({ amountPaise: null, categoryId: null, walletId: null });
     expect(parse("doodhwala 900")).toMatchObject({ categoryId: "c4", amountPaise: 90_000 });
     expect(parse("milk 120 cash").note).toBe("milk");
+  });
+});
+
+describe("amounts said in words", () => {
+  const rs = (t: string) => spokenNumber(t)?.rupees ?? null;
+  it("reads Gujarati", () => {
+    expect(rs("દૂધ એકસો વીસ રોકડ")).toBe(120);
+    expect(rs("પાંચસો")).toBe(500);
+    expect(rs("પાંચ સો રૂપિયા")).toBe(500);
+    expect(rs("બે હજાર પાંચસો")).toBe(2_500);
+    expect(rs("દોઢ હજાર")).toBe(1_500);
+    expect(rs("અઢી લાખ")).toBe(250_000);
+    expect(rs("સવા સો")).toBe(125);
+    expect(rs("સાડા ત્રણ હજાર")).toBe(3_500);
+    expect(rs("પેટ્રોલ ૫૦૦")).toBe(500);
+    expect(rs("દૂધના 120 છે")).toBe(120);
+    expect(rs("5 હજાર બેંક")).toBe(5_000);
+  });
+  it("reads Hindi and English", () => {
+    expect(rs("दूध एक सौ बीस")).toBe(120);
+    expect(rs("पाँच सौ नकद")).toBe(500);
+    expect(rs("डेढ़ हज़ार")).toBe(1_500);
+    expect(rs("पेट्रोल ढाई सौ")).toBe(250);
+    expect(rs("salary twenty five thousand")).toBe(25_000);
+    expect(rs("milk one hundred twenty cash")).toBe(120);
+    expect(rs("rent 2.5 lakh")).toBe(250_000);
+    expect(rs("paid for a coffee 50")).toBe(50);
+    expect(rs("nothing here")).toBeNull();
+  });
+  it("fills an entry from Gujarati words, leaving them out of the note", () => {
+    expect(parse("દૂધ એકસો વીસ રોકડ")).toMatchObject({ amountPaise: 12_000, categoryId: "c1", walletId: "w1", note: "દૂધ" });
   });
 });
 

@@ -1,3 +1,5 @@
+import { spokenNumber } from "@/lib/spoken-number";
+
 /**
  * Collection day without internet: an entry that can't be sent is kept on this phone and sent
  * when the network is back. Every entry has its own idempotency key, so sending it twice
@@ -53,11 +55,8 @@ export function splitPayment(amountPaise: number, due: { hapta: number; interest
   return { hapta: hapta + left, interest, installment };
 }
 
-/** "₹ 1,200" / "૧૨૦૦" / "१२००" → paise; null when there is no number */
+/** "₹ 1,200" / "૧૨૦૦" / "पाँच सौ" / "દોઢ હજાર" → paise; null when no amount was said */
 export function spokenAmount(text: string): number | null {
-  const ascii = text.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966)).replace(/[૦-૯]/g, (d) => String(d.charCodeAt(0) - 0x0ae6));
-  const m = /(\d[\d,]*(?:\.\d{1,2})?)/.exec(ascii);
-  if (!m) return null;
-  const n = Number(m[1].replace(/,/g, ""));
-  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+  const n = spokenNumber(text);
+  return n ? Math.round(n.rupees * 100) : null;
 }
