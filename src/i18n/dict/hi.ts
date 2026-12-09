@@ -763,6 +763,8 @@ export const hi: Dict = {
     recorded: "{name}: {amount} दर्ज",
     queued: "इंटरनेट नहीं है। {name} की एंट्री सहेजी है, बाद में भेजी जाएगी।",
     paid: "भरा {amount}",
+    listeningEn: "सुन रहा हूँ… अंग्रेज़ी में बोलें, जैसे \"Ramesh 500\"",
+    voiceHintEn: "माइक दबाकर नाम और रकम अंग्रेज़ी में बोलें, जैसे \"Ramesh 500\"।",
   },
   ucalc: {
     title: "उपाड़ कैलकुलेटर",
@@ -1751,6 +1753,7 @@ export const hi: Dict = {
       hhSub: "दूध, अख़बार, कामवाली",
       sayIt: "बोलकर जोड़ें",
       sayItSub: "जैसे “दूध 120 कैश” या “सैलरी 25000 बैंक”",
+      sayItSubEn: "अंग्रेज़ी में, जैसे “milk 120 cash”",
     },
     more: {
       account: "अकाउंट, भाषा और लॉक",
@@ -2365,6 +2368,8 @@ export const hi: Dict = {
       voiceErrNoService: "इस ब्राउज़र में बोलकर लिखना नहीं है। वॉइस के लिए MandalHisab Google Chrome में खोलें — या रकम लिख दें।",
       voiceErrNetwork: "आपकी बात समझने के लिए इंटरनेट चाहिए। कनेक्शन जाँचकर फिर कोशिश करें। फिर भी न चले तो यह ब्राउज़र शायद इसे सपोर्ट नहीं करता — Google Chrome इस्तेमाल करें।",
       voiceErrNoMic: "माइक्रोफ़ोन नहीं मिला। जाँचें कि वह जुड़ा और चालू है।",
+      voiceListeningEn: "सुन रहा हूँ… अंग्रेज़ी में बोलें, जैसे “milk 120 cash”",
+      voiceIosNote: "iPhone पर वॉइस अंग्रेज़ी में चलता है — जैसे “milk 120 cash” या “petrol 500 bank” बोलें।",
     },
     list: {
       moneyOut: "गया पैसा",

@@ -310,7 +310,8 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
               </button>
             )}
           </div>
-          {voice.listening && <p className="text-sm font-medium text-primary">{t("ph.entry.voiceListening")}</p>}
+          {voice.listening && <p className="text-sm font-medium text-primary">{t(voice.englishOnly ? "ph.entry.voiceListeningEn" : "ph.entry.voiceListening")}</p>}
+          {!voice.listening && !voice.error && voice.supported && voice.englishOnly && !entry && type !== "transfer" && <p className="text-xs text-muted-foreground">{t("ph.entry.voiceIosNote")}</p>}
           {!voice.listening && voiceErrorKey(voice.error) && <p className="max-w-sm text-xs text-amber-800 dark:text-amber-200">{t(`ph.entry.${voiceErrorKey(voice.error)!}`)}</p>}
         </Field>
 

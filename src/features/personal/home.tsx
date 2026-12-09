@@ -398,7 +398,7 @@ function VoiceQuickAdd({ book }: { book: Book }) {
   const lang = useLang();
   const [open, setOpen] = useState(false);
   // only asks whether this phone / browser can listen (the dialog does the listening)
-  const { supported } = useVoice(lang, noop);
+  const { supported, englishOnly } = useVoice(lang, noop);
   if (!supported) return null;
   return (
     <>
@@ -408,7 +408,7 @@ function VoiceQuickAdd({ book }: { book: Book }) {
         </span>
         <span className="min-w-0">
           <span className="block text-[15px] font-bold">{t("ph.home.sayIt")}</span>
-          <span className="block truncate text-[13px] text-white/80">{t("ph.home.sayItSub")}</span>
+          <span className="block truncate text-[13px] text-white/80">{t(englishOnly ? "ph.home.sayItSubEn" : "ph.home.sayItSub")}</span>
         </span>
       </button>
       <NewEntryDialog book={book} type={open ? "expense" : null} onClose={() => setOpen(false)} defaults={{ listen: true }} />

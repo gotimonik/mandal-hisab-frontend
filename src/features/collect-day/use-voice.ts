@@ -98,14 +98,14 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     const wanted = LOCALE[lang] ?? "en-IN";
 
     if (nativePlatform() === "ios") {
-      // Gujarati isn't among Apple's speech languages on every iPhone: fall back to Indian English
-      let locale = wanted;
+      // iPhone: English only. Apple's recognizer has no Gujarati on most iPhones and mishears
+      // Gujarati / Hindi amounts ("એકસો વીસ" came out as "100 be"); in English it is reliable.
+      let locale = "en-IN";
       try {
         const { languages } = await speech.getSupportedLanguages();
-        const has = (l: string) => languages.some((x) => x.replace("_", "-").toLowerCase() === l.toLowerCase());
-        if (!has(locale)) locale = [...(FALLBACK[locale] ?? []), "en-US"].find(has) ?? "en-US";
+        if (!languages.some((x) => x.replace("_", "-").toLowerCase() === "en-in")) locale = "en-US";
       } catch {
-        /* list not available: try the one wanted */
+        /* list not available: Indian English */
       }
       let text = "";
       let pause: ReturnType<typeof setTimeout> | undefined;
@@ -221,5 +221,7 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     }
     rec.current?.stop();
   }, []);
-  return { supported, listening, error, start, stop };
+  /** iPhone app: voice is in English only (say "milk 120 cash") */
+  const englishOnly = typeof window !== "undefined" && isNativeApp() && nativePlatform() === "ios";
+  return { supported, listening, error, start, stop, englishOnly };
 }

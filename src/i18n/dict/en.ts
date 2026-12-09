@@ -761,6 +761,8 @@ export const en = {
     recorded: "{name}: {amount} recorded",
     queued: "No internet. {name}'s entry is saved and will be sent later.",
     paid: "Paid {amount}",
+    listeningEn: "Listening… say it in English, e.g. \"Ramesh 500\"",
+    voiceHintEn: "Tap the mic and say a name and amount in English, e.g. \"Ramesh 500\".",
   },
   ucalc: {
     title: "Upad calculator",
@@ -1749,6 +1751,7 @@ export const en = {
       hhSub: "Milk, paper, maid",
       sayIt: "Say it to add",
       sayItSub: "Like “milk 120 cash” or “salary 25000 bank”",
+      sayItSubEn: "In English, like “milk 120 cash”",
     },
     more: {
       account: "Account, language and lock",
@@ -2363,6 +2366,8 @@ export const en = {
       voiceErrNoService: "This browser doesn't offer voice typing. Open MandalHisab in Google Chrome to use voice — or just type the amount.",
       voiceErrNetwork: "Voice needs the internet to understand you. Check the connection and try again. If it still fails, this browser may not support it — use Google Chrome.",
       voiceErrNoMic: "No microphone found. Check that one is connected and allowed.",
+      voiceListeningEn: "Listening… say it in English, like “milk 120 cash”",
+      voiceIosNote: "On iPhone, voice works in English — say it like “milk 120 cash” or “petrol 500 bank”.",
     },
     list: {
       moneyOut: "Money out",

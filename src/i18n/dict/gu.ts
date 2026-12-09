@@ -763,6 +763,8 @@ export const gu: Dict = {
     recorded: "{name}: {amount} નોંધાયા",
     queued: "ઇન્ટરનેટ નથી. {name}ની નોંધ સચવાઈ છે, પછી મોકલાશે.",
     paid: "ભર્યા {amount}",
+    listeningEn: "સાંભળું છું… અંગ્રેજીમાં બોલો, દા.ત. \"Ramesh 500\"",
+    voiceHintEn: "માઇક દબાવી નામ અને રકમ અંગ્રેજીમાં બોલો, દા.ત. \"Ramesh 500\".",
   },
   ucalc: {
     title: "ઉપાડ ગણતરી",
@@ -1751,6 +1753,7 @@ export const gu: Dict = {
       hhSub: "દૂધ, છાપું, કામવાળી",
       sayIt: "બોલીને ઉમેરો",
       sayItSub: "જેમ કે “દૂધ 120 રોકડ” અથવા “પગાર 25000 બેંક”",
+      sayItSubEn: "અંગ્રેજીમાં, જેમ કે “milk 120 cash”",
     },
     more: {
       account: "એકાઉન્ટ, ભાષા અને લૉક",
@@ -2365,6 +2368,8 @@ export const gu: Dict = {
       voiceErrNoService: "આ બ્રાઉઝરમાં બોલીને લખવાનું નથી. વૉઇસ માટે MandalHisab Google Chromeમાં ખોલો — અથવા રકમ લખી દો.",
       voiceErrNetwork: "તમારું બોલેલું સમજવા ઇન્ટરનેટ જોઈએ. કનેક્શન તપાસી ફરી પ્રયત્ન કરો. છતાં ન ચાલે તો આ બ્રાઉઝર તેને સપોર્ટ ન કરતું હોય — Google Chrome વાપરો.",
       voiceErrNoMic: "માઇક્રોફોન મળ્યો નથી. તે જોડાયેલો અને ચાલુ છે કે તપાસો.",
+      voiceListeningEn: "સાંભળું છું… અંગ્રેજીમાં બોલો, જેમ કે “milk 120 cash”",
+      voiceIosNote: "iPhone પર વૉઇસ અંગ્રેજીમાં ચાલે છે — જેમ કે “milk 120 cash” અથવા “petrol 500 bank” બોલો.",
     },
     list: {
       moneyOut: "ગયેલા પૈસા",
