@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/i18n/client";
 import { methodLabel } from "@/i18n/labels";
 import { readQueue, splitPayment, spokenAmount, writeQueue, type QueuedEntry } from "./queue";
-import { useVoice } from "./use-voice";
+import { useVoice, voiceErrorKey } from "./use-voice";
 import { toPaise } from "@/features/opening-import/sheet";
 
 export interface DayRow {
@@ -239,7 +239,7 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
           </Button>
         )}
       </div>
-      {voice.supported && <p className="-mt-2 text-xs text-muted-foreground">{voice.listening ? t("cday.listening") : heard ? t("cday.heard", { text: heard }) : t("cday.voiceHint")}</p>}
+      {voice.supported && <p className="-mt-2 text-xs text-muted-foreground">{voice.listening ? t("cday.listening") : voiceErrorKey(voice.error) ? t(`ph.entry.${voiceErrorKey(voice.error)!}`) : heard ? t("cday.heard", { text: heard }) : t("cday.voiceHint")}</p>}
 
       <div className="flex gap-2">
         <Button size="sm" variant={showAll ? "outline" : "default"} onClick={() => setShowAll(false)}>

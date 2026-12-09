@@ -23,6 +23,30 @@ function recognitionCtor(): RecognitionCtor | null {
 
 const LOCALE: Record<string, string> = { gu: "gu-IN", hi: "hi-IN", en: "en-IN" };
 
+/** errors that mean voice will never work in this browser (not a passing problem): remembered */
+const NEVER = new Set(["service-not-allowed"]);
+const BROKEN = "mh-voice-broken";
+
+/** Can this browser listen (and hasn't it said it never will)? Read in the browser only. */
+export function voiceAvailable() {
+  try {
+    if (localStorage.getItem(BROKEN) === "1") return false;
+  } catch {
+    /* storage blocked: just try */
+  }
+  return !!recognitionCtor();
+}
+
+/** What went wrong, in words the person can act on (keys under ph.entry). */
+export function voiceErrorKey(error: string | null): "voiceErrBlocked" | "voiceErrNoService" | "voiceErrNetwork" | "voiceErrNoMic" | "voiceNo" | null {
+  if (!error || error === "no-speech" || error === "aborted") return null;
+  if (error === "not-allowed") return "voiceErrBlocked";
+  if (error === "service-not-allowed") return "voiceErrNoService";
+  if (error === "network") return "voiceErrNetwork";
+  if (error === "audio-capture") return "voiceErrNoMic";
+  return "voiceNo";
+}
+
 /** Say a name and an amount; `onText` gets what was heard. `supported` is false where the phone can't do it. */
 export function useVoice(lang: string, onText: (text: string) => void) {
   const [supported, setSupported] = useState(false);
@@ -36,30 +60,48 @@ export function useVoice(lang: string, onText: (text: string) => void) {
   useEffect(() => {
     // read once in the browser: the server can't know whether this phone has speech recognition
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSupported(!!recognitionCtor());
+    setSupported(voiceAvailable());
   }, []);
 
   const start = useCallback(() => {
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     setError(null);
-    const r = new Ctor();
-    r.lang = LOCALE[lang] ?? "en-IN";
-    r.interimResults = false;
-    r.maxAlternatives = 1;
-    r.onresult = (e) => {
-      const text = e.results[0]?.[0]?.transcript ?? "";
-      if (text) cb.current(text);
+    const listen = (locale: string) => {
+      const r = new Ctor();
+      r.lang = locale;
+      r.interimResults = false;
+      r.maxAlternatives = 1;
+      let failed: string | null = null;
+      r.onresult = (e) => {
+        const text = e.results[0]?.[0]?.transcript ?? "";
+        if (text) cb.current(text);
+      };
+      r.onerror = (e) => {
+        failed = e.error;
+      };
+      r.onend = () => {
+        // Gujarati / Hindi not offered on this phone: listen again in Indian English
+        if (failed === "language-not-supported" && locale !== "en-IN") return listen("en-IN");
+        if (failed && NEVER.has(failed)) {
+          try {
+            localStorage.setItem(BROKEN, "1");
+          } catch {
+            /* nothing to remember it in */
+          }
+        }
+        setError(failed);
+        setListening(false);
+      };
+      rec.current = r;
+      setListening(true);
+      try {
+        r.start();
+      } catch {
+        setListening(false);
+      }
     };
-    r.onerror = (e) => setError(e.error);
-    r.onend = () => setListening(false);
-    rec.current = r;
-    setListening(true);
-    try {
-      r.start();
-    } catch {
-      setListening(false);
-    }
+    listen(LOCALE[lang] ?? "en-IN");
   }, [lang]);
 
   const stop = useCallback(() => rec.current?.stop(), []);

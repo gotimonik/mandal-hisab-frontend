@@ -2359,6 +2359,10 @@ export const en = {
       voiceHeard: "Heard: “{text}”",
       voiceNone: "Couldn't hear an amount — try again, like “petrol 500”",
       voiceNo: "Voice isn't available on this phone or browser",
+      voiceErrBlocked: "The microphone is blocked for this site. Tap the lock 🔒 next to the web address, allow Microphone, then tap the mic again.",
+      voiceErrNoService: "This browser doesn't offer voice typing. Open MandalHisab in Google Chrome to use voice — or just type the amount.",
+      voiceErrNetwork: "Voice needs the internet to understand you. Check the connection and try again. If it still fails, this browser may not support it — use Google Chrome.",
+      voiceErrNoMic: "No microphone found. Check that one is connected and allowed.",
     },
     list: {
       moneyOut: "Money out",

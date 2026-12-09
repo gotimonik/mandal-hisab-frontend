@@ -17,7 +17,7 @@ import { dropQueryParam } from "@/components/app/form-dialog";
 import { apiMutate } from "@/lib/api-client";
 import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError, personalRequest, usePersonalStore } from "./offline/store";
 import { nextDue } from "./offline/local";
-import { useVoice } from "@/features/collect-day/use-voice";
+import { useVoice, voiceErrorKey } from "@/features/collect-day/use-voice";
 import { parseSpokenEntry } from "./voice-entry";
 import { dropBill, isLocalBill, keepBill, openBill } from "./offline/bills";
 import { apiRead, scanPersonalBill } from "@/app/actions/api";
@@ -311,7 +311,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
             )}
           </div>
           {voice.listening && <p className="text-sm font-medium text-primary">{t("ph.entry.voiceListening")}</p>}
-          {voice.error && !voice.listening && voice.error !== "no-speech" && voice.error !== "aborted" && <p className="text-xs text-muted-foreground">{t("ph.entry.voiceNo")}</p>}
+          {!voice.listening && voiceErrorKey(voice.error) && <p className="max-w-sm text-xs text-amber-800 dark:text-amber-200">{t(`ph.entry.${voiceErrorKey(voice.error)!}`)}</p>}
         </Field>
 
         {type !== "transfer" && (

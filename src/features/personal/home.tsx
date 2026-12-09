@@ -14,6 +14,7 @@ import { TONE_SOLID } from "@/lib/tones";
 import { formatDate, formatDateTime, formatINR, todayISO } from "@/lib/format";
 import { AddEntryTiles, EntryRow, NewEntryDialog, type Book } from "./entry-dialog";
 import { GoalCard, goalStatus } from "./goals";
+import { voiceAvailable } from "@/features/collect-day/use-voice";
 import { DailyChart } from "./charts";
 import { categoryName, type CategoryTotal } from "./types";
 import { CategoryIcon } from "./icons";
@@ -395,9 +396,8 @@ function VoiceQuickAdd({ book }: { book: Book }) {
   const [can, setCan] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCan(!!(w.SpeechRecognition ?? w.webkitSpeechRecognition));
+    setCan(voiceAvailable());
   }, []);
   if (!can) return null;
   return (
