@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowDownToLine, ArrowUpFromLine, Bell, Building2, Calculator, CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Mic, NotebookPen, PiggyBank, Target } from "lucide-react";
@@ -14,7 +14,7 @@ import { TONE_SOLID } from "@/lib/tones";
 import { formatDate, formatDateTime, formatINR, todayISO } from "@/lib/format";
 import { AddEntryTiles, EntryRow, NewEntryDialog, type Book } from "./entry-dialog";
 import { GoalCard, goalStatus } from "./goals";
-import { voiceAvailable } from "@/features/collect-day/use-voice";
+import { useVoice } from "@/features/collect-day/use-voice";
 import { DailyChart } from "./charts";
 import { categoryName, type CategoryTotal } from "./types";
 import { CategoryIcon } from "./icons";
@@ -390,16 +390,16 @@ function Home() {
   );
 }
 
+const noop = () => undefined;
+
 /** "Say it": opens a new entry listening — "milk 120 cash" fills it in. Only where the phone can listen. */
 function VoiceQuickAdd({ book }: { book: Book }) {
   const t = useT();
-  const [can, setCan] = useState(false);
+  const lang = useLang();
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCan(voiceAvailable());
-  }, []);
-  if (!can) return null;
+  // only asks whether this phone / browser can listen (the dialog does the listening)
+  const { supported } = useVoice(lang, noop);
+  if (!supported) return null;
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="flex min-h-12 items-center gap-3 rounded-2xl bg-white/12 px-3.5 py-2.5 text-left hover:bg-white/18 active:scale-[0.99]">

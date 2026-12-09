@@ -21,6 +21,19 @@ let wp: { print(opts: { title?: string }): Promise<unknown> } | undefined;
 /** Print / Save as PDF of the current page (the app's own native plugin). Call only inside the app. */
 export const webPrint = () => (wp ??= registerPlugin<{ print(opts: { title?: string }): Promise<unknown> }>("WebPrint"));
 
+/** The phone's own speech recognition (@capacitor-community/speech-recognition): Android's speech
+ * service and Apple's Speech framework, since the app's web view has no voice typing of its own. */
+export interface NativeSpeechPlugin {
+  available(): Promise<{ available: boolean }>;
+  start(options?: { language?: string; maxResults?: number; prompt?: string; popup?: boolean; partialResults?: boolean }): Promise<{ matches?: string[] }>;
+  stop(): Promise<void>;
+  checkPermissions(): Promise<{ speechRecognition: string }>;
+  requestPermissions(): Promise<{ speechRecognition: string }>;
+}
+let sp: NativeSpeechPlugin | undefined;
+/** Speech to text in the app. Call only inside the app; rejects if the app was built without the plugin. */
+export const nativeSpeech = () => (sp ??= registerPlugin<NativeSpeechPlugin>("SpeechRecognition"));
+
 /** Small app-only settings kept on the phone (lock on/off, prompt dismissed …). */
 export async function getPref(key: string) {
   const { Preferences } = await import("@capacitor/preferences");

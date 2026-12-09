@@ -124,7 +124,7 @@ export default function PrivacyPage() {
           <ul>
             <li>
               <b>Voice entry.</b> When you tap the microphone, your phone or browser turns what you say into text using its own voice service — in Google Chrome and on Android this is
-              Google&apos;s speech service, which receives the audio under Google&apos;s terms. {site.name} never receives or keeps the audio. In Personal Hisab the text is read on your device
+              Google&apos;s speech service, and on iPhone Apple&apos;s speech recognition, which may receive the audio under their own terms. {site.name} never receives or keeps the audio. In Personal Hisab the text is read on your device
               to fill in the form and is saved only if you save the entry. On collection day the text is sent to our server only to find the matching member; it isn&apos;t stored.
             </li>
             <li>
@@ -236,7 +236,7 @@ export default function PrivacyPage() {
               <b>Google AdSense</b> (Google) — shows ads on our public website pages, as described in section 2.
             </li>
             <li>
-              <b>Your phone&apos;s or browser&apos;s voice service</b> (Google in Chrome and on Android) — only when you use voice entry, as described in section 2. It is chosen by your device,
+              <b>Your phone&apos;s or browser&apos;s voice service</b> (Google in Chrome and on Android, Apple on iPhone) — only when you use voice entry, as described in section 2. It is chosen by your device,
               not by us.
             </li>
           </ul>

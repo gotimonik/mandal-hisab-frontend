@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isNativeApp, nativeSpeech } from "@/lib/native-plugins";
 
 /* The browser's speech recognition (Chrome / Android / Edge; not every phone has it). */
 interface Recognition {
@@ -58,12 +59,52 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     cb.current = onText;
   }, [onText]);
   useEffect(() => {
+    // in the app: the phone's own speech service (the web view has none); an app built without the
+    // plugin answers "not implemented", and then there's simply no mic
+    if (isNativeApp()) {
+      let live = true;
+      nativeSpeech()
+        .available()
+        .then((a) => live && setSupported(!!a.available))
+        .catch(() => live && setSupported(false));
+      return () => {
+        live = false;
+      };
+    }
     // read once in the browser: the server can't know whether this phone has speech recognition
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(voiceAvailable());
   }, []);
 
+  const startNative = useCallback(async () => {
+    setError(null);
+    const speech = nativeSpeech();
+    try {
+      const perm = await speech.requestPermissions();
+      if (perm.speechRecognition !== "granted") return setError("not-allowed");
+    } catch {
+      return setError("not-allowed");
+    }
+    const listen = async (locale: string): Promise<void> => {
+      setListening(true);
+      try {
+        const r = await speech.start({ language: locale, maxResults: 1, partialResults: false, popup: false });
+        const text = r.matches?.[0] ?? "";
+        if (text) cb.current(text);
+      } catch (e) {
+        const msg = String((e as Error)?.message ?? e).toLowerCase();
+        // Gujarati / Hindi not offered on this phone: listen again in Indian English
+        if (msg.includes("language") && locale !== "en-IN") return listen("en-IN");
+        setError(msg.includes("no match") || msg.includes("didn't understand") || msg.includes("no speech") ? "no-speech" : msg.includes("permission") ? "not-allowed" : msg.includes("network") ? "network" : "other");
+      } finally {
+        setListening(false);
+      }
+    };
+    await listen(LOCALE[lang] ?? "en-IN");
+  }, [lang]);
+
   const start = useCallback(() => {
+    if (isNativeApp()) return void startNative();
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     setError(null);
@@ -105,8 +146,11 @@ export function useVoice(lang: string, onText: (text: string) => void) {
       }
     };
     listen(LOCALE[lang] ?? "en-IN");
-  }, [lang]);
+  }, [lang, startNative]);
 
-  const stop = useCallback(() => rec.current?.stop(), []);
+  const stop = useCallback(() => {
+    if (isNativeApp()) return void nativeSpeech().stop().catch(() => undefined);
+    rec.current?.stop();
+  }, []);
   return { supported, listening, error, start, stop };
 }

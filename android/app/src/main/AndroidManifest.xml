@@ -64,6 +64,14 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- voice entry ("milk 120 cash"): the phone's own speech recognition -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Firebase Analytics adds this; removed because we don't use the advertising ID. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- Android 11+: lets the app find the phone's speech recognition service -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 </manifest>

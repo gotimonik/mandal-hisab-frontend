@@ -39,6 +39,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To add an entry by voice — say something like “milk 120 cash”.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To turn what you say into an entry — the amount, category and wallet are filled in for you to check.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MandalHisab uses the camera only when you choose to take a photo of a bill, so its total, date and shop can be filled in for you in Personal Hisab.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
