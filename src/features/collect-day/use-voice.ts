@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isNativeApp, nativeSpeech } from "@/lib/native-plugins";
+import { isNativeApp, nativePlatform, nativeSpeech } from "@/lib/native-plugins";
 
 /* The browser's speech recognition (Chrome / Android / Edge; not every phone has it). */
 interface Recognition {
@@ -76,6 +76,9 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     setSupported(voiceAvailable());
   }, []);
 
+  /** iPhone: Apple's recognizer keeps listening until told to stop, so we stop it after a pause */
+  const iosFinish = useRef<(() => void) | null>(null);
+
   const startNative = useCallback(async () => {
     setError(null);
     const speech = nativeSpeech();
@@ -85,12 +88,65 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     } catch {
       return setError("not-allowed");
     }
+    const wanted = LOCALE[lang] ?? "en-IN";
+
+    if (nativePlatform() === "ios") {
+      // Gujarati isn't among Apple's speech languages on every iPhone: fall back to Indian English
+      let locale = wanted;
+      try {
+        const { languages } = await speech.getSupportedLanguages();
+        const has = (l: string) => languages.some((x) => x.replace("_", "-").toLowerCase() === l.toLowerCase());
+        if (!has(locale)) locale = has("en-IN") ? "en-IN" : "en-US";
+      } catch {
+        /* list not available: try the one wanted */
+      }
+      let text = "";
+      let pause: ReturnType<typeof setTimeout> | undefined;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(pause);
+        clearTimeout(longest);
+        iosFinish.current = null;
+        void speech.stop().catch(() => undefined);
+        void speech.removeAllListeners().catch(() => undefined);
+        setListening(false);
+        if (text.trim()) cb.current(text.trim());
+        else setError("no-speech");
+      };
+      iosFinish.current = finish;
+      await speech.removeAllListeners().catch(() => undefined);
+      await speech.addListener("partialResults", (d) => {
+        const t = d.matches?.[0];
+        if (!t) return;
+        text = t;
+        clearTimeout(pause);
+        pause = setTimeout(finish, 1600); // a short pause after speaking: that's the end
+      });
+      setListening(true);
+      const longest = setTimeout(finish, 12_000); // never listen for ever
+      try {
+        await speech.start({ language: locale, maxResults: 1, partialResults: true, popup: false });
+      } catch (e) {
+        done = true;
+        clearTimeout(longest);
+        iosFinish.current = null;
+        setListening(false);
+        const msg = String((e as Error)?.message ?? e).toLowerCase();
+        setError(msg.includes("permission") || msg.includes("denied") ? "not-allowed" : msg.includes("in use") ? "audio-capture" : "other");
+      }
+      return;
+    }
+
+    // Android: the phone's recognizer stops by itself after a pause and gives what it heard
     const listen = async (locale: string): Promise<void> => {
       setListening(true);
       try {
         const r = await speech.start({ language: locale, maxResults: 1, partialResults: false, popup: false });
         const text = r.matches?.[0] ?? "";
         if (text) cb.current(text);
+        else setError("no-speech");
       } catch (e) {
         const msg = String((e as Error)?.message ?? e).toLowerCase();
         // Gujarati / Hindi not offered on this phone: listen again in Indian English
@@ -100,7 +156,7 @@ export function useVoice(lang: string, onText: (text: string) => void) {
         setListening(false);
       }
     };
-    await listen(LOCALE[lang] ?? "en-IN");
+    await listen(wanted);
   }, [lang]);
 
   const start = useCallback(() => {
@@ -149,7 +205,11 @@ export function useVoice(lang: string, onText: (text: string) => void) {
   }, [lang, startNative]);
 
   const stop = useCallback(() => {
-    if (isNativeApp()) return void nativeSpeech().stop().catch(() => undefined);
+    if (isNativeApp()) {
+      // iPhone: stopping is how the words get used
+      if (iosFinish.current) return iosFinish.current();
+      return void nativeSpeech().stop().catch(() => undefined);
+    }
     rec.current?.stop();
   }, []);
   return { supported, listening, error, start, stop };

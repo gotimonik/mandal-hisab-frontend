@@ -29,6 +29,9 @@ export interface NativeSpeechPlugin {
   stop(): Promise<void>;
   checkPermissions(): Promise<{ speechRecognition: string }>;
   requestPermissions(): Promise<{ speechRecognition: string }>;
+  getSupportedLanguages(): Promise<{ languages: string[] }>;
+  addListener(event: "partialResults", fn: (d: { matches: string[] }) => void): Promise<{ remove: () => Promise<void> }>;
+  removeAllListeners(): Promise<void>;
 }
 let sp: NativeSpeechPlugin | undefined;
 /** Speech to text in the app. Call only inside the app; rejects if the app was built without the plugin. */
