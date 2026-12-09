@@ -5,7 +5,7 @@ import { toActionError } from "@/app/actions/api";
 import type { ActionResult } from "@/lib/action-result";
 
 /** Only what the offline Personal Hisab sends: its sync, entries, wallets, categories, settings, reminders and books. */
-const PATHS = /^\/me\/personal\/(sync|settings|(entries|wallets|categories|books)(\/[a-f0-9]{24})?|reminders(\/[a-f0-9]{24}(\/(paid|later|skip))?)?|household(\/[a-f0-9]{24}(\/(days|pay))?)?)$/;
+const PATHS = /^\/me\/personal\/(sync|settings|(entries|wallets|categories|books|occasions)(\/[a-f0-9]{24})?|reminders(\/[a-f0-9]{24}(\/(paid|later|skip))?)?|household(\/[a-f0-9]{24}(\/(days|pay))?)?|udhar(\/[a-f0-9]{24}(\/lines(\/[a-f0-9]{24})?)?)?)$/;
 
 /**
  * Personal Hisab offline (features/personal/offline): one call to the API for a named book.

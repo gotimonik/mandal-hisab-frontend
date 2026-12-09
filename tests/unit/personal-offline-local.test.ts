@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyBookRequest, applyRequest, entriesCsv, entryList, newBookData, nextDue, reminderList, STARTER_CATEGORIES, STARTER_WALLETS, summary, type RawReminder } from "@/features/personal/offline/local";
-import type { BookData, RawEntry } from "@/features/personal/offline/model";
+import { occasionStatus, udharBalance, udharTotals, type BookData, type RawEntry } from "@/features/personal/offline/model";
 import type { PCategory } from "@/features/personal/types";
 
 /**
@@ -222,5 +222,54 @@ describe("household hisab offline (as personal-household.service)", () => {
     const b = ok(applyRequest({ book: withMilk(), entries: [] }, { path: `/me/personal/household/${H}`, method: "PATCH", body: { rate: "66", isArchived: true } }, "2026-12-08")).book;
     expect(b.household![0]).toMatchObject({ ratePaise: 6600, isArchived: true, name: "Milk" });
     expect(ok(applyRequest({ book: b, entries: [] }, { path: `/me/personal/household/${H}`, method: "DELETE" }, "2026-12-08")).book.household).toEqual([]);
+  });
+});
+
+describe("udhar offline (as personal-udhar.service)", () => {
+  const P = "c".repeat(24);
+  const L = "d".repeat(24);
+  const run = (b: ReturnType<typeof book>, path: string, method: string, body?: Record<string, unknown>) => applyRequest({ book: b, entries: [] }, { path, method, body }, "2026-12-09");
+
+  it("adds a person, gives and gets; settling clears the ask-on day", () => {
+    let b = ok(run(book(), "/me/personal/udhar", "POST", { id: P, name: "Ramesh bhai", phone: "98250 12345" })).book;
+    expect(run(b, "/me/personal/udhar", "POST", { name: "X", phone: "abc" })).toEqual({ ok: false, error: "vPhone" });
+    b = ok(run(b, `/me/personal/udhar/${P}/lines`, "POST", { id: L, type: "gave", amount: "3000", date: "2026-12-01" })).book;
+    // the same line twice: once
+    b = ok(run(b, `/me/personal/udhar/${P}/lines`, "POST", { id: L, type: "gave", amount: "3000", date: "2026-12-01" })).book;
+    b = ok(run(b, `/me/personal/udhar/${P}`, "PATCH", { remindOn: "2026-12-20" })).book;
+    expect(udharTotals(b.udhar)).toEqual({ getPaise: 300000, givePaise: 0, netPaise: 300000 });
+    b = ok(run(b, `/me/personal/udhar/${P}/lines`, "POST", { type: "got", amount: "3000", date: "2026-12-09" })).book;
+    expect(b.udhar![0]).toMatchObject({ remindOn: null });
+    expect(udharBalance(b.udhar![0])).toBe(0);
+    b = ok(run(b, `/me/personal/udhar/${P}/lines/${L}`, "DELETE")).book;
+    expect(udharTotals(b.udhar)).toEqual({ getPaise: 0, givePaise: 300000, netPaise: -300000 });
+    expect(ok(run(b, `/me/personal/udhar/${P}`, "DELETE")).book.udhar).toEqual([]);
+  });
+});
+
+describe("occasion budgets and the evening reminder offline", () => {
+  const O = "e".repeat(24);
+  const ex = (date: string, amount: number, categoryId = FOOD): RawEntry => ({ _id: newId(), type: "expense", amountPaise: amount, date, walletId: CASH, toWalletId: null, categoryId, note: null, bill: null, source: null, createdAt: `${date}T10:00:00.000Z` });
+  let n = 0;
+  function newId() {
+    n++;
+    return n.toString(16).padStart(24, "a");
+  }
+
+  it("plans an occasion and adds up its spending against last time, by the same day too", () => {
+    const b = ok(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/occasions", method: "POST", body: { id: O, name: "Diwali", kind: "diwali", from: "2026-11-01", to: "2026-11-10", budget: "1000", categoryIds: [FOOD], compareFrom: "2025-10-15", compareTo: "2025-10-24" } }, "2026-11-03")).book;
+    const o = b.occasions![0];
+    const entries = [ex("2026-11-01", 30000), ex("2026-11-03", 20000), ex("2026-11-02", 99999, "ddddddddddddddddddddddd2"), ex("2025-10-15", 10000), ex("2025-10-18", 50000), ex("2025-10-24", 5000)];
+    expect(occasionStatus(o, entries, "2026-11-03")).toMatchObject({ state: "on", spentPaise: 50000, leftPaise: 50000, lastPaise: 65000, lastByNowPaise: 10000 });
+    expect(occasionStatus(o, entries, "2026-10-25")).toMatchObject({ state: "upcoming", daysToGo: 7 });
+    // no days of its own: a year before
+    expect(occasionStatus({ ...o, compareFrom: null, compareTo: null, categoryIds: [] }, entries, "2026-12-01")).toMatchObject({ state: "done", compareFrom: "2025-11-01", compareTo: "2025-11-10", lastPaise: 0, spentPaise: 149999 });
+    expect(applyRequest({ book: b, entries: [] }, { path: `/me/personal/occasions/${O}`, method: "PATCH", body: { to: "2026-10-01" } }, "2026-11-03")).toEqual({ ok: false, error: "vOcDates" });
+    expect(ok(applyRequest({ book: b, entries: [] }, { path: `/me/personal/occasions/${O}`, method: "DELETE" }, "2026-11-03")).book.occasions).toEqual([]);
+  });
+
+  it("sets the evening reminder in the main book only", () => {
+    expect(ok(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/settings", method: "PATCH", body: { nudgeTime: "20:30" } }, "2026-12-09")).book.settings.nudgeTime).toBe("20:30");
+    expect(applyRequest({ book: book({ isMain: false }), entries: [] }, { path: "/me/personal/settings", method: "PATCH", body: { nudgeTime: "20:30" } }, "2026-12-09")).toEqual({ ok: false, error: "vNudgeMain" });
   });
 });

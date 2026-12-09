@@ -57,6 +57,66 @@ export interface RawHousehold extends HouseholdCalc {
   isArchived: boolean;
 }
 
+/** Udhar: one person's khata page (money given / got, outside the wallets). */
+export interface RawUdhar {
+  _id: string;
+  name: string;
+  phone: string | null;
+  lines: { _id: string; type: "gave" | "got"; amountPaise: number; date: string; note: string | null; createdAt: string }[];
+  remindOn: string | null;
+  isArchived: boolean;
+  updatedAt: string;
+}
+
+/** What is left with a person: more than 0 = they will give you; less than 0 = you will give them. */
+export const udharBalance = (u: Pick<RawUdhar, "lines">) => u.lines.reduce((a, l) => a + (l.type === "gave" ? l.amountPaise : -l.amountPaise), 0);
+
+/** All udhar together: to get, to give. */
+export function udharTotals(list: RawUdhar[] | undefined) {
+  let getPaise = 0;
+  let givePaise = 0;
+  for (const u of list ?? []) {
+    const b = udharBalance(u);
+    if (b > 0) getPaise += b;
+    else givePaise -= b;
+  }
+  return { getPaise, givePaise, netPaise: getPaise - givePaise };
+}
+
+/** An occasion's budget (Diwali, a wedding, a trip): the plan only; spending is added up from the entries. */
+export interface RawOccasion {
+  _id: string;
+  name: string;
+  kind: "diwali" | "navratri" | "uttarayan" | "wedding" | "trip" | "school" | "other";
+  from: string;
+  to: string;
+  budgetPaise: number;
+  /** empty = all spending */
+  categoryIds: string[];
+  /** last time, to compare with (null = a year before) */
+  compareFrom: string | null;
+  compareTo: string | null;
+}
+
+const shiftYear = (d: string, n: number) => `${Number(d.slice(0, 4)) + n}${d.slice(4)}`.replace(/-02-29$/, "-02-28");
+const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/** Spending in an occasion's days, against the budget and against last time (in full, and by the same day). */
+export function occasionStatus(o: RawOccasion, entries: RawEntry[], today: string) {
+  const cats = new Set(o.categoryIds);
+  const spentIn = (from: string, to: string) => entries.filter((e) => e.type === "expense" && e.date >= from && e.date <= to && (!cats.size || (e.categoryId && cats.has(e.categoryId)))).reduce((a, e) => a + e.amountPaise, 0);
+  const cf = o.compareFrom ?? shiftYear(o.from, -1);
+  const ct = o.compareTo ?? shiftYear(o.to, -1);
+  const spentPaise = spentIn(o.from, o.to);
+  const state: "upcoming" | "on" | "done" = today < o.from ? "upcoming" : today > o.to ? "done" : "on";
+  // by the same day last time: as many days into it as we are now
+  const into = state === "on" ? daysBetween(o.from, today) : null;
+  const lastPaise = spentIn(cf, ct);
+  const lastByNowPaise = into === null ? null : spentIn(cf, addDays(cf, into));
+  return { state, spentPaise, leftPaise: o.budgetPaise - spentPaise, lastPaise, lastByNowPaise, compareFrom: cf, compareTo: ct, daysToGo: state === "upcoming" ? daysBetween(today, o.from) : null };
+}
+
 /** GET /me/personal/sync */
 export interface SyncPayload {
   serverTime: string;
@@ -66,7 +126,7 @@ export interface SyncPayload {
   person: string;
   wallets: SyncWallet[];
   categories: PCategory[];
-  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean };
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null };
   reminders: ReminderList;
   reminderDocs: RawReminder[];
   mandalSync: MandalSync | null;
@@ -78,6 +138,8 @@ export interface SyncPayload {
   ids?: string[];
   mandals?: MandalSnapshot;
   household?: RawHousehold[];
+  udhar?: RawUdhar[];
+  occasions?: RawOccasion[];
 }
 
 /** Everything about one book except its entries, as last synced. */
@@ -91,7 +153,7 @@ export interface BookData {
   serverTime: string | null;
   wallets: SyncWallet[];
   categories: PCategory[];
-  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean };
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null };
   /** alerts only (reminders themselves are worked out from reminderDocs) */
   reminders: ReminderList;
   reminderDocs: RawReminder[];
@@ -100,6 +162,8 @@ export interface BookData {
   /** last known Mandal hisab (kept for offline; refreshed every ~15 minutes when online) */
   mandals?: MandalSnapshot | null;
   household?: RawHousehold[];
+  udhar?: RawUdhar[];
+  occasions?: RawOccasion[];
 }
 
 export function bookFromPayload(p: SyncPayload, previous?: BookData | null): BookData {
@@ -118,16 +182,18 @@ export function bookFromPayload(p: SyncPayload, previous?: BookData | null): Boo
     mandalSync: p.mandalSync,
     mandalNames: p.mandalNames,
     household: p.household ?? [],
+    udhar: p.udhar ?? [],
+    occasions: p.occasions ?? [],
     mandals: p.mandals ?? (previous && previous.user === p.user && previous.bookId === p.book.id ? (previous.mandals ?? null) : null),
   };
 }
 
 /** Wallet total, Mandal savings and what is owed to the Mandals (INR Mandals only): what the person really owns. */
-export function netWorth(walletTotalPaise: number, snap: MandalSnapshot | null | undefined) {
+export function netWorth(walletTotalPaise: number, snap: MandalSnapshot | null | undefined, udharNetPaise = 0) {
   const items = (snap?.items ?? []).filter((m) => m.currency === "INR");
   const savingsPaise = items.reduce((a, m) => a + m.savingsPaise, 0);
   const owedPaise = items.reduce((a, m) => a + m.upadPaise + m.payNowPaise, 0);
-  return { items, savingsPaise, owedPaise, netPaise: walletTotalPaise + savingsPaise - owedPaise };
+  return { items, savingsPaise, owedPaise, udharNetPaise, netPaise: walletTotalPaise + savingsPaise - owedPaise + udharNetPaise };
 }
 
 /* ------------------------------------------------------------------ ids and money */

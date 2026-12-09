@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar, type AccountUser } from "@/components/app/account-menu";
-import { BarChart3, BellRing, BookOpen, BookText, Building2, Camera, ChevronRight, LayoutDashboard, ListOrdered, Loader2, Lock, LogOut, Menu, Milk, Plus, Tags, Target, Wallet, X } from "lucide-react";
+import { BarChart3, BellRing, BookOpen, BookText, Building2, Camera, ChevronRight, HandCoins, LayoutDashboard, ListOrdered, Loader2, Lock, LogOut, Menu, Milk, Sparkles, Plus, Tags, Target, Wallet, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/app/bits";
@@ -26,6 +26,8 @@ export const SECTIONS: { href: string; key: string; icon: typeof Wallet; tone: T
   { href: "/personal/budgets", key: "budgets", icon: Target, tone: "rose" },
   { href: "/personal/reminders", key: "reminders", icon: BellRing, tone: "amber" },
   { href: "/personal/household", key: "household", icon: Milk, tone: "sky" },
+  { href: "/personal/udhar", key: "udhar", icon: HandCoins, tone: "violet" },
+  { href: "/personal/occasions", key: "occasions", icon: Sparkles, tone: "amber" },
 ];
 const isActive = (path: string, href: string) => (href === "/personal" ? path === href : path === href || path.startsWith(`${href}/`));
 
@@ -91,7 +93,7 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
       </Link>
     );
   };
-  const moreActive = ["/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/reminders", "/personal/household"].some((h) => isActive(path, h));
+  const moreActive = ["/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions"].some((h) => isActive(path, h));
   return (
     <>
       <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-background/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_oklch(0.3_0.08_278/0.18)] backdrop-blur-md lg:hidden">
@@ -173,7 +175,7 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
           </Link>
         )}
         <ul className="flex flex-col gap-1">
-          {SECTIONS.filter((s) => ["wallets", "categories", "budgets", "reminders", "household"].includes(s.key)).map((s) => (
+          {SECTIONS.filter((s) => ["wallets", "categories", "budgets", "reminders", "household", "udhar", "occasions"].includes(s.key)).map((s) => (
             <li key={s.href}>
               <Link href={s.href} onClick={() => setMoreOpen(false)} className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-muted/60 active:bg-muted">
                 <IconChip tone={s.tone}>

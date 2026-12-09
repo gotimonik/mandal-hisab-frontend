@@ -10,7 +10,7 @@
  */
 import type { Tone } from "@/lib/tones";
 import type { CategoryTotal, EntryList, EntryType, PCategory, PEntry, PReminder, Repeat, ReminderList, Summary, UpiApp, WalletKind } from "../types";
-import { byNewest, lookup, newObjectId, rupeesToPaise, toPEntry, type BookData, type RawEntry, type RawHousehold, type SyncWallet } from "./model";
+import { byNewest, lookup, newObjectId, rupeesToPaise, toPEntry, type BookData, type RawEntry, type RawHousehold, type RawOccasion, type RawUdhar, type SyncWallet, udharBalance } from "./model";
 import { HOUSEHOLD_KINDS, HOUSEHOLD_UNITS, monthBill } from "./household";
 
 /* ------------------------------------------------------------------ books */
@@ -58,7 +58,7 @@ export function newBookData(user: string, id: string, name: string, person: stri
   const wallets: SyncWallet[] = STARTER_WALLETS.map((w) => ({ _id: newObjectId(), name: w.name, key: w.key, kind: w.kind, upiApp: null, isArchived: false, openingBalancePaise: 0, balancePaise: 0, entryCount: 0 }));
   const categories: PCategory[] = STARTER_CATEGORIES.map((k) => ({ _id: newObjectId(), kind: k.kind, name: k.name, key: k.key, tone: k.tone, icon: k.icon, monthlyBudgetPaise: null, isArchived: false }));
   return {
-    book: { user, bookId: id, name, isMain: false, person, serverTime: null, wallets, categories, settings: { monthlyBudgetPaise: null, budgetAlerts: true }, reminders: { reminders: [], alerts: [] }, reminderDocs: [], household: [], mandalSync: { available: false, enabled: false, walletId: null, fromDate: null, mandals: [] }, mandalNames: {} },
+    book: { user, bookId: id, name, isMain: false, person, serverTime: null, wallets, categories, settings: { monthlyBudgetPaise: null, budgetAlerts: true }, reminders: { reminders: [], alerts: [] }, reminderDocs: [], household: [], udhar: [], occasions: [], mandalSync: { available: false, enabled: false, walletId: null, fromDate: null, mandals: [] }, mandalNames: {} },
     starter: { wallets: Object.fromEntries(STARTER_WALLETS.map((w, i) => [w.key, wallets[i]._id])), categories: Object.fromEntries(STARTER_CATEGORIES.map((k, i) => [k.key, categories[i]._id])) },
   };
 }
@@ -260,7 +260,7 @@ export interface Local {
 export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
 
 /** Messages the device can refuse with (keys in phOff.*). */
-export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid";
+export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const paise = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? rupeesToPaise(v) : null);
@@ -356,6 +356,11 @@ function settingsUpdate(l: Local, body: Body): Applied {
   let { book } = l;
   if (body.monthlyBudget !== undefined) book = { ...book, settings: { ...book.settings, monthlyBudgetPaise: paise(body.monthlyBudget) || null } };
   if (body.budgetAlerts !== undefined) book = { ...book, settings: { ...book.settings, budgetAlerts: !!body.budgetAlerts } };
+  if (body.nudgeTime !== undefined) {
+    if (!book.isMain) return { ok: false, error: "vNudgeMain" };
+    if (body.nudgeTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.nudgeTime))) return { ok: false, error: "vNotFound" };
+    book = { ...book, settings: { ...book.settings, nudgeTime: (body.nudgeTime as string | null) ?? null } };
+  }
   if (body.defaultWalletId !== undefined) {
     const id = body.defaultWalletId as string | null;
     if (id && !book.wallets.some((w) => w._id === id && !w.isArchived)) return { ok: false, error: "vNotFound" };
@@ -547,20 +552,119 @@ function householdRequest(l: Local, id: string | undefined, action: string | und
   return { ok: false, error: "vNotFound" };
 }
 
+/* ------------------------------------------------------------------ udhar (personal-udhar.service) */
+
+const UD_MAX = 200;
+const isPhone = (v: unknown) => v === null || v === undefined || v === "" || (typeof v === "string" && /^[+0-9 ()-]{7,20}$/.test(v.trim()));
+const phoneOf = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+const withUdhar = (b: BookData, u: RawUdhar): BookData => ({ ...b, udhar: [u, ...(b.udhar ?? []).filter((x) => x._id !== u._id)] });
+
+function udharRequest(l: Local, id: string | undefined, action: string | undefined, sub: string | undefined, method: string, body: Body): Applied {
+  const list = l.book.udhar ?? [];
+  const now = new Date().toISOString();
+  if (!id && method === "POST") {
+    const name = str(body.name);
+    if (!name || name.length > 60) return { ok: false, error: "vName" };
+    if (!isPhone(body.phone)) return { ok: false, error: "vPhone" };
+    if (list.length >= UD_MAX) return { ok: false, error: "vUdMax" };
+    const u: RawUdhar = { _id: typeof body.id === "string" ? body.id : newObjectId(), name, phone: phoneOf(body.phone), lines: [], remindOn: null, isArchived: false, updatedAt: now };
+    return { ok: true, book: withUdhar(l.book, u), body: { ...body, id: u._id }, data: { item: u }, title: name };
+  }
+  const u = list.find((x) => x._id === id);
+  if (!u) return { ok: false, error: "vNotFound" };
+  if (!action && method === "PATCH") {
+    const name = body.name !== undefined ? str(body.name) : u.name;
+    if (!name || name.length > 60) return { ok: false, error: "vName" };
+    if (!isPhone(body.phone)) return { ok: false, error: "vPhone" };
+    const next: RawUdhar = {
+      ...u,
+      name,
+      phone: body.phone !== undefined ? phoneOf(body.phone) : u.phone,
+      remindOn: body.remindOn !== undefined ? ((body.remindOn as string) || null) : u.remindOn,
+      isArchived: body.isArchived !== undefined ? !!body.isArchived : u.isArchived,
+      updatedAt: now,
+    };
+    return { ok: true, book: withUdhar(l.book, next), body, data: { item: next }, title: name };
+  }
+  if (!action && method === "DELETE") return { ok: true, book: { ...l.book, udhar: list.filter((x) => x._id !== id) }, body: {}, title: u.name };
+  if (action === "lines" && !sub && method === "POST") {
+    const amount = paise(body.amount);
+    if (!amount) return { ok: false, error: "vAmount" };
+    if (body.type !== "gave" && body.type !== "got") return { ok: false, error: "vNotFound" };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(body.date))) return { ok: false, error: "vNotFound" };
+    const lineId = typeof body.id === "string" ? body.id : newObjectId();
+    if (u.lines.some((x) => x._id === lineId)) return { ok: true, book: l.book, body, title: u.name };
+    const line = { _id: lineId, type: body.type, amountPaise: amount, date: String(body.date), note: str(body.note) || null, createdAt: now } as RawUdhar["lines"][number];
+    const lines = [...u.lines, line];
+    const next = { ...u, lines, remindOn: udharBalance({ lines }) === 0 ? null : u.remindOn, updatedAt: now };
+    return { ok: true, book: withUdhar(l.book, next), body: { ...body, id: lineId }, title: u.name, amountPaise: amount };
+  }
+  if (action === "lines" && sub && method === "DELETE") {
+    if (!u.lines.some((x) => x._id === sub)) return { ok: false, error: "vNotFound" };
+    return { ok: true, book: withUdhar(l.book, { ...u, lines: u.lines.filter((x) => x._id !== sub), updatedAt: now }), body: {}, title: u.name };
+  }
+  return { ok: false, error: "vNotFound" };
+}
+
+/* ------------------------------------------------------------------ occasions (personal-occasions.service) */
+
+const OC_KINDS = ["diwali", "navratri", "uttarayan", "wedding", "trip", "school", "other"];
+const dayGap = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+function occasionFields(l: Local, body: Body, base?: RawOccasion): RawOccasion | MsgKey {
+  const has = (k: string) => body[k] !== undefined;
+  const name = has("name") ? str(body.name) : (base?.name ?? "");
+  if (!name || name.length > 40) return "vName";
+  const kind = (has("kind") ? body.kind : base?.kind) as RawOccasion["kind"];
+  if (!OC_KINDS.includes(kind)) return "vNotFound";
+  const from = has("from") ? body.from : base?.from;
+  const to = has("to") ? body.to : base?.to;
+  if (!isDay(from) || !isDay(to) || to < from || dayGap(from, to) > 92) return "vOcDates";
+  const cf = has("compareFrom") ? ((body.compareFrom as string | null) ?? null) : (base?.compareFrom ?? null);
+  const ct = has("compareTo") ? ((body.compareTo as string | null) ?? null) : (base?.compareTo ?? null);
+  if (!!cf !== !!ct || (cf && ct && (!isDay(cf) || !isDay(ct) || ct < cf || dayGap(cf, ct) > 92))) return "vOcDates";
+  const budgetPaise = has("budget") ? paise(body.budget) : base?.budgetPaise;
+  if (!budgetPaise) return "vAmount";
+  const categoryIds = has("categoryIds") ? [...new Set(body.categoryIds as string[])] : (base?.categoryIds ?? []);
+  if (categoryIds.some((id) => !l.book.categories.some((k) => k._id === id && k.kind === "expense"))) return "vCategoryKind";
+  return { _id: base?._id ?? (typeof body.id === "string" ? body.id : newObjectId()), name, kind, from, to, budgetPaise, categoryIds, compareFrom: cf, compareTo: ct };
+}
+
+function occasionRequest(l: Local, id: string | undefined, method: string, body: Body): Applied {
+  const list = l.book.occasions ?? [];
+  const put = (o: RawOccasion): BookData => ({ ...l.book, occasions: [...list.filter((x) => x._id !== o._id), o].sort((a, b) => b.from.localeCompare(a.from)) });
+  if (!id && method === "POST") {
+    if (list.length >= 50) return { ok: false, error: "vOcMax" };
+    const o = occasionFields(l, body);
+    return typeof o === "string" ? { ok: false, error: o } : { ok: true, book: put(o), body: { ...body, id: o._id }, data: { item: o }, title: o.name };
+  }
+  const o = list.find((x) => x._id === id);
+  if (!o) return { ok: false, error: "vNotFound" };
+  if (method === "PATCH") {
+    const next = occasionFields(l, body, o);
+    return typeof next === "string" ? { ok: false, error: next } : { ok: true, book: put(next), body, data: { item: next }, title: next.name };
+  }
+  if (method === "DELETE") return { ok: true, book: { ...l.book, occasions: list.filter((x) => x._id !== id) }, body: {}, title: o.name };
+  return { ok: false, error: "vNotFound" };
+}
+
 /**
  * Apply one Personal Hisab request (as the API takes it) to the device's copy of a book.
  * Entries go through ./store's own functions; this covers everything else in a book.
  */
 export function applyRequest(l: Local, req: { path: string; method: string; body?: Body }, today: string, now = Date.now()): Applied {
   const body = req.body ?? {};
-  const m = /^\/me\/personal\/([a-z]+)(?:\/([a-f0-9]{24}))?(?:\/([a-z]+))?$/.exec(req.path);
+  const m = /^\/me\/personal\/([a-z]+)(?:\/([a-f0-9]{24}))?(?:\/([a-z]+))?(?:\/([a-f0-9]{24}))?$/.exec(req.path);
   if (!m) return { ok: false, error: "vNotFound" };
-  const [, what, id, action] = m;
+  const [, what, id, action, sub] = m;
   const method = req.method.toUpperCase();
   if (what === "wallets") return !id && method === "POST" ? walletCreate(l, body) : id && method === "PATCH" ? walletUpdate(l, id, body) : id && method === "DELETE" ? walletDelete(l, id) : { ok: false, error: "vNotFound" };
   if (what === "categories") return !id && method === "POST" ? categoryCreate(l, body) : id && method === "PATCH" ? categoryUpdate(l, id, body) : id && method === "DELETE" ? categoryDelete(l, id) : { ok: false, error: "vNotFound" };
   if (what === "settings" && method === "PATCH") return settingsUpdate(l, body);
   if (what === "household") return householdRequest(l, id, action, method, body, today);
+  if (what === "udhar") return udharRequest(l, id, action, sub, method, body);
+  if (what === "occasions" && !action) return occasionRequest(l, id, method, body);
   if (what === "reminders") {
     if (!id && method === "POST") {
       const r = reminderFields(l, body);

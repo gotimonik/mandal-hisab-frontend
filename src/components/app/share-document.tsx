@@ -158,7 +158,7 @@ async function base64(file: Blob) {
  * Only the file is shared — no title or text with it: the share sheet's "Copy" copies every item,
  * so a file shared with text pasted as the picture plus the words, which looked like duplicates.
  */
-async function deliver(files: File[], title: string) {
+export async function deliver(files: File[], title: string) {
   if (isNativeApp()) {
     const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
     // through the native bridge as text: all files at once

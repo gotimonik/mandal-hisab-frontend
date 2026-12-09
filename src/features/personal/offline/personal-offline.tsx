@@ -135,7 +135,7 @@ export function PersonalOffline() {
     }
     if (Date.now() - last < 6 * 3_600_000) return;
     void navigator.serviceWorker.ready.then((reg) => {
-      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/books", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
+      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions", "/personal/books", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
       reg.active?.postMessage({ type: "warm", urls });
       try {
         window.localStorage.setItem(WARMED, String(Date.now()));
