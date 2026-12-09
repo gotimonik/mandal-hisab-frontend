@@ -14,7 +14,7 @@
     "cap:sync:ios-local": "CAP_SERVER_URL=http://localhost:3000 cap sync ios",
     "cap:android": "cap open android",
     "cap:ios": "cap open ios",
-    "build:mobile": "npm run build && npx cap copy",
+    "build:mobile": "npm run build && npx cap copy && npx cap sync",
     "cap:sync": "npx cap sync",
     "cap:sync:android": "npx cap sync android",
     "cap:sync:ios": "npx cap sync ios",
