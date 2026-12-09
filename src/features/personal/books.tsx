@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { BookOpen, Check, CheckCircle2, ChevronDown, Loader2, Plus, Settings2, Trash2 } from "lucide-react";
+import { BookOpen, Check, CheckCircle2, ChevronDown, Loader2, Plus, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,8 @@ import { Field, FormError } from "@/components/app/field";
 import { SubmitButton } from "@/components/app/form-bits";
 import { IconChip } from "@/components/app/bits";
 import { localMutate as apiMutate } from "./offline/store";
-import { switchBook, usePersonalStore } from "./offline/store";
+import { switchBook, syncPersonal, usePersonalStore } from "./offline/store";
+import { apiMutate as serverMutate } from "@/lib/api-client";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
@@ -204,6 +205,7 @@ function Manager({ list }: { list: BookList }) {
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5 pl-[3.25rem]">
               <RenameBook book={b} />
+              <ResetBook book={b} active={b._id === list.activeId} />
               {!b.isMain && <DeleteBook book={b} />}
             </div>
           </li>
@@ -258,6 +260,79 @@ function RenameBook({ book }: { book: PBook }) {
             <SubmitButton pending={pending} icon={<CheckCircle2 />}>
               {t("common.save")}
             </SubmitButton>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/**
+ * Start a book afresh: its entries, udhar, household hisab, occasions and reminders are deleted
+ * and every wallet starts from ₹0; wallets, categories and budgets stay. Needs the internet (it
+ * happens on the server); anything made offline is sent first, and the phone's copy is refreshed after.
+ */
+function ResetBook({ book, active }: { book: PBook; active: boolean }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const matches = typed.trim().toLocaleLowerCase() === book.name.trim().toLocaleLowerCase();
+  return (
+    <>
+      <Button variant="ghost" size="xs" onClick={() => setOpen(true)}>
+        <RotateCcw /> {t("ph.books.reset")}
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (!o) {
+            setTyped("");
+            setError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="flex-row items-start gap-3">
+            <IconChip tone="amber" className="mt-0.5">
+              <RotateCcw />
+            </IconChip>
+            <div className="flex min-w-0 flex-col gap-1">
+              <DialogTitle>{t("ph.books.resetTitle", { name: book.name })}</DialogTitle>
+              <DialogDescription>{t("ph.books.resetDesc")}</DialogDescription>
+            </div>
+          </DialogHeader>
+          <ul className="grid gap-1.5 rounded-2xl bg-muted/60 p-3 text-sm">
+            <li className="flex gap-2"><Trash2 className="mt-0.5 size-4 shrink-0 text-destructive" /> {t("ph.books.resetGoes")}</li>
+            <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0 text-emerald-600" /> {t("ph.books.resetStays")}</li>
+          </ul>
+          <form
+            noValidate
+            className="grid gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!matches) return;
+              if (navigator.onLine === false) return setError(t("ph.books.resetOffline"));
+              start(async () => {
+                // send anything made offline first, so nothing waiting comes back after the reset
+                if (active) await syncPersonal();
+                const res = await serverMutate({ path: `/me/personal/books/${book._id}/reset`, body: { confirmName: typed.trim() } });
+                if (!res.ok) return setError(res.error);
+                if (active) await syncPersonal();
+                toast.success(t("ph.books.resetDone", { name: book.name }));
+                setOpen(false);
+              });
+            }}
+          >
+            <FormError message={error} />
+            <Field label={t("ph.books.typeName", { name: book.name })} htmlFor={`pb-reset-${book._id}`}>
+              <Input id={`pb-reset-${book._id}`} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+            </Field>
+            <Button type="submit" variant="destructive" size="lg" className="w-full" disabled={!matches || pending}>
+              {pending ? <Loader2 className="animate-spin" /> : <RotateCcw />} {t("ph.books.resetConfirm")}
+            </Button>
           </form>
         </DialogContent>
       </Dialog>

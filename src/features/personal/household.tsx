@@ -213,6 +213,8 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
         </ActionButton>
       </div>
 
+      {/* the month fits on one screen: a compact calendar, with the bill beside it on a computer */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,30rem)_minmax(0,24rem)] lg:items-start">
       <Card>
         <div className="mb-3 flex items-center justify-between gap-2">
           <button type="button" onClick={() => goMonth(-1)} aria-label={t("ph.prevMonth")} className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
@@ -251,7 +253,7 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
                 onClick={() => setDay(date)}
                 aria-label={`${formatDate(date)}: ${fmtQty(q)} ${unitName(t, h.unit)}`}
                 className={cn(
-                  "flex aspect-square min-h-11 flex-col items-center justify-center rounded-xl text-[15px] ring-1 ring-border transition-colors",
+                  "flex h-12 flex-col items-center justify-center rounded-xl text-[15px] ring-1 ring-border transition-colors sm:h-14",
                   before ? "opacity-30" : "hover:bg-muted active:scale-95",
                   future && !set && "opacity-60",
                   date === today && "ring-2 ring-primary",
@@ -273,7 +275,7 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
         </p>
       </Card>
 
-      <Card className="mt-4">
+      <Card>
         <SectionTitle>{t("ph.hh.bill")}</SectionTitle>
         <p className="text-sm text-muted-foreground">{billLine(t, h, full)}</p>
         <div className="mt-2 flex items-end justify-between gap-3">
@@ -291,6 +293,7 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
           full.amountPaise > 0 && !h.isArchived && <PayDialog h={h} book={book} month={month} amountPaise={full.amountPaise} today={today} />
         )}
       </Card>
+      </div>
 
       {day && <DayDialog h={h} date={day} onClose={() => setDay(null)} />}
     </>

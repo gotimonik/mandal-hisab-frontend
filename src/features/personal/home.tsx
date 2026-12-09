@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, Bell, Building2, CalendarClock, ChevronLeft, ChevronRight, NotebookPen, Target } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Bell, Building2, CalendarClock, ChevronLeft, ChevronRight, NotebookPen, Target } from "lucide-react";
 import { Money } from "@/components/app/money";
 import { EmptyState } from "@/components/app/empty-state";
 import { IconChip, ProgressBar, SectionTitle } from "@/components/app/bits";
@@ -210,14 +210,14 @@ function Home() {
       <section className="mb-3 grid grid-cols-2 gap-2.5">
         <Link href="/personal/entries" className="flex flex-col gap-1.5 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99]">
           <span className="flex size-10 items-center justify-center rounded-[13px] bg-emerald-500/12 text-emerald-700">
-            <ArrowUp className="size-[22px]" strokeWidth={2.4} />
+            <ArrowDownToLine className="size-[22px]" strokeWidth={2.4} />
           </span>
           <span className="text-[15px] font-semibold">{t("ph.home.in")}</span>
           <Money paise={m.incomePaise} short className="text-xl font-extrabold text-[#0e6b4a]" />
         </Link>
         <Link href="/personal/entries" className="flex flex-col gap-1.5 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99]">
           <span className="flex size-10 items-center justify-center rounded-[13px] bg-[#fbecea] text-destructive">
-            <ArrowDown className="size-[22px]" strokeWidth={2.4} />
+            <ArrowUpFromLine className="size-[22px]" strokeWidth={2.4} />
           </span>
           <span className="text-[15px] font-semibold">{t("ph.home.out")}</span>
           <Money paise={m.expensePaise} short className="text-xl font-extrabold text-destructive" />

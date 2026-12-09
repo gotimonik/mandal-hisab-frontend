@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, CheckCircle2, Clock, Lock, Phone, ReceiptText, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Clock, Lock, Phone, ReceiptText, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { api } from "@/lib/server/api";
 import { moneyFmt } from "@/lib/currency";
 import { formatDate } from "@/lib/format";
@@ -267,7 +267,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               return (
                 <li key={i} className="flex items-center gap-3 py-3">
                   <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px]", inflow ? "bg-emerald-500/12 text-emerald-700" : "bg-[#fbecea] text-destructive")}>
-                    {inflow ? <ArrowUp className="size-[18px]" /> : <ArrowDown className="size-[18px]" />}
+                    {inflow ? <ArrowDownToLine className="size-[18px]" /> : <ArrowUpFromLine className="size-[18px]" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold">{kind(e.kind)}</span>

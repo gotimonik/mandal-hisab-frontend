@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar, type AccountUser } from "@/components/app/account-menu";
-import { BarChart3, BellRing, BookOpen, BookText, Building2, CalendarDays, ChevronRight, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, UserRoundPlus, Wallet, X } from "lucide-react";
+import { BarChart3, BellRing, BookOpen, BookText, Building2, CalendarDays, ChevronDown, ChevronRight, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, UserRoundPlus, Wallet, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { IconChip } from "@/components/app/bits";
 import { cn } from "@/lib/utils";
 import type { Tone } from "@/lib/tones";
@@ -31,27 +32,60 @@ export const SECTIONS: { href: string; key: string; icon: typeof Wallet; tone: T
 ];
 const isActive = (path: string, href: string) => (href === "/personal" ? path === href : path === href || path.startsWith(`${href}/`));
 
-/** Desktop: a row of tabs over every page. */
+/** On a computer: the five pages used most as tabs, the rest under "More" — one tidy row. */
+const MAIN_TABS = ["overview", "udhar", "household", "entries", "report"];
+const MORE_LINKS: { href: string; key: string; icon: typeof Wallet }[] = [
+  { href: "/personal/wallets", key: "wallets", icon: Wallet },
+  { href: "/personal/budgets", key: "budgets", icon: Target },
+  { href: "/personal/occasions", key: "occasions", icon: Sparkles },
+  { href: "/personal/reminders", key: "reminders", icon: BellRing },
+  { href: "/personal/categories", key: "categories", icon: Tags },
+  { href: "/personal/passbook", key: "passbook", icon: BookText },
+  { href: "/personal/books", key: "books", icon: BookOpen },
+];
+
 function TopTabs() {
   const t = useT();
   const path = usePathname();
+  const label = (key: string) => (key === "passbook" ? t("ph.passbook.title") : key === "books" ? t("ph.books.title") : t(`ph.tabs.${key}` as Key));
+  const inMore = MORE_LINKS.find((l) => isActive(path, l.href));
+  const item = "flex h-10 items-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold transition-colors [&_svg]:size-[18px]";
   return (
-    <nav aria-label={t("ph.title")} className="mb-2 hidden flex-wrap gap-1.5 lg:flex">
-      {SECTIONS.map((s) => {
+    <nav aria-label={t("ph.title")} className="mb-3 hidden min-w-0 items-center gap-1 rounded-2xl bg-card p-1 ring-1 ring-border lg:flex">
+      {SECTIONS.filter((s) => MAIN_TABS.includes(s.key)).map((s) => {
         const active = isActive(path, s.href);
         const Icon = s.icon;
         return (
-          <Link
-            key={s.href}
-            href={s.href}
-            aria-current={active ? "page" : undefined}
-            className={cn("flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors", active ? "bg-primary text-primary-foreground shadow-sm" : "bg-card text-muted-foreground ring-1 ring-foreground/[0.08] hover:text-foreground")}
-          >
-            <Icon className="size-4" />
+          <Link key={s.href} href={s.href} aria-current={active ? "page" : undefined} className={cn(item, active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+            <Icon />
             {t(`ph.tabs.${s.key}` as Key)}
           </Link>
         );
       })}
+      <DropdownMenu>
+        <DropdownMenuTrigger className={cn(item, inMore ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+          {inMore ? (
+            <>
+              <inMore.icon />
+              {label(inMore.key)}
+            </>
+          ) : (
+            <>
+              <Ellipsis />
+              {t("ph.short.more")}
+            </>
+          )}
+          <ChevronDown className="size-4! opacity-70" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-64 p-1.5">
+          {MORE_LINKS.map((l) => (
+            <DropdownMenuItem key={l.href} render={<Link href={l.href} />} className={cn("h-11 gap-3 rounded-lg px-2.5 text-[15px] font-medium", isActive(path, l.href) && "bg-accent font-semibold")}>
+              <l.icon className="size-[18px]! text-muted-foreground" />
+              {label(l.key)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </nav>
   );
 }
@@ -195,8 +229,10 @@ export function PersonalShell({ switcher, bottomBar, children }: { switcher?: Re
   const t = useT();
   return (
     <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
-      {switcher}
-      <TopTabs />
+      <div className="lg:flex lg:flex-wrap lg:items-center lg:gap-3">
+        {switcher}
+        <TopTabs />
+      </div>
       <p className="no-print mb-4 flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
         <Lock className="size-3.5 shrink-0" /> {t("ph.private")}
       </p>

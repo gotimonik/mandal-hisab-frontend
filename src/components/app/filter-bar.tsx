@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, Suspense, useTransition, type FormEvent, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
+import { useT } from "@/i18n/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { startNavigationProgress } from "@/components/app/navigation-progress";
@@ -38,37 +39,141 @@ function KeyedByUrl({ children }: { children: ReactNode }) {
   return <Fragment key={sp.toString()}>{children}</Fragment>;
 }
 
-/** Filters live in the URL so they survive refresh and can be shared; applying them never reloads the page. */
+type Chip = { name: string; label: string; value: string };
+
+/** What the filters in effect say, read from the form's own fields (so every page's filters work as they are). */
+function readChips(form: HTMLFormElement, sp: URLSearchParams): Chip[] {
+  const chips: Chip[] = [];
+  for (const el of Array.from(form.elements)) {
+    if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement)) continue;
+    if (!el.name || el.type === "hidden" || el.type === "submit") continue;
+    const v = sp.get(el.name);
+    if (!v) continue;
+    const label = el.closest("label")?.firstChild?.textContent?.trim() || el.getAttribute("aria-label") || el.name;
+    let value = v;
+    if (el instanceof HTMLSelectElement) value = Array.from(el.options).find((o) => o.value === v)?.text ?? v;
+    else if (el.type === "date" && /^\d{4}-\d{2}-\d{2}$/.test(v)) value = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${v}T00:00:00Z`));
+    chips.push({ name: el.name, label, value });
+  }
+  return chips;
+}
+
+/**
+ * Filters live in the URL so they survive refresh and can be shared; applying them never reloads
+ * the page. On screen they take one line: a "Filters" button (with how many are on) and a chip
+ * for each filter in effect, removable in a tap. The fields themselves open in a panel — a sheet
+ * from the bottom on phones, a drop-down panel on a computer.
+ */
 export function FilterBar({ children, resetHref, local = false }: { children: ReactNode; resetHref: string; /** the page is drawn on the device: filter without asking the server */ local?: boolean }) {
+  const t = useT();
   const { onSubmit, go, pending } = useQueryForm(local);
+  const sp = useSearchParams();
+  const pathname = usePathname();
+  const form = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  const [chips, setChips] = useState<Chip[]>([]);
+  const spKey = sp.toString();
+
+  // the chips follow the URL (fields re-mount on every change, see KeyedByUrl)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => form.current && setChips(readChips(form.current, new URLSearchParams(spKey))));
+    return () => cancelAnimationFrame(id);
+  }, [spKey]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const without = (name: string) => {
+    const q = new URLSearchParams(spKey);
+    q.delete(name);
+    q.delete("page");
+    const s = q.toString();
+    go(s ? `${pathname}?${s}` : pathname);
+  };
+
   return (
-    <form
-      onSubmit={onSubmit}
-      aria-busy={pending || undefined}
-      className="no-print mb-4 grid grid-cols-2 items-end gap-2 rounded-2xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.06] sm:flex sm:flex-wrap sm:bg-transparent sm:p-0 sm:shadow-none sm:ring-0"
-    >
-      <Suspense fallback={children}>
-        <KeyedByUrl>{children}</KeyedByUrl>
-      </Suspense>
-      <div className="col-span-2 flex gap-2">
-        <Button type="submit" size="sm" className="flex-1 sm:flex-none" disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />}
-          {pending ? "Applying…" : "Apply"}
+    <div className="no-print relative mb-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant={chips.length ? "default" : "outline"} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="filter-panel" className="h-10 gap-2 rounded-full px-4">
+          {pending ? <Loader2 className="animate-spin" /> : <SlidersHorizontal />}
+          {t("common.filters")}
+          {chips.length > 0 && <span className="flex size-5 items-center justify-center rounded-full bg-white text-xs font-bold text-primary">{chips.length}</span>}
         </Button>
-        <Button
-          type="reset"
-          size="sm"
-          variant="ghost"
-          disabled={pending}
-          onClick={(e) => {
-            e.preventDefault();
-            go(resetHref);
-          }}
-        >
-          Reset
-        </Button>
+        {chips.map((c) => (
+          <span key={c.name} className="flex h-9 max-w-full items-center gap-1 rounded-full bg-card pr-1 pl-3 text-sm ring-1 ring-border">
+            <span className="truncate">
+              <span className="text-muted-foreground">{c.label}:</span> <b className="font-semibold">{c.value}</b>
+            </span>
+            <button type="button" onClick={() => without(c.name)} aria-label={t("common.removeFilter", { name: c.label })} className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
+              <X className="size-4" />
+            </button>
+          </span>
+        ))}
+        {chips.length > 1 && (
+          <button type="button" onClick={() => go(resetHref)} className="h-9 rounded-full px-3 text-sm font-semibold text-primary hover:bg-primary/5">
+            {t("common.clearAll")}
+          </button>
+        )}
       </div>
-    </form>
+
+      {/* tap outside to close */}
+      {open && <button type="button" aria-label={t("common.close")} tabIndex={-1} className="fixed inset-0 z-40 cursor-default bg-black/30 sm:bg-transparent" onClick={() => setOpen(false)} />}
+
+      {/* kept mounted while closed, so the chips can read what each filter is called */}
+      <form
+        id="filter-panel"
+        ref={form}
+        hidden={!open}
+        onSubmit={(e) => {
+          onSubmit(e);
+          setOpen(false);
+        }}
+        aria-busy={pending || undefined}
+        aria-label={t("common.filters")}
+        className={cn(
+          "z-50 flex flex-col gap-4 bg-card p-4 shadow-xl ring-1 ring-border",
+          !open && "hidden",
+          // phones: a sheet from the bottom; computer: a panel under the button
+          "fixed inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl pb-[max(1rem,env(safe-area-inset-bottom))]",
+          "sm:absolute sm:inset-x-auto sm:top-12 sm:bottom-auto sm:left-0 sm:max-h-none sm:w-[min(44rem,calc(100vw-2rem))] sm:rounded-2xl sm:pb-4",
+        )}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-base font-bold">{t("common.filters")}</p>
+          <Button type="button" variant="ghost" size="icon-sm" className="rounded-full bg-muted/70" aria-label={t("common.close")} onClick={() => setOpen(false)}>
+            <X />
+          </Button>
+        </div>
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
+          <Suspense fallback={children}>
+            <KeyedByUrl>{children}</KeyedByUrl>
+          </Suspense>
+        </div>
+        <div className="flex gap-2 border-t border-border pt-3">
+          <Button type="submit" className="h-11 flex-1 sm:flex-none sm:px-8" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />}
+            {pending ? t("common.applying") : t("common.apply")}
+          </Button>
+          <Button
+            type="reset"
+            variant="ghost"
+            className="h-11"
+            disabled={pending}
+            onClick={(e) => {
+              e.preventDefault();
+              setOpen(false);
+              go(resetHref);
+            }}
+          >
+            {t("common.reset")}
+          </Button>
+        </div>
+      </form>
+    </div>
   );
 }
 
@@ -95,7 +200,7 @@ export function SearchBox({ defaultValue, placeholder, label, buttonLabel, hidde
 
 export function FilterField({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <label className={cn("flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground sm:w-40", className)}>
+    <label className={cn("flex min-w-0 flex-col gap-1.5 text-sm font-medium text-muted-foreground", className)}>
       {label}
       {children}
     </label>

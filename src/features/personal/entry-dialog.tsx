@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowDown, ArrowDownToLine, ArrowLeftRight, ArrowUp, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
 import { useSetDefault } from "./manage-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -230,7 +230,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                 type === k ? (k === "expense" ? "bg-destructive text-white" : k === "income" ? "bg-emerald-600 text-white" : "bg-sky-700 text-white") : "text-foreground hover:bg-card/60",
               )}
             >
-              {k === "expense" ? <ArrowDown /> : k === "income" ? <ArrowUp /> : <ArrowLeftRight />}
+              {TYPE_LOOK[k].icon}
               <span className={cn(k === "transfer" && "sr-only sm:not-sr-only")}>{t(`ph.entry.kind.${k}`)}</span>
             </button>
           ))}
