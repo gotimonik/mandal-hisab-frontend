@@ -16,6 +16,8 @@ import { useLang, useT } from "@/i18n/client";
 import { monthName } from "@/i18n/core";
 import { useMoney } from "@/components/app/currency";
 import { AmountInput, FormNote, MoreOptions, SubmitButton } from "@/components/app/form-bits";
+import { formatDate } from "@/lib/format";
+import { firstCycle, type CycleDays } from "./by-days";
 import { InstallmentPlanNote, InstallmentStartField, MONTH, addMonths, installmentsApply, type InstallmentSetting } from "./installment-note";
 
 interface Props {
@@ -25,11 +27,13 @@ interface Props {
   defaultMemberId?: string;
   /** the Mandal returns upad in fixed monthly installments */
   installments?: InstallmentSetting;
+  /** the Mandal counts upad interest by the day on its cycle of hapta due dates; null/absent = whole months */
+  interestCycle?: CycleDays | null;
 }
 
 const RATE = /^\d{1,3}(\.\d{1,4})?$/;
 
-function Form({ members, accounts, defaultRate, defaultMemberId, installments }: Props) {
+function Form({ members, accounts, defaultRate, defaultMemberId, installments, interestCycle }: Props) {
   const money = useMoney();
   const { orgId } = useParams<{ orgId: string }>();
   const router = useRouter();
@@ -56,6 +60,8 @@ function Form({ members, accounts, defaultRate, defaultMemberId, installments }:
   const firstMonth = date ? addMonths(date.slice(0, 7), 1) : "";
   const withInstallments = installmentsApply(amountPaise, installments);
   const instStart = startMonth || firstMonth;
+  // by days: the part cycle it is given in, then the monthly rate (same sums as the server)
+  const cycle = interestCycle && monthly > 0 && date ? firstCycle(amountPaise, rate, date, interestCycle) : null;
   const nextMonthName = (() => {
     const [y, m] = date.slice(0, 7).split("-").map(Number);
     return y ? monthName(lang, new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7)) : "";
@@ -125,7 +131,16 @@ function Form({ members, accounts, defaultRate, defaultMemberId, installments }:
           <Input id="fl-note" maxLength={300} placeholder={t("upad.notePh")} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       </MoreOptions>
-      {monthly > 0 && <FormNote>{t("upad.willBeDue", { amount: money.fmt(monthly), month: nextMonthName })}</FormNote>}
+      {monthly > 0 &&
+        (cycle ? (
+          <FormNote>
+            {cycle.full
+              ? t("upad.willBeDueDaysFull", { amount: money.fmt(cycle.monthlyPaise), date: formatDate(cycle.due) })
+              : t("upad.willBeDueDays", { part: money.fmt(cycle.partPaise), from: formatDate(cycle.from), to: formatDate(cycle.to), days: cycle.days, cycleDays: cycle.cycleDays, date: formatDate(cycle.due), amount: money.fmt(cycle.monthlyPaise) })}
+          </FormNote>
+        ) : (
+          <FormNote>{t("upad.willBeDue", { amount: money.fmt(monthly), month: nextMonthName })}</FormNote>
+        ))}
       {withInstallments && <InstallmentStartField id="fl-start" value={instStart} min={firstMonth} onChange={setStartMonth} />}
       <InstallmentPlanNote amountPaise={amountPaise} rate={rate} installments={installments} startMonth={instStart} />
       <SubmitButton pending={pending} icon={<HandCoins />}>

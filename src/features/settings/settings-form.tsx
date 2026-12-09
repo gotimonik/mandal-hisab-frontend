@@ -49,6 +49,7 @@ interface V {
   allowWithdrawalExceptions: boolean;
   loanRate: string;
   loanDueDay: number;
+  upadInterestBy: "month" | "days";
   allowUpadRequests: boolean;
   upadInstallmentsOn: boolean;
   upadInstallmentCount: number;
@@ -98,6 +99,7 @@ export function SettingsForm({ org, upiAccounts = [] }: { org: Org; upiAccounts?
       allowWithdrawalExceptions: s.withdrawals.allowExceptions,
       loanRate: s.fundLoans.defaultMonthlyRate,
       loanDueDay: s.fundLoans.dueDay,
+      upadInterestBy: s.fundLoans.interestBy ?? "month",
       allowUpadRequests: s.fundLoans.allowMemberRequests ?? true,
       upadInstallmentsOn: !!s.fundLoans.installments?.enabled,
       upadInstallmentCount: s.fundLoans.installments?.count ?? 10,
@@ -185,6 +187,7 @@ export function SettingsForm({ org, upiAccounts = [] }: { org: Org; upiAccounts?
               defaultMonthlyRate: v.loanRate.trim(),
               dueDay: Number(v.loanDueDay),
               allowMemberRequests: v.allowUpadRequests,
+              interestBy: v.upadInterestBy,
               installments: {
                 enabled: v.upadInstallmentsOn,
                 count: v.upadInstallmentsOn ? installmentCount : (s.fundLoans.installments?.count ?? 10),
@@ -270,6 +273,23 @@ export function SettingsForm({ org, upiAccounts = [] }: { org: Org; upiAccounts?
             <Field label={t("setf.money.ldue")} htmlFor="o-ldue" hint={t("setf.money.ldueHint")}>
               <Input id="o-ldue" type="number" min={1} max={28} {...form.register("loanDueDay")} />
             </Field>
+            <div className="flex flex-col gap-3 rounded-2xl bg-muted/50 px-3 py-2.5 text-sm sm:col-span-2">
+              <Field
+                label={t("setf.money.lby")}
+                htmlFor="o-lby"
+                hint={
+                  form.watch("upadInterestBy") === "days"
+                    ? `${s.monthlyHapta ? t("setf.money.lbyDaysCycle", { day: s.monthlyHapta.dueDay }) : t("setf.money.lbyDaysNoHapta", { day: s.fundLoans.dueDay })} ${t("setf.money.lbyDaysHint", { part: money.fmt(11458), full: money.fmt(31250) })}`
+                    : t("setf.money.lbyMonthHint")
+                }
+              >
+                <NativeSelect id="o-lby" {...form.register("upadInterestBy")}>
+                  <option value="month">{t("setf.money.lbyMonth")}</option>
+                  <option value="days">{t("setf.money.lbyDays")}</option>
+                </NativeSelect>
+              </Field>
+              <span className="text-xs text-muted-foreground">{t("setf.money.lbyNote")}</span>
+            </div>
             <label className="flex items-start gap-2.5 rounded-2xl bg-muted/50 px-3 py-2.5 text-sm sm:col-span-2">
               <Checkbox checked={form.watch("allowUpadRequests")} onCheckedChange={(c) => form.setValue("allowUpadRequests", !!c)} />
               <span>{t("setf.money.allowReq")}</span>

@@ -91,6 +91,8 @@ export interface OrgSettings {
     defaultMonthlyRate: string;
     dueDay: number;
     allowMemberRequests: boolean;
+    /** upad interest: whole calendar months (default) or by the day on the Mandal's cycle of hapta due dates */
+    interestBy?: "month" | "days";
     /** every new upad is returned in `count` equal monthly installments (with the interest) */
     installments?: { enabled: boolean; count: number; minAmountPaise?: number };
   };
@@ -569,6 +571,8 @@ export interface FundLoanList {
   totals: { outstandingPaise: number; interestDuePaise: number; interestPaidPaise: number; activeLoans: number; installmentDuePaise?: number };
   defaultMonthlyRate: string;
   installments?: { enabled: boolean; count: number; minAmountPaise?: number };
+  /** new upad interest by the day on the Mandal's cycle: hapta due day by month; null/absent = whole months */
+  interestCycle?: { days: Record<string, number>; defaultDay: number } | null;
 }
 
 export interface FundLoanMonthRow {

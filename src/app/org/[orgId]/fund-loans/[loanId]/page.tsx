@@ -29,6 +29,9 @@ interface Due {
   paidPaise: number;
   unpaidPaise: number;
   status: string;
+  /** by-days upads: a part cycle charged for these days of the cycle */
+  days?: number;
+  cycleDays?: number;
 }
 interface Payment {
   _id: string;
@@ -253,7 +256,7 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="font-semibold">{monthName(d.period)}</p>
                   <p className="text-xs text-muted-foreground">
-                    <Money paise={d.principalBasisPaise} /> × {d.monthlyRate}% · {t("upd.due", { date: formatDate(d.dueDate) })}
+                    <Money paise={d.principalBasisPaise} /> × {d.monthlyRate}%{d.days ? <> × {t("upd.partDays", { days: d.days, cycleDays: d.cycleDays ?? d.days })}</> : null} · {t("upd.due", { date: formatDate(d.dueDate) })}
                   </p>
                   {d.paidPaise > 0 && (
                     <p className="text-xs text-muted-foreground">
@@ -295,7 +298,7 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
                         </span>
                       </TableCell>
                       <TableCell className="text-right">
-                        <Money paise={d.principalBasisPaise} /> × {d.monthlyRate}%
+                        <Money paise={d.principalBasisPaise} /> × {d.monthlyRate}%{d.days ? <> × {t("upd.partDays", { days: d.days, cycleDays: d.cycleDays ?? d.days })}</> : null}
                       </TableCell>
                       <TableCell className="text-right">
                         <Money paise={d.interestPaise} className="font-semibold" />

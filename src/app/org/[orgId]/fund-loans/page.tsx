@@ -68,6 +68,7 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
               accounts={accounts.filter((a) => a.isActive).sort((a, b) => (a.type === "cash" ? -1 : 0) - (b.type === "cash" ? -1 : 0)).map((a) => ({ _id: a._id, name: a.name, balancePaise: a.balancePaise }))}
               defaultRate={data.defaultMonthlyRate}
               installments={data.installments}
+              interestCycle={data.interestCycle}
               defaultOpen={sp.new === "1"}
             />
           ) : null}
