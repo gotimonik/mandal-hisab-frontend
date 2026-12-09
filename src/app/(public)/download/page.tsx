@@ -140,7 +140,7 @@ export default function DownloadPage() {
             A recent Android phone, iPhone, tablet, laptop or desktop with an up-to-date browser.
           </FeatureCard>
           <FeatureCard icon={<Wifi />} tone="sky" title="An internet connection">
-            Your Mandal&apos;s books are kept online, so you need to be connected to record or see entries.
+            Your Mandal&apos;s books are kept online, so most screens need a connection. Personal Hisab and collection-day entries keep working offline and are sent when you&apos;re back online.
           </FeatureCard>
           <FeatureCard icon={<RefreshCw />} tone="emerald" title="One account everywhere">
             Sign in with the same email on the phone app, the browser and the computer — you see the same Mandal, the same numbers and the same Personal Hisab.

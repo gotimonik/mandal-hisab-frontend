@@ -8,6 +8,7 @@ import {
   BookOpenCheck,
   Calculator,
   CalendarDays,
+  CalendarRange,
   Camera,
   FileText,
   Check,
@@ -19,6 +20,7 @@ import {
   Languages,
   Lock,
   MessageCircle,
+  Mic,
   PlayCircle,
   MessageSquareWarning,
   PiggyBank,
@@ -134,6 +136,18 @@ const FEATURES: {
     title: "Member self-service",
     text: "Members check their savings, request upad and tell the treasurer “I have paid” from their own phone.",
   },
+  {
+    icon: <MessageCircle />,
+    tone: "emerald",
+    title: "WhatsApp reminders",
+    text: "Send each member their dues — hapta, upad interest and the total — with a private link to their own hisab. No sign-in needed to open it.",
+  },
+  {
+    icon: <ClipboardList />,
+    tone: "indigo",
+    title: "Meeting day sheet",
+    text: "Who paid, upads given, cash in hand and who still owes — the whole meeting on one page, to share in the group.",
+  },
 ];
 
 /** The person's own money book — shown in its own band on the home page. */
@@ -146,6 +160,11 @@ const PERSONAL: { icon: React.ReactNode; tone: Tone; title: string; text: string
   { icon: <FileText />, tone: "slate", title: "Passbook to share", text: "Every entry with the balance after it, for any period — share it as a PDF on WhatsApp, or print it." },
   { icon: <Camera />, tone: "violet", title: "Scan a bill", text: "Snap a bill or UPI screenshot — the amount, date and shop are read on your phone and filled in for you to check." },
   { icon: <RefreshCw />, tone: "sky", title: "Mandal money, added for you", text: "Optional: the hapta you pay and upad you take can be copied in automatically." },
+  { icon: <Mic />, tone: "indigo", title: "Say it to add", text: "Say “milk 120 cash” in Gujarati, Hindi or English — the amount, category and wallet are filled in for you." },
+  { icon: <PiggyBank />, tone: "violet", title: "Savings goals", text: "Diwali, gold, school fees — set a target and a date, and see how much to put away each month." },
+  { icon: <HandCoins />, tone: "orange", title: "Udhar khata & household", text: "Money lent and borrowed, person by person — and milk, newspaper and maid worked out day by day." },
+  { icon: <CalendarRange />, tone: "emerald", title: "Year summary", text: "Your whole year — or financial year — on one page: what came in, went out and was saved." },
+  { icon: <Calculator />, tone: "sky", title: "Money tools", text: "EMI, SIP, FD, byaj per ₹100 and split a bill — quick answers, nothing saved." },
 ];
 
 /** Why it's easy to keep up — the Gujarati app first. */

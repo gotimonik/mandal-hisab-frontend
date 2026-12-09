@@ -45,6 +45,15 @@ export default function TermsPage() {
               (for example because notifications are turned off on your phone) doesn&apos;t change what you owe or are owed.
             </li>
             <li>Interest, balances and schedules are calculated from the rules and entries the Mandal sets up. They are not financial, legal or tax advice.</li>
+            <li>
+              The money tools (EMI, SIP, FD, byaj and split a bill), savings goals and year summaries are estimates for your own planning. Real returns, bank rates and charges can differ, and
+              they are not financial, tax or investment advice.
+            </li>
+            <li>Entries filled in from your voice or from a scanned bill may be read wrongly. Check them before saving; you are responsible for what you save.</li>
+            <li>
+              An upad request — from the app or from a private hisab link — is only a request. It is not a loan until the Mandal&apos;s admin approves it, and the Mandal decides whether to
+              approve it.
+            </li>
             <li>Each Mandal is responsible for complying with any laws that apply to how it collects, lends and manages money.</li>
           </ul>
 
@@ -72,6 +81,10 @@ export default function TermsPage() {
             </li>
             <li>They will give members access to their own records and correct mistakes when asked.</li>
             <li>They will give admin and manager roles only to people the Mandal trusts with that access.</li>
+            <li>
+              They will send a member&apos;s private hisab link only to that member, and renew it or turn it off if it may have reached someone else — anyone with the link can open that
+              member&apos;s hisab.
+            </li>
           </ul>
           <p>
             The Mandal owns the records it enters, and you own your Personal Hisab. We store and process them to provide the Service as described in our <Link href="/privacy">Privacy policy</Link>.

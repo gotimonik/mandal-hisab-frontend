@@ -300,7 +300,7 @@ export const LEARN_GUIDES: Guide[] = [
           ["Receipts", "Receipt book", "None", "Numbered receipts, print or PDF"],
           ["If the treasurer changes", "Hand over the book", "Hand over the file", "Change roles; history stays"],
           ["Risk of loss", "Book lost or damaged", "Laptop or file lost", "Kept online; export any time"],
-          ["Works without internet", "Yes", "Yes", "No"],
+          ["Works without internet", "Yes", "Yes", "Collection day and Personal Hisab, yes; the rest needs a connection"],
         ],
       },
       { type: "h2", text: "When a register is enough" },

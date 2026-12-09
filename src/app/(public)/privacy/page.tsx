@@ -35,12 +35,15 @@ export default function PrivacyPage() {
             <li>
               <b>Mandal records</b>, which a Mandal&apos;s admins and managers enter: members&apos; names, membership numbers and contact details, and the money the Mandal collects and pays out —
               hapta, savings balances, upad and loans, interest, withdrawals, donations, expenses (including photos or PDFs of bills), receipts and notes. If the Mandal accepts UPI, this also
-              includes the Mandal&apos;s own UPI ID and the UPI transaction IDs (UTR) of the payments members report.
+              includes the Mandal&apos;s own UPI ID and the UPI transaction IDs (UTR) of the payments members report. It also includes upad requests — the amount and, if the
+              member gives one, the purpose — whether made in the app or from the member&apos;s private hisab link.
             </li>
             <li>
               <b>Your Personal Hisab</b>, which you enter for yourself: the amounts, dates, notes and categories of what you spend and receive, the names and starting balances of your wallets
               (and, for a UPI wallet, which UPI app it is),
-              your budgets, and your reminders (including, if you add them, the name and phone number of someone who is to pay you). If you turn on &quot;Add my Mandal money to Personal
+              your budgets, savings goals (a target amount and date) and occasion budgets, and your reminders (including, if you add them, the name and phone number of someone who is to pay you).
+              In the udhar khata you note the names (and, if you add them, phone numbers) of the people you lend to or borrow from and the amounts between you; in the household hisab, things
+              like milk or a maid&apos;s days, with quantities and rates. If you turn on &quot;Add my Mandal money to Personal
               Hisab&quot;, copies of your own transactions from your Mandals are added to it. If you scan a bill, we keep the photo or PDF (up to 5 MB) with the entry. The total, date and
               shop name are read off the photo on your own phone or computer — the bill is not sent to any AI or text-reading service.
             </li>
@@ -73,6 +76,14 @@ export default function PrivacyPage() {
             — there is no field for an account or card number.
           </p>
 
+          <h3>Private hisab links</h3>
+          <p>
+            A Mandal&apos;s admin can send a member a private link to that member&apos;s own hisab, usually on WhatsApp. The link opens the member&apos;s name, membership number, savings,
+            upad, dues, a few recent entries and what they would get or pay if the Mandal settled today — read-only, without signing in. It never shows other members, phone numbers or the
+            Mandal&apos;s other records. Anyone who has the link can open it, so admins should send it only to that member; the admin can make a new link (the old one stops working) or turn it
+            off at any time. From the link, a member can also ask for upad; that request is stored with the Mandal&apos;s records and the Mandal&apos;s admins are notified.
+          </p>
+
           <h2>2. What we collect automatically</h2>
           <ul>
             <li>
@@ -80,6 +91,10 @@ export default function PrivacyPage() {
             </li>
             <li>
               <b>A language cookie</b> that remembers whether you chose English, ગુજરાતી or हिन्दी.
+            </li>
+            <li>
+              <b>A copy on your device.</b> So Personal Hisab works without internet, a copy of your book is kept in your phone&apos;s or browser&apos;s own storage, together with changes not yet
+              sent. Collection-day payments recorded offline also wait there until they are sent. Signing out removes this copy from the device.
             </li>
             <li>
               <b>Basic security logs</b>: the IP address and device/browser type used to sign in, the time of each session, and an audit log of changes made inside a Mandal (who did what, and when).
@@ -105,6 +120,26 @@ export default function PrivacyPage() {
               receives names, contact details, amounts, any Mandal&apos;s records or your Personal Hisab.
             </li>
           </ul>
+          <h3>Voice, app lock and sharing</h3>
+          <ul>
+            <li>
+              <b>Voice entry.</b> When you tap the microphone, your phone or browser turns what you say into text using its own voice service — in Google Chrome and on Android this is
+              Google&apos;s speech service, which receives the audio under Google&apos;s terms. {site.name} never receives or keeps the audio. In Personal Hisab the text is read on your device
+              to fill in the form and is saved only if you save the entry. On collection day the text is sent to our server only to find the matching member; it isn&apos;t stored.
+            </li>
+            <li>
+              <b>App lock.</b> If you turn on the app lock, your fingerprint or face is checked by your phone itself. {site.name} never receives it.
+            </li>
+            <li>
+              <b>WhatsApp and sharing.</b> Reminders, hisab links, receipts, sheets and summaries are shared by you, through WhatsApp or another app you choose on your phone. {site.name} does not
+              send these messages and gives WhatsApp nothing else; what you share is then handled under that app&apos;s own terms. Pictures and PDFs of sheets and summaries are made on your
+              device.
+            </li>
+            <li>
+              <b>Money tools</b> (EMI, SIP, FD, byaj, split a bill) work only on your device. Nothing you type in them is sent or saved.
+            </li>
+          </ul>
+
           <h3>Advertising on our public website</h3>
           <p>
             To keep {site.name} free, our <b>public website pages</b> — such as the home page, features, guides, glossary and FAQ — may show ads served by <b>Google AdSense</b>. Ads are{" "}
@@ -141,6 +176,7 @@ export default function PrivacyPage() {
             <li>To create and run your account and let you sign in.</li>
             <li>To provide the service: keep the Mandal&apos;s accounts, calculate balances and interest, produce receipts, statements and reports.</li>
             <li>To run your Personal Hisab: work out your balances, totals, budgets and reports, and send the reminders and budget alerts you set up.</li>
+            <li>To show a member their own hisab on the private link their Mandal sends, and to pass any upad request made there to the Mandal&apos;s admins.</li>
             <li>To send service emails — email verification, password resets, invitations to join a Mandal and important notices. We don&apos;t send marketing email without your consent.</li>
             <li>To keep the service secure: rate-limiting sign-in attempts, detecting misuse and investigating problems.</li>
             <li>To meet legal obligations.</li>
@@ -152,7 +188,8 @@ export default function PrivacyPage() {
           <h2>4. Who can see what</h2>
           <ul>
             <li>
-              <b>Members</b> see only their own records: their balance, hapta, interest, withdrawals, upad, payments and receipts.
+              <b>Members</b> see only their own records: their balance, hapta, interest, withdrawals, upad, payments and receipts. A member&apos;s private hisab link shows the same kind of
+              information about that one member to whoever opens the link, as described in section 1.
             </li>
             <li>
               <b>Admins and managers</b> of a Mandal see that Mandal&apos;s records, limited by the permissions of their role. They cannot see any other Mandal.
@@ -197,6 +234,10 @@ export default function PrivacyPage() {
             </li>
             <li>
               <b>Google AdSense</b> (Google) — shows ads on our public website pages, as described in section 2.
+            </li>
+            <li>
+              <b>Your phone&apos;s or browser&apos;s voice service</b> (Google in Chrome and on Android) — only when you use voice entry, as described in section 2. It is chosen by your device,
+              not by us.
             </li>
           </ul>
           <p>Some of these providers may process data on servers outside India as part of delivering their service. Where that happens, we rely on their contractual and security commitments.</p>

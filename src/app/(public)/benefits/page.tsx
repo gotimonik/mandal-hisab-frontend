@@ -32,6 +32,9 @@ const AUDIENCES: Audience[] = [
       { title: "Fewer phone calls", text: "Members check their own balance in the app instead of calling you to ask." },
       { title: "Mistakes caught early", text: "A possible double entry is flagged before saving, and the cash book shows at once if the cash box doesn't match." },
       { title: "An easy handover", text: "When someone else takes over, change their role. The full history stays — nothing to copy from a register." },
+      { title: "Reminders in one tap", text: "Send each member their dues on WhatsApp, with a private link to their own hisab — or one message for the whole group." },
+      { title: "The meeting, on one page", text: "Who paid, upads given, cash in hand and who still owes — the day sheet is ready to share before everyone leaves." },
+      { title: "Speak, don't type", text: "On collection day, say “Ramesh na 500” and the right member opens with the amount filled in. It keeps working if the internet drops." },
     ],
   },
   {
@@ -48,6 +51,7 @@ const AUDIENCES: Audience[] = [
       { title: "Report a payment", text: "Paid outside the meeting? Tap I have paid; it counts once the treasurer verifies it." },
       { title: "Ask for upad", text: "See how much the Mandal has available and send a request, then follow its status." },
       { title: "Private by design", text: "You see only your own money. Nobody else's balance, and nobody sees yours except the Mandal's admins." },
+      { title: "Your hisab without an app", text: "Open the private link the admin sends on WhatsApp to see your savings, upad and dues — no sign-in, and what you'd get if the Mandal settled today." },
     ],
   },
   {
@@ -64,6 +68,7 @@ const AUDIENCES: Audience[] = [
       { title: "Control who does what", text: "Admins, managers with adjustable permissions, and members who see only their own data." },
       { title: "Fair closing", text: "Share out the Mandal's own money by hapta shares and pay each member with a voucher, step by step." },
       { title: "Your data, exportable", text: "Download CSV files of reports and statements whenever you like." },
+      { title: "Know whom to follow up", text: "Member insights list who is behind and for how long, whose upad is due, the top savers and who has never taken upad." },
     ],
   },
   {
@@ -82,6 +87,9 @@ const AUDIENCES: Audience[] = [
       { title: "Home and office kept apart", text: "Keep separate books under one login — Personal, Office, Shop — so office spending never mixes with home spending." },
       { title: "A passbook you can send", text: "Share a passbook for any month as a PDF on WhatsApp, or print it: every entry with the balance after it." },
       { title: "Completely private", text: "Only you can see your Personal Hisab. It's never shared with any Mandal, its admins or its members — and its wallets are just names, not real bank accounts, so no bank details are ever needed." },
+      { title: "Save for what matters", text: "Savings goals for Diwali, gold or school fees show how close you are and what to put away each month." },
+      { title: "Just say it", text: "Say “milk 120 cash” in Gujarati, Hindi or English and the entry is filled in for you to check." },
+      { title: "Your year at a glance", text: "A one-page year summary — or financial year — to keep, print or share." },
     ],
   },
 ];

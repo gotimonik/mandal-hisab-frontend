@@ -6,6 +6,8 @@ import {
   BookOpenCheck,
   CalendarDays,
   Check,
+  ClipboardList,
+  Sparkles,
   FileBarChart,
   HandCoins,
   Landmark,
@@ -27,7 +29,7 @@ import { NativeRedirect } from "@/features/public/native-redirect";
 import { pageMeta } from "@/lib/seo";
 import { Breadcrumb } from "@/features/public/json-ld";
 
-export const metadata = pageMeta({ title: "Features", description: "Everything MandalHisab does: hapta, savings, upad and interest, loans, collections, expenses, withdrawals, cash book, reports, roles, member self-service — and Personal Hisab, a private book for your own money.", path: "/features" });
+export const metadata = pageMeta({ title: "Features", description: "Everything MandalHisab does: hapta, savings, upad and interest, WhatsApp reminders, private hisab links, meeting day sheet, member insights, loans, cash book, reports — and Personal Hisab with savings goals, voice entry, udhar khata and money tools.", path: "/features" });
 
 type Group = { id: string; tone: Tone; icon: React.ReactNode; title: string; intro: string; points: string[] };
 
@@ -46,6 +48,8 @@ const GROUPS: Group[] = [
       "Installments can be deferred, waived or cancelled — always with a reason",
       "Pause, resume or close a scheme; set how long the Mandal runs and close & settle at the end",
       "Month summary report of who paid what, ready to print or share",
+      "Collection sheet for this month or any month ahead: each member's hapta, upad interest, installment and earlier dues — share it as a picture or PDF",
+      "WhatsApp reminders: one message for the group, or each member's own message one by one, with a tick for whom you've sent it to",
     ],
   },
   {
@@ -61,6 +65,9 @@ const GROUPS: Group[] = [
       "Savings passbook with a running balance, opening balance and audited adjustments",
       "Member statements and dues statements, printable and downloadable as CSV",
       "Invite a member by email so they can see their own savings",
+      "Private hisab link: send a member a link to their own hisab on WhatsApp — they open it without signing in, and you can renew or turn it off any time",
+      "Where you stand: the hisab link shows what the member would get or pay if the Mandal settled today, including their part of the Mandal's own money",
+      "Member insights: who is behind and for how many months, whose upad falls due, who hasn't paid for a long time, top savers and who never took upad — with a WhatsApp nudge by each name",
     ],
   },
   {
@@ -76,6 +83,26 @@ const GROUPS: Group[] = [
       "Unpaid interest from earlier months is carried forward on the monthly screen",
       "Members can request upad up to the cash available; admins approve with a rate or reject with a reason",
       "Credit interest to members' savings once a month — by rate on last month's balance or manual amounts — with a preview first",
+      "Interest by days: an upad given in the middle of a hapta month is charged only for the days it was out — a Mandal setting",
+      "Fixed monthly installments for an upad, if the Mandal wants them",
+      "Members can ask for upad straight from their private hisab link, without signing in — the admin approves or rejects it in the app",
+      "Upad calculator: “If I take ₹50,000, how much a month?” — interest and installments month by month",
+    ],
+  },
+  {
+    id: "meeting",
+    tone: "amber",
+    icon: <ClipboardList />,
+    title: "Meeting day",
+    intro: "Everything the treasurer needs on the day the Mandal meets.",
+    points: [
+      "Collection day screen: who still has to pay this month, and what has come in today by cash and UPI",
+      "Say a member's name and amount — “Ramesh na 500” — in Gujarati, Hindi or English, and the right member opens with the amount filled in",
+      "Keeps working when the internet drops: entries wait on the phone and are sent when it's back",
+      "Meeting day sheet: who paid, upads given, money paid out, cash in hand at the end of the day and who still owes — to print or share in the group",
+      "Cash count: count the notes and coins in the cash box and compare with the books",
+      "Plan meetings — date, time and place — and every member is told on their phone; add minutes and photos afterwards",
+      "Close a month so its entries can't be changed by mistake, and reopen it if needed",
     ],
   },
   {
@@ -178,7 +205,7 @@ const GROUPS: Group[] = [
     tone: "emerald",
     icon: <Wallet />,
     title: "Personal Hisab",
-    intro: "New: a private book for your own income and spending — separate from every Mandal, and seen only by you. No Mandal needed to use it.",
+    intro: "A private book for your own income and spending — separate from every Mandal, and seen only by you. No Mandal needed to use it, and it keeps working without internet.",
     points: [
       "Add spending, money received, or money moved between your wallets in a few taps",
       "Scan a bill: take a photo or screenshot and the amount, date, shop and category are filled in for you to check — read right on your phone, free and private. Photos, screenshots and PDFs up to 5 MB, 10 a month, kept with the entry",
@@ -193,6 +220,16 @@ const GROUPS: Group[] = [
       "Search and filter every entry, and download them as CSV",
       "Separate books under one login — for example Personal and Office — each with its own wallets, categories, budgets and reminders",
       "Passbook for any period — every entry with the balance after it — to share as a PDF or picture, or print",
+      "Say it to add: “milk 120 cash”, “દૂધ 120 રોકડ” or “पेट्रोल 500 बैंक” fills in the amount, category, wallet and note",
+      "Repeat every month: rent, SIP, fees or salary come back as a reminder each month and are added again with one tap",
+      "Savings goals: Diwali, gold, school fees — a target and a date, how close you are and how much to save each month",
+      "Udhar khata: money lent and borrowed, person by person, with WhatsApp reminders",
+      "Household hisab: milk, newspaper, maid and more — worked out day by day, with the month's bill",
+      "Occasion budgets for Diwali, a wedding or a trip, compared with last time",
+      "Year summary for the calendar or financial year — in, out, saved, month by month and where the money went — to share or print",
+      "Money tools: EMI, SIP, FD, byaj (₹ per ₹100 a month) and split a bill",
+      "Works offline: entries are saved on your phone first and sent when you're back online",
+      "Start a book afresh when you want a clean slate, keeping your wallets and categories",
     ],
   },
   {
@@ -203,7 +240,8 @@ const GROUPS: Group[] = [
     intro: "Know when something needs you.",
     points: [
       "Due-date reminders, payment confirmations, approvals and join requests",
-      "Personal Hisab bill reminders and budget alerts, as notifications on the app",
+      "Personal Hisab bill reminders, budget alerts and an optional evening reminder to write the day's hisab",
+      "Admins are told at once when a member asks for upad — from the app or from their hisab link",
       "Unread count on the bell; open a notification to go straight to it",
     ],
   },
@@ -225,7 +263,7 @@ const GROUPS: Group[] = [
       "Bottom navigation and quick actions: Collect, Receive, Give upad, Withdraw, Add member",
       "Your phone's own date pickers and dropdowns",
       "Works on desktop too, with a full sidebar and wide tables",
-      "Light and dark themes",
+      "App lock with your phone's fingerprint or face",
     ],
   },
 ];
@@ -237,10 +275,22 @@ const SECURITY = [
   "Passwords are stored only as salted hashes, and repeated sign-in attempts are rate-limited",
   "Sign out of every device at once from your account page",
   "Personal Hisab is visible only to you — no Mandal admin, manager or member can ever see it",
+  "A member's private hisab link shows only that member's own hisab, read-only, and can be renewed or turned off at any time",
   "Audit log of who did what and when",
   "Mistakes are fixed with reversals, never by editing history",
   "Sensitive actions ask for confirmation and a reason",
   "Export your data as CSV whenever you want",
+];
+
+const NEW: { title: string; text: string; href: string }[] = [
+  { title: "WhatsApp reminders with a hisab link", text: "Each member's message can carry a private link to their own hisab — no sign-in needed.", href: "#hapta" },
+  { title: "Meeting day sheet", text: "Who paid, upads given, cash in hand and who still owes, on one page for the group.", href: "#meeting" },
+  { title: "Member insights", text: "Who is behind, whose upad is due, top savers and who never took upad.", href: "#members" },
+  { title: "Ask for upad from the link", text: "Members can request upad from their hisab link; the admin approves it in the app.", href: "#upad" },
+  { title: "Savings goals", text: "Put money aside for Diwali, gold or school fees and see what to save each month.", href: "#personal" },
+  { title: "Say it to add", text: "Speak an entry in Gujarati, Hindi or English and it's filled in for you.", href: "#personal" },
+  { title: "Year summary", text: "Your whole year on one page, to keep, print or share.", href: "#personal" },
+  { title: "Money tools", text: "EMI, SIP, FD, byaj and split a bill — quick answers.", href: "#personal" },
 ];
 
 export default function FeaturesPage() {
@@ -261,13 +311,39 @@ export default function FeaturesPage() {
 
       <nav aria-label="Jump to" className="no-print sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 border-b border-border/60 bg-background/90 backdrop-blur-md">
         <Container className="scrollbar-none flex gap-2 overflow-x-auto py-2.5">
-          {[...GROUPS.map((g) => ({ id: g.id, label: g.title.split(/[:&]/)[0].trim() })), { id: "security", label: "Security" }].map((l) => (
+          {[{ id: "new", label: "What's new" }, ...GROUPS.map((g) => ({ id: g.id, label: g.title.split(/[:&]/)[0].trim() })), { id: "security", label: "Security" }].map((l) => (
             <a key={l.id} href={`#${l.id}`} className="shrink-0 rounded-full bg-card px-3.5 py-1.5 text-sm font-semibold text-muted-foreground ring-1 ring-foreground/10 hover:text-foreground">
               {l.label}
             </a>
           ))}
         </Container>
       </nav>
+
+      <Container className="pt-10 sm:pt-14">
+        <section id="new" aria-labelledby="new-title" className="scroll-mt-32 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] sm:p-7">
+          <div className="mb-4 flex items-center gap-3">
+            <IconChip tone="amber" size="lg">
+              <Sparkles />
+            </IconChip>
+            <div>
+              <h2 id="new-title" className="text-xl font-extrabold tracking-tight sm:text-2xl">
+                What&apos;s new
+              </h2>
+              <p className="text-sm text-muted-foreground">The latest additions to the Mandal and to Personal Hisab.</p>
+            </div>
+          </div>
+          <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {NEW.map((n) => (
+              <li key={n.title}>
+                <a href={n.href} className="flex h-full flex-col gap-1 rounded-2xl bg-muted/50 p-3.5 ring-1 ring-foreground/[0.05] hover:bg-muted">
+                  <span className="text-sm font-bold">{n.title}</span>
+                  <span className="text-xs text-muted-foreground">{n.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Container>
 
       <Container className="flex flex-col gap-5 py-10 sm:py-14">
         {GROUPS.map((g) => (
