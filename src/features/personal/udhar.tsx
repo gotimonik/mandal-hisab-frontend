@@ -20,6 +20,7 @@ import type { T } from "@/i18n/core";
 import { formatDate, formatINR } from "@/lib/format";
 import { optionalRupees } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
+import { TONE_CHIP, avatarTone } from "@/lib/tones";
 import { Card } from "./server-bits";
 import { udharBalance, udharTotals, type BookData, type RawUdhar } from "./offline/model";
 import { localMutate } from "./offline/store";
@@ -59,15 +60,16 @@ const initials = (name: string) =>
 const byDate = (u: RawUdhar) => [...u.lines].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
 
 function Avatar({ name, className }: { name: string; className?: string }) {
-  return <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full bg-violet-500/12 text-sm font-bold text-violet-700 dark:text-violet-300", className)}>{initials(name) || "?"}</span>;
+  // each person keeps their own colour, so faces are told apart at a glance
+  return <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-base font-extrabold", TONE_CHIP[avatarTone(name)], className)}>{initials(name) || "?"}</span>;
 }
 
 function BalanceText({ paise, t, className }: { paise: number; t: T; className?: string }) {
   if (paise === 0) return <span className={cn("text-sm font-semibold text-muted-foreground", className)}>{t("ph.ud.settled")}</span>;
   return (
     <span className={cn("text-right", className)}>
-      <Money paise={Math.abs(paise)} className={cn("block font-bold", paise > 0 ? "text-success" : "text-destructive")} />
-      <span className="text-[11px] text-muted-foreground">{paise > 0 ? t("ph.ud.willGet") : t("ph.ud.willGive")}</span>
+      <span className="block text-xs text-muted-foreground">{paise > 0 ? t("ph.ud.willGet") : t("ph.ud.willGive")}</span>
+      <Money paise={Math.abs(paise)} className={cn("block text-lg font-extrabold", paise > 0 ? "text-[#0e6b4a]" : "text-destructive")} />
     </span>
   );
 }
@@ -91,40 +93,42 @@ function ListView({ book, today }: { book: BookData; today: string }) {
   return (
     <>
       <PageHeader title={t("ph.ud.title")} description={t("ph.ud.desc")} actions={<PersonDialog />} />
-      <div className="mb-4 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-emerald-500/8 p-4 ring-1 ring-emerald-500/20">
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <ArrowDownLeft className="size-3.5" /> {t("ph.ud.totalGet")}
+      <div className="mb-4 grid grid-cols-2 gap-2.5">
+        <div className="rounded-[20px] bg-emerald-500/10 p-4">
+          <p className="flex items-center gap-1.5 text-[15px] font-semibold text-emerald-900">
+            <ArrowDownLeft className="size-4" /> {t("ph.ud.totalGet")}
           </p>
-          <Money paise={totals.getPaise} className="text-xl font-extrabold text-success" />
+          <Money paise={totals.getPaise} className="text-[26px] font-extrabold text-[#0e6b4a]" />
+          <p className="text-[13px] text-emerald-900/80">{t("ph.ud.fromN", { n: active.filter((u) => udharBalance(u) > 0).length })}</p>
         </div>
-        <div className="rounded-2xl bg-rose-500/8 p-4 ring-1 ring-rose-500/20">
-          <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <ArrowUpRight className="size-3.5" /> {t("ph.ud.totalGive")}
+        <div className="rounded-[20px] bg-[#fbecea] p-4">
+          <p className="flex items-center gap-1.5 text-[15px] font-semibold text-[#6e1f1f]">
+            <ArrowUpRight className="size-4" /> {t("ph.ud.totalGive")}
           </p>
-          <Money paise={totals.givePaise} className="text-xl font-extrabold text-destructive" />
+          <Money paise={totals.givePaise} className="text-[26px] font-extrabold text-destructive" />
+          <p className="text-[13px] text-[#7a3a3a]">{t("ph.ud.toN", { n: active.filter((u) => udharBalance(u) < 0).length })}</p>
         </div>
       </div>
       {active.length === 0 ? (
         <EmptyState icon={<HandCoins />} title={t("ph.ud.emptyTitle")} description={t("ph.ud.emptyDesc")} action={<PersonDialog />} />
       ) : (
         <>
-          {active.length > 6 && (
+          {active.length > 3 && (
             <div className="relative mb-3">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ph.ud.search")} aria-label={t("ph.ud.search")} className="pl-9" />
+              <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ph.ud.search")} aria-label={t("ph.ud.search")} className="h-[52px] rounded-2xl pl-11 text-base" />
             </div>
           )}
-          <ul className="flex flex-col divide-y divide-foreground/[0.06] rounded-2xl bg-card shadow-card ring-1 ring-foreground/[0.06]">
+          <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-[20px] bg-card ring-1 ring-border">
             {shown.map(({ u, bal, due }) => {
               const last = byDate(u).at(-1);
               return (
                 <li key={u._id}>
-                  <Link href={`/personal/udhar?p=${u._id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
+                  <Link href={`/personal/udhar?p=${u._id}`} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 active:bg-muted">
                     <Avatar name={u.name} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{u.name}</span>
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <span className="block truncate text-[17px] font-bold">{u.name}</span>
+                      <span className="block truncate text-sm text-muted-foreground">
                         {due ? (
                           <span className="font-semibold text-amber-700 dark:text-amber-300">{bal > 0 ? t("ph.ud.askToday") : t("ph.ud.payToday")}</span>
                         ) : last ? (
@@ -140,7 +144,7 @@ function ListView({ book, today }: { book: BookData; today: string }) {
               );
             })}
           </ul>
-          <p className="mt-3 text-xs text-muted-foreground">{t("ph.ud.outside")}</p>
+          <p className="mt-3 text-sm text-muted-foreground">{t("ph.ud.outside")}</p>
         </>
       )}
       {hidden.length > 0 && (
@@ -342,7 +346,7 @@ function PersonDialog({ item }: { item?: RawUdhar }) {
     <FormDialog
       trigger={item ? <><Pencil /> {t("ph.ud.edit")}</> : <><UserPlus /> {t("ph.ud.add")}</>}
       triggerVariant={item ? "outline" : "default"}
-      triggerSize="sm"
+      triggerSize={item ? "sm" : "lg"}
       title={item ? t("ph.ud.edit") : t("ph.ud.add")}
       description={t("ph.ud.personDesc")}
       icon={<UserPlus />}

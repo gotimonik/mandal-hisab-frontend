@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowLeftRight, ArrowUp, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ExternalLink, FileText, Loader2, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
 import { useSetDefault } from "./manage-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -23,9 +23,9 @@ import { prepareBill } from "./bill-image";
 import { SwipeRow } from "@/components/app/swipe-row";
 import { canReadOnDevice, readBillOnDevice, type OcrStage } from "./bill-ocr";
 import { parseBillText } from "./bill-text";
-import { formatDate, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
+import { formatDate, formatINR, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { rupees } from "@/lib/schemas";
-import { TONE_CHIP, TONE_TEXT, type Tone } from "@/lib/tones";
+import { TONE_TEXT, type Tone } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/i18n/client";
 import { monthName } from "@/i18n/core";
@@ -213,7 +213,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
       <BillBox bill={bill} originalBillId={entry?.bill?._id ?? null} initialFile={initialBill} categories={allCategories} onChange={setBill} onScanned={applyScan} savedRef={billSaved} onBusy={setBillBusy} />
       <fieldset disabled={billBusy} aria-busy={billBusy} className={cn("grid min-w-0 grid-cols-1 gap-3 transition-opacity", billBusy && "pointer-events-none opacity-50 select-none")}>
         {/* spent / received / moved */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-muted p-1" role="radiogroup" aria-label={t("ph.list.type")}>
+        <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 rounded-[18px] bg-muted p-1.5" role="radiogroup" aria-label={t("ph.list.type")}>
           {(["expense", "income", "transfer"] as const).map((k) => (
             <button
               key={k}
@@ -225,22 +225,35 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                 setCategoryId(defaultCategory(k) ?? "");
                 setError(null);
               }}
-              className={cn("flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-sm font-semibold transition-colors [&_svg]:size-4", type === k ? cn("bg-card shadow-sm", k === "expense" ? "text-rose-600 dark:text-rose-400" : k === "income" ? "text-emerald-600 dark:text-emerald-400" : "text-sky-600 dark:text-sky-400") : "text-muted-foreground hover:text-foreground")}
+              className={cn(
+                "flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[15px] font-bold transition-colors [&_svg]:size-5",
+                type === k ? (k === "expense" ? "bg-destructive text-white" : k === "income" ? "bg-emerald-600 text-white" : "bg-sky-700 text-white") : "text-foreground hover:bg-card/60",
+              )}
             >
-              {TYPE_LOOK[k].icon}
-              {t(`ph.entry.type.${k}`)}
+              {k === "expense" ? <ArrowDown /> : k === "income" ? <ArrowUp /> : <ArrowLeftRight />}
+              <span className={cn(k === "transfer" && "sr-only sm:not-sr-only")}>{t(`ph.entry.kind.${k}`)}</span>
             </button>
           ))}
         </div>
 
-        <Field label={t("ph.entry.amount")} htmlFor="pe-amt" error={amountError ?? undefined}>
-          <AmountInput id="pe-amt" autoFocus={!entry && !initialBill} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
+        <Field label={t("ph.entry.howMuch")} htmlFor="pe-amt" error={amountError ?? undefined} className="items-center text-center">
+          <div className="relative w-full">
+            <span aria-hidden className={cn("pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-3xl font-bold", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}>₹</span>
+            <AmountInput
+              id="pe-amt"
+              autoFocus={!entry && !initialBill}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              placeholder="0"
+              className={cn("h-20 border-0 bg-muted/60 px-12 text-[44px] font-extrabold tracking-tight md:h-20 md:text-[40px]", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}
+            />
+          </div>
         </Field>
 
         {type !== "transfer" && (
           <fieldset className="flex min-w-0 flex-col gap-1.5">
-            <legend className="mb-1.5 text-sm font-medium">{t("ph.entry.category")}</legend>
-            <div className="flex flex-wrap gap-1.5">
+            <legend className="mb-2 text-base font-bold">{type === "income" ? t("ph.entry.whereFrom") : t("ph.entry.whatFor")}</legend>
+            <div className="grid grid-cols-4 gap-2">
               {cats.map((c) => (
                 <button
                   key={c._id}
@@ -250,14 +263,14 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                     setCategoryId(c._id);
                     setError(null);
                   }}
-                  className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition-colors", categoryId === c._id ? cn(TONE_CHIP[c.tone], "ring-2 ring-current") : "bg-card ring-foreground/10 hover:bg-muted")}
+                  className={cn("flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 py-2 text-center text-[13px] leading-tight font-semibold ring-1 transition-colors", categoryId === c._id ? "bg-secondary font-bold ring-2 ring-primary" : "bg-card ring-border hover:bg-muted")}
                 >
-                  <CategoryIcon category={c} className={cn("size-3.5", categoryId === c._id ? "" : TONE_TEXT[c.tone])} aria-hidden />
-                  {categoryName(t, c)}
+                  <CategoryIcon category={c} className={cn("size-[26px] shrink-0", TONE_TEXT[c.tone])} aria-hidden />
+                  <span className="line-clamp-2 break-words">{categoryName(t, c)}</span>
                 </button>
               ))}
-              <Link href="/personal/categories" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-muted-foreground ring-1 ring-dashed ring-foreground/15 hover:bg-muted">
-                <Settings2 className="size-3" /> {t("ph.entry.moreCategories")}
+              <Link href="/personal/categories" className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-foreground/20 px-1 py-2 text-center text-[13px] leading-tight font-semibold text-muted-foreground hover:bg-muted">
+                <Settings2 className="size-[26px]" /> {t("ph.entry.editCategories")}
               </Link>
             </div>
             {selectedCat && (
@@ -295,16 +308,37 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
         ) : (
           wallets.length > 1 && (
             <div className="flex flex-col gap-1">
-              <Field label={type === "income" ? t("ph.entry.receivedIn") : t("ph.entry.paidFrom")} htmlFor="pe-wallet">
-                <NativeSelect id="pe-wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)}>
-                  {wallets.map((w) => (
-                    <option key={w._id} value={w._id}>
-                      {walletName(t, w)}
-                      {w.isDefault ? ` ★` : ""}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
+              {wallets.length <= 6 ? (
+                <fieldset className="flex min-w-0 flex-col gap-2">
+                  <legend className="mb-2 text-base font-bold">{type === "income" ? t("ph.entry.receivedIn") : t("ph.entry.paidFrom")}</legend>
+                  <div role="radiogroup" aria-label={type === "income" ? t("ph.entry.receivedIn") : t("ph.entry.paidFrom")} className="grid grid-cols-3 gap-2">
+                    {wallets.map((w) => (
+                      <button
+                        key={w._id}
+                        type="button"
+                        role="radio"
+                        aria-checked={walletId === w._id}
+                        onClick={() => setWalletId(w._id)}
+                        className={cn("flex min-h-[52px] min-w-0 items-center justify-center gap-1.5 rounded-2xl px-2 text-[15px] font-semibold ring-1 transition-colors", walletId === w._id ? "bg-secondary font-bold ring-2 ring-primary" : "bg-card ring-border hover:bg-muted")}
+                      >
+                        <span className="truncate">{walletName(t, w)}</span>
+                        {w.isDefault && <span aria-hidden>★</span>}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : (
+                <Field label={type === "income" ? t("ph.entry.receivedIn") : t("ph.entry.paidFrom")} htmlFor="pe-wallet">
+                  <NativeSelect id="pe-wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)}>
+                    {wallets.map((w) => (
+                      <option key={w._id} value={w._id}>
+                        {walletName(t, w)}
+                        {w.isDefault ? ` ★` : ""}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              )}
               {selectedWallet && !selectedWallet.isArchived && (
                 <DefaultLine
                   isDefault={!!selectedWallet.isDefault}
@@ -334,8 +368,13 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
           </p>
         )}
 
-        <SubmitButton pending={false} icon={<CheckCircle2 />}>
-          {t("ph.entry.save")}
+        <SubmitButton pending={false} icon={<CheckCircle2 />} className="min-h-[60px] text-lg font-extrabold">
+          {(() => {
+            const a = rupees.safeParse(amount);
+            if (!a.success || entry) return t("ph.entry.save");
+            const amt = formatINR(Math.round(Number(a.data) * 100), { decimals: Number(a.data) % 1 !== 0 });
+            return t(type === "expense" ? "ph.entry.saveOut" : type === "income" ? "ph.entry.saveIn" : "ph.entry.saveMove", { amount: amt });
+          })()}
         </SubmitButton>
 
       </fieldset>

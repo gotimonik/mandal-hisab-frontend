@@ -96,9 +96,9 @@ function ListView({ book, today, entryIds }: { book: BookData; today: string; en
         <EmptyState icon={<Milk />} title={t("ph.hh.emptyTitle")} description={t("ph.hh.emptyDesc")} action={<HouseholdDialog book={book} today={today} />} />
       ) : (
         <>
-          <div className="mb-4 rounded-2xl bg-sky-500/8 p-4 ring-1 ring-sky-500/20">
-            <p className="text-xs text-muted-foreground">{t("ph.hh.monthSoFar", { month: monthName(lang, month) })}</p>
-            <Money paise={soFar} className="text-2xl font-extrabold" />
+          <div className="bg-hero mb-4 rounded-[20px] p-5">
+            <p className="text-[15px] text-white/80">{t("ph.hh.monthSoFar", { month: monthName(lang, month) })}</p>
+            <Money paise={soFar} className="text-[30px] leading-tight font-extrabold" />
           </div>
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {active.map((h) => {
@@ -108,30 +108,31 @@ function ListView({ book, today, entryIds }: { book: BookData; today: string; en
               const prevDue = !prevPaid && prev.amountPaise > 0 && h.startDate <= `${last}-31`;
               return (
                 <li key={h._id}>
-                  <Link href={`/personal/household?item=${h._id}`} className="block rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/[0.06] transition-colors hover:bg-muted/50">
+                  <Link href={`/personal/household?item=${h._id}`} className="block rounded-[20px] bg-card p-4 ring-1 ring-border transition-colors hover:bg-muted/50 active:bg-muted">
                     <div className="flex items-center gap-3">
-                      <HhIcon kind={h.kind} />
+                      <HhIcon kind={h.kind} size="md" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{h.name}</span>
-                        <span className="block truncate text-xs text-muted-foreground">{usualLine(t, h)}</span>
+                        <span className="block truncate text-[17px] font-bold">{h.name}</span>
+                        <span className="block truncate text-sm text-muted-foreground">{usualLine(t, h)}</span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <Money paise={now.amountPaise} className="block font-bold" />
-                        <span className="text-[11px] text-muted-foreground">{t("ph.hh.soFar")}</span>
+                        <Money paise={now.amountPaise} className="block text-lg font-extrabold" />
+                        <span className="text-xs text-muted-foreground">{t("ph.hh.soFar")}</span>
                       </span>
+                      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
                     </div>
                     {prevDue && (
-                      <p className="mt-2.5 rounded-xl bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                      <p className="mt-3 rounded-xl bg-gold/25 px-3 py-2 text-sm font-semibold text-[#6b4f0b]">
                         {t("ph.hh.payLast", { month: monthName(lang, last), amount: formatINR(prev.amountPaise) })}
                       </p>
                     )}
-                    {prevPaid && <p className="mt-2.5 text-xs text-success">{t("ph.hh.paidLast", { month: monthName(lang, last), amount: formatINR(prevPaid.amountPaise) })}</p>}
+                    {prevPaid && <p className="mt-3 text-sm text-[#0e6b4a]">{t("ph.hh.paidLast", { month: monthName(lang, last), amount: formatINR(prevPaid.amountPaise) })}</p>}
                   </Link>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-4 text-xs text-muted-foreground">{t("ph.hh.tip")}</p>
+          <p className="mt-4 text-sm text-muted-foreground">{t("ph.hh.tip")}</p>
         </>
       )}
       {hidden.length > 0 && (
@@ -228,7 +229,7 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
         </div>
         <div className="grid grid-cols-7 gap-1 text-center" role="grid" aria-label={monthName(lang, month)}>
           {weekdays.map((w, i) => (
-            <span key={i} className="pb-1 text-[11px] font-semibold text-muted-foreground">
+            <span key={i} className="pb-1 text-xs font-bold text-muted-foreground">
               {w}
             </span>
           ))}
@@ -250,7 +251,7 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
                 onClick={() => setDay(date)}
                 aria-label={`${formatDate(date)}: ${fmtQty(q)} ${unitName(t, h.unit)}`}
                 className={cn(
-                  "flex aspect-square flex-col items-center justify-center rounded-xl text-sm ring-1 ring-foreground/[0.06] transition-colors",
+                  "flex aspect-square min-h-11 flex-col items-center justify-center rounded-xl text-[15px] ring-1 ring-border transition-colors",
                   before ? "opacity-30" : "hover:bg-muted active:scale-95",
                   future && !set && "opacity-60",
                   date === today && "ring-2 ring-primary",
@@ -260,12 +261,12 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
                 )}
               >
                 <span className="font-semibold leading-none">{i + 1}</span>
-                <span className="mt-0.5 text-[10px] leading-none">{before ? "" : q === 0 ? (usual === 0 && !set ? "·" : <X className="size-3" />) : h.pricing === "month" ? <Check className="size-3" /> : fmtQty(q)}</span>
+                <span className="mt-0.5 text-xs leading-none">{before ? "" : q === 0 ? (usual === 0 && !set ? "·" : <X className="size-3" />) : h.pricing === "month" ? <Check className="size-3" /> : fmtQty(q)}</span>
               </button>
             );
           })}
         </div>
-        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <span className="flex items-center gap-1"><span className="size-2.5 rounded bg-emerald-500/40" /> {t("ph.hh.legendUsual")}</span>
           <span className="flex items-center gap-1"><span className="size-2.5 rounded bg-sky-500/50" /> {t("ph.hh.legendMore")}</span>
           <span className="flex items-center gap-1"><span className="size-2.5 rounded bg-rose-500/50" /> {t("ph.hh.legendNone")}</span>
