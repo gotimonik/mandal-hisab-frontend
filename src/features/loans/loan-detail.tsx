@@ -111,7 +111,7 @@ export async function LoanDetail({ data, orgId, receiptBase, repaymentAction }: 
                   return (
                     <li key={r.sequence} className={cn(CARD, r.status === "overdue" && "ring-2 ring-rose-400/40")}>
                       <div className="flex items-start gap-3">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/12 text-sm font-bold text-indigo-600 tabular-nums dark:bg-indigo-400/15 dark:text-indigo-300">{r.sequence}</span>
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/12 text-sm font-bold text-emerald-600 tabular-nums dark:bg-emerald-400/15 dark:text-emerald-300">{r.sequence}</span>
                         <div className="min-w-0 flex-1 text-sm">
                           <p className="font-semibold">{t("loan.due", { date: formatDate(r.dueDate) })}</p>
                           <p className="text-xs text-muted-foreground">

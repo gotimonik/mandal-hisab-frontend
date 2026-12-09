@@ -116,7 +116,7 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
             </div>
             <span className="rounded-2xl bg-white/15 px-3 py-1.5 text-lg font-bold tabular-nums">{pct}%</span>
           </div>
-          <ProgressBar value={pct} className="relative mt-3 h-2.5 bg-white/20" barClassName="bg-gradient-to-r from-amber-300 to-yellow-200" label={t("monthly.collectedThisMonth")} />
+          <ProgressBar value={pct} className="relative mt-3 h-2.5 bg-white/20" barClassName="bg-gold" label={t("monthly.collectedThisMonth")} />
           <div className="relative mt-3 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-2xl bg-white/12 px-2 py-2">
               <p className="text-lg leading-tight font-bold tabular-nums">{s.paid}</p>

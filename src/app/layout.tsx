@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Devanagari, Noto_Sans_Gujarati } from "next/font/google";
+import { Geist_Mono, Inter, Noto_Sans_Devanagari, Noto_Sans_Gujarati } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { NativeShell } from "@/components/app/native-shell";
@@ -13,8 +13,10 @@ import { iosAppId, site } from "@/config/site";
 import { NavigationProgress } from "@/components/app/navigation-progress";
 import { ScrollToTop } from "@/components/app/scroll-to-top";
 
-const sans = Geist({ variable: "--font-sans", subsets: ["latin"] });
-// Gujarati letters (Geist has none). Only downloaded when Gujarati text is on the page.
+// Inter, the usual face of finance apps: clear digits that line up in columns, a ₹ sign, and an
+// optical-size axis so big amounts get the tighter display cut automatically.
+const sans = Inter({ variable: "--font-sans", subsets: ["latin"], axes: ["opsz"] });
+// Gujarati letters (Inter has none). Only downloaded when Gujarati text is on the page.
 const gujarati = Noto_Sans_Gujarati({ variable: "--font-gujarati", subsets: ["gujarati"], preload: false, adjustFontFallback: false });
 // Hindi (Devanagari) letters, same idea.
 const devanagari = Noto_Sans_Devanagari({ variable: "--font-devanagari", subsets: ["devanagari"], preload: false, adjustFontFallback: false });
@@ -48,8 +50,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f9f8fe" },
-    { media: "(prefers-color-scheme: dark)", color: "#14131f" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f5f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#f3f5f2" },
   ],
 };
 
@@ -63,7 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: `try{var C=window.Capacitor,h=document.documentElement;if(navigator.userAgent.indexOf(${JSON.stringify(NATIVE_APP_UA)})>-1||(C&&C.isNativePlatform&&C.isNativePlatform())){h.classList.add("native-app");if(localStorage.getItem("mh.appLock")==="1"&&sessionStorage.getItem("mh.unlocked")!=="1"&&/^[/](org|onboarding|account|platform|invite)([/]|$)/.test(location.pathname)){h.classList.add("app-locking");setTimeout(function(){if(!document.getElementById("app-lock"))h.classList.remove("app-locking")},10000)}}}catch(e){}` }} />
       </head>
       <body className="flex min-h-full flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+        <ThemeProvider attribute="class" defaultTheme="light" forcedTheme="light" enableSystem={false} disableTransitionOnChange>
           {children}
           <Toaster position="top-center" richColors mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }} />
           <NativeShell />

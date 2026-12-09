@@ -61,7 +61,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
             </p>
           </Link>
           <div className="relative mt-4 flex flex-wrap items-center gap-2">
-            <PaymentRequestDialog methods={org.settings.paymentMethods} triggerClassName="h-11 bg-white text-indigo-700 shadow-md shadow-black/10 hover:bg-white/90 md:h-11" />
+            <PaymentRequestDialog methods={org.settings.paymentMethods} triggerClassName="h-11 bg-gold text-gold-foreground shadow-md shadow-black/10 hover:bg-gold/90 md:h-11" />
             {org.settings.fundLoans?.allowMemberRequests && org.status === "active" && (
               <Link href={`/org/${orgId}/my?tab=upad&new=1`} className={cn(buttonVariants(), "h-11 bg-white/15 text-white shadow-none hover:bg-white/25 md:h-11")}>
                 {tr("mdash.requestUpad")}

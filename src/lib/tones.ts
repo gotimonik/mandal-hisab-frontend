@@ -1,13 +1,13 @@
 /**
  * Colour per kind of money, used for icon chips, tiles and accents so each feature is
- * recognisable at a glance: hapta = indigo, upad = orange, withdrawals = rose,
+ * recognisable at a glance: hapta = "indigo" (the theme's teal), upad = orange, withdrawals = rose,
  * cash = emerald, members = sky, interest/reports = violet.
  * Full class strings (not built dynamically) so Tailwind keeps them.
  */
 export type Tone = "indigo" | "orange" | "amber" | "rose" | "emerald" | "sky" | "violet" | "pink" | "slate";
 
 export const TONE_CHIP: Record<Tone, string> = {
-  indigo: "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300",
+  indigo: "bg-primary/10 text-primary dark:bg-emerald-400/15 dark:text-emerald-300",
   orange: "bg-orange-500/12 text-orange-600 dark:bg-orange-400/15 dark:text-orange-300",
   amber: "bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
   rose: "bg-rose-500/12 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300",
@@ -19,7 +19,7 @@ export const TONE_CHIP: Record<Tone, string> = {
 };
 
 export const TONE_SOLID: Record<Tone, string> = {
-  indigo: "bg-indigo-500 text-white",
+  indigo: "bg-primary text-white",
   orange: "bg-orange-500 text-white",
   amber: "bg-amber-500 text-white",
   rose: "bg-rose-500 text-white",
@@ -31,7 +31,7 @@ export const TONE_SOLID: Record<Tone, string> = {
 };
 
 export const TONE_TEXT: Record<Tone, string> = {
-  indigo: "text-indigo-600 dark:text-indigo-300",
+  indigo: "text-primary dark:text-emerald-300",
   orange: "text-orange-600 dark:text-orange-300",
   amber: "text-amber-700 dark:text-amber-300",
   rose: "text-rose-600 dark:text-rose-300",

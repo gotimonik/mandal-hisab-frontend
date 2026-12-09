@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/app/field";
-import { AmountInput } from "@/components/app/form-bits";
 import { NativeSelect } from "@/components/app/native-select";
 import { useMoney } from "@/components/app/currency";
 import { useT } from "@/i18n/client";
@@ -49,7 +48,7 @@ export function UpadCalculator({ defaultRate, defaultMonths }: { defaultRate: st
     <div className="flex flex-col gap-4">
       <section className="grid grid-cols-1 gap-3 rounded-3xl bg-card p-4 shadow-card ring-1 ring-foreground/[0.06] sm:grid-cols-3">
         <Field label={t("ucalc.amount")} htmlFor="uc-amount">
-          <AmountInput id="uc-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Input id="uc-amount" inputMode="decimal" autoComplete="off" className="tabular-nums" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
         <Field label={t("ucalc.rate")} htmlFor="uc-rate">
           <Input id="uc-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} />

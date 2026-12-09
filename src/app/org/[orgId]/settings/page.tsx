@@ -82,7 +82,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         <SettingsPanel tab="hapta">
           <SettingBlock tone="indigo" icon={<CalendarDays />} title={t("setp.monthlyHapta")} description={h ? t("setp.haptaFuture") : t("setp.haptaSetDesc")}>
             {h ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-indigo-500/6 px-3.5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-emerald-500/6 px-3.5 py-3">
                 <p className="text-sm">
                   <span className="text-lg font-bold tabular-nums">{money.fmt(h.amountPaise)}</span> {t("setp.perMemberMonth")}
                   <span className="block text-xs text-muted-foreground">

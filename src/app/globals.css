@@ -32,6 +32,9 @@
   --color-warning-ink: var(--warning-ink);
   --color-info: var(--info);
   --color-marigold: var(--marigold);
+  --color-forest: var(--forest);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -54,45 +57,49 @@
 }
 
 :root {
-  /* MandalHisab — fresh, colourful: indigo primary, marigold accent, emerald / rose / sky helpers */
-  --background: oklch(0.982 0.006 280);
-  --foreground: oklch(0.22 0.03 278);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 278);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 278);
-  --primary: oklch(0.51 0.21 277);
-  --primary-foreground: oklch(0.99 0.005 277);
-  --secondary: oklch(0.95 0.03 277);
-  --secondary-foreground: oklch(0.38 0.14 277);
-  --muted: oklch(0.96 0.01 278);
-  --muted-foreground: oklch(0.5 0.03 278);
-  --accent: oklch(0.95 0.03 277);
-  --accent-foreground: oklch(0.32 0.12 277);
-  --destructive: oklch(0.59 0.22 18);
-  --border: oklch(0.915 0.014 278);
-  --input: oklch(0.87 0.02 278);
-  --ring: oklch(0.6 0.19 277);
-  --chart-1: oklch(0.55 0.21 277);
-  --chart-2: oklch(0.72 0.17 55);
-  --chart-3: oklch(0.65 0.15 160);
-  --chart-4: oklch(0.63 0.21 15);
-  --chart-5: oklch(0.66 0.13 230);
-  --success: oklch(0.6 0.15 158);
-  --warning: oklch(0.75 0.16 65);
-  --warning-ink: oklch(0.55 0.15 52);
-  --info: oklch(0.62 0.14 235);
-  --marigold: oklch(0.8 0.16 70);
-  --radius: 0.875rem;
-  --shadow-card: 0 1px 2px oklch(0.3 0.05 278 / 0.05), 0 4px 16px -6px oklch(0.3 0.08 278 / 0.10);
-  --sidebar: oklch(0.99 0.004 280);
-  --sidebar-foreground: oklch(0.25 0.03 278);
-  --sidebar-primary: oklch(0.51 0.21 277);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.035 277);
-  --sidebar-accent-foreground: oklch(0.36 0.16 277);
-  --sidebar-border: oklch(0.925 0.012 278);
-  --sidebar-ring: oklch(0.6 0.19 277);
+  /* MandalHisab — money theme: paper grey, banknote green, gold only for what needs action, owed red only for dues */
+  --background: #f3f5f2;
+  --foreground: #0e1a15;
+  --card: #ffffff;
+  --card-foreground: #0e1a15;
+  --popover: #ffffff;
+  --popover-foreground: #0e1a15;
+  --primary: #12805c;
+  --primary-foreground: #ffffff;
+  --secondary: #ddf3ea;
+  --secondary-foreground: #0b3d2e;
+  --muted: #eef2ef;
+  --muted-foreground: #5b6b64;
+  --accent: #ddf3ea;
+  --accent-foreground: #0b3d2e;
+  --destructive: #9b2c2c;
+  --border: #e2e8e3;
+  --input: #d3dcd6;
+  --ring: #12805c;
+  --chart-1: #12805c;
+  --chart-2: #d9822b;
+  --chart-3: #3f8fd2;
+  --chart-4: #c4424d;
+  --chart-5: #7a6bc7;
+  --success: #12805c;
+  --warning: #d9922b;
+  --warning-ink: #8a5a12;
+  --info: #2f78b7;
+  --marigold: #e9c96a;
+  /* money theme: forest for the Mandal's money cards, gold only for what needs action */
+  --forest: #0b3d2e;
+  --gold: #e9c96a;
+  --gold-foreground: #0b2a20;
+  --radius: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(15 27 26 / 0.05), 0 2px 8px -4px rgb(15 27 26 / 0.06);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0e1a15;
+  --sidebar-primary: #12805c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ddf3ea;
+  --sidebar-accent-foreground: #0b3d2e;
+  --sidebar-border: #e2e8e3;
+  --sidebar-ring: #12805c;
 }
 
 .dark {
@@ -137,23 +144,31 @@
 
 /* Gradient hero surfaces (dashboard, savings, collection progress) */
 @utility bg-hero {
-  background-image:
-    radial-gradient(120% 140% at 100% 0%, oklch(0.72 0.19 350 / 0.55) 0%, transparent 55%),
-    radial-gradient(90% 120% at 0% 100%, oklch(0.7 0.16 230 / 0.45) 0%, transparent 60%),
-    linear-gradient(135deg, oklch(0.47 0.22 277) 0%, oklch(0.5 0.23 295) 100%);
-  color: oklch(0.99 0 0);
+  /* a banknote's fine gold rings in the corner */
+  background-color: #0b3d2e;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23e9c96a' stroke-opacity='.22'%3E%3Ccircle cx='180' cy='180' r='40'/%3E%3Ccircle cx='180' cy='180' r='62'/%3E%3Ccircle cx='180' cy='180' r='84'/%3E%3Ccircle cx='180' cy='180' r='106'/%3E%3Ccircle cx='180' cy='180' r='128'/%3E%3Ccircle cx='180' cy='180' r='150'/%3E%3Ccircle cx='180' cy='180' r='172'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right -150px top -170px;
+  background-size: 360px 360px;
+  color: #ffffff;
 }
 @utility bg-hero-warm {
-  background-image:
-    radial-gradient(110% 140% at 100% 0%, oklch(0.85 0.15 85 / 0.6) 0%, transparent 55%),
-    linear-gradient(135deg, oklch(0.62 0.19 40) 0%, oklch(0.6 0.21 15) 100%);
-  color: oklch(0.99 0 0);
+  /* a banknote's fine gold rings in the corner */
+  background-color: #5c3a12;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23e9c96a' stroke-opacity='.22'%3E%3Ccircle cx='180' cy='180' r='40'/%3E%3Ccircle cx='180' cy='180' r='62'/%3E%3Ccircle cx='180' cy='180' r='84'/%3E%3Ccircle cx='180' cy='180' r='106'/%3E%3Ccircle cx='180' cy='180' r='128'/%3E%3Ccircle cx='180' cy='180' r='150'/%3E%3Ccircle cx='180' cy='180' r='172'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right -150px top -170px;
+  background-size: 360px 360px;
+  color: #ffffff;
 }
 @utility bg-hero-green {
-  background-image:
-    radial-gradient(110% 140% at 100% 0%, oklch(0.85 0.14 140 / 0.5) 0%, transparent 55%),
-    linear-gradient(135deg, oklch(0.52 0.13 170) 0%, oklch(0.5 0.14 200) 100%);
-  color: oklch(0.99 0 0);
+  /* a banknote's fine gold rings in the corner */
+  background-color: #0e5a41;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360'%3E%3Cg fill='none' stroke='%23e9c96a' stroke-opacity='.22'%3E%3Ccircle cx='180' cy='180' r='40'/%3E%3Ccircle cx='180' cy='180' r='62'/%3E%3Ccircle cx='180' cy='180' r='84'/%3E%3Ccircle cx='180' cy='180' r='106'/%3E%3Ccircle cx='180' cy='180' r='128'/%3E%3Ccircle cx='180' cy='180' r='150'/%3E%3Ccircle cx='180' cy='180' r='172'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right -150px top -170px;
+  background-size: 360px 360px;
+  color: #ffffff;
 }
 @utility shadow-card {
   box-shadow: var(--shadow-card);
@@ -170,6 +185,9 @@
   body {
     @apply bg-background text-foreground;
     -webkit-tap-highlight-color: transparent;
+    /* Inter: l with a tail, so l, I and 1 are never confused in names and numbers */
+    font-feature-settings: "cv05";
+    font-optical-sizing: auto;
     /* Feels like an app: long-press / double-tap doesn't select text or pop up the copy menu.
        Text boxes stay selectable (below); add `select-text` to anything else that should be. */
     -webkit-user-select: none;
@@ -187,6 +205,11 @@
   h1, h2, h3 {
     letter-spacing: -0.015em;
   }
+  /* amounts and other figures: same columns every time, full-height digits */
+  .tabular-nums,
+  [data-slot="stat-value"] {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
   /* Never let the page scroll sideways (iOS widens it for any over-wide child, e.g. a <select>
      with a long option). `clip`, not `hidden`: it makes no scroll box, so sticky bars still stick. */
   @supports (overflow: clip) {
@@ -198,7 +221,7 @@
   html {
     /* No double-tap zoom (taps also respond without the 300 ms wait); pinch-to-zoom still works. */
     touch-action: manipulation;
-    /* Geist for Latin; Noto Sans Gujarati / Devanagari fill in Gujarati and Hindi letters */
+    /* Inter for Latin; Noto Sans Gujarati / Devanagari fill in Gujarati and Hindi letters */
     font-family: var(--font-sans), var(--font-gujarati), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   }
 }

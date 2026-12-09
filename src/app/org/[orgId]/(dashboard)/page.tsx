@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -16,6 +17,7 @@ import {
   Percent,
   PiggyBank,
   Receipt,
+  Sparkles,
   TrendingUp,
   UserPlus,
   Users,
@@ -69,6 +71,11 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
   // In member-savings Mandals hapta is not income, so the income/expense views would mislead.
   const incomeBooks = org.settings.haptaTreatment === "income";
   const quick = buildQuickActions(orgId, org.myPermissions, org.myRole, { live: org.status === "active" }, tr);
+  // Insights: plain facts worked out from the hisab (no guesses)
+  const insights: { key: string; icon: ReactNode; text: string }[] = [];
+  if ((t.upadMonthlyInterestPaise ?? 0) > 0) insights.push({ key: "upadInterest", icon: <TrendingUp />, text: tr("dash.insUpad", { amount: money.fmt(t.upadMonthlyInterestPaise) }) });
+  if ((t.perShareMandalPaise ?? 0) > 0) insights.push({ key: "share", icon: <PiggyBank />, text: tr("dash.insShare", { own: money.fmt(t.mandalOwnPaise), per: money.fmt(t.perShareMandalPaise) }) });
+  if ((t.mandalCashPaise ?? 0) > 0 && can(org, "withdrawals.record")) insights.push({ key: "cash", icon: <Banknote />, text: tr("dash.insCash", { amount: money.fmt(t.mandalCashPaise) }) });
 
   const expected = t.monthExpectedPaise ?? 0;
   const collected = t.monthCollectedAgainstDuePaise ?? 0;
@@ -231,7 +238,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
             </div>
             <span className="rounded-2xl bg-white/15 px-3 py-1.5 text-lg font-bold tabular-nums backdrop-blur">{pct}%</span>
           </div>
-          <ProgressBar value={pct} className="relative mt-4 h-3 bg-white/20" barClassName="bg-gradient-to-r from-amber-300 to-yellow-200" label={`${month} collection`} />
+          <ProgressBar value={pct} className="relative mt-4 h-3 bg-white/20" barClassName="bg-gold" label={`${month} collection`} />
           <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-white/90">
               {monthDue > 0 ? (
@@ -245,7 +252,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
               )}
             </p>
             {can(org, "payments.record") && (
-              <Link href={`${base}/monthly${monthDue > 0 ? "?show=due" : ""}`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-white text-indigo-700 shadow-md shadow-black/10 hover:bg-white/90 md:h-11")}>
+              <Link href={`${base}/monthly${monthDue > 0 ? "?show=due" : ""}`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-gold text-gold-foreground shadow-md shadow-black/10 hover:bg-gold/90 md:h-11")}>
                 <HandCoins /> {tr("dash.collectHapta")}
               </Link>
             )}
@@ -278,6 +285,26 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
           </CardContent>
         </Card>
       </div>
+
+      {/* ---- insights: worked out from the hisab */}
+      {insights.length > 0 && (
+        <section aria-label={tr("dash.insights")} className="mt-4 rounded-2xl bg-card p-4 shadow-card ring-1 ring-border sm:p-5">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-[10px] bg-gold/25 text-[#8a6a10]">
+              <Sparkles className="size-4" />
+            </span>
+            <h2 className="font-bold">{tr("dash.insights")}</h2>
+          </div>
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-3">
+            {insights.map((x) => (
+              <li key={x.key} className="flex items-start gap-2.5 rounded-xl bg-muted/70 p-3 text-sm leading-snug">
+                <span className="mt-0.5 shrink-0 text-primary [&_svg]:size-4">{x.icon}</span>
+                <span>{x.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {quick.length > 0 && (
         <section className="mt-5" aria-label={tr("ax.shortcuts")}>
@@ -552,4 +579,4 @@ function MemberShare({ cashPaise, upadPaise, pendingHaptaPaise, upadInterestPais
   );
 }
 
-const TONE_DOT: Partial<Record<Tone, string>> = { emerald: "bg-emerald-500", orange: "bg-orange-500", indigo: "bg-indigo-500", amber: "bg-amber-500" };
+const TONE_DOT: Partial<Record<Tone, string>> = { emerald: "bg-emerald-500", orange: "bg-orange-500", indigo: "bg-emerald-500", amber: "bg-amber-500" };

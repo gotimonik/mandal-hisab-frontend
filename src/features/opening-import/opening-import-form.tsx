@@ -559,7 +559,7 @@ function Tally({ t, cashName }: { t: { count: number; shares: number; savings: n
   const tr = useT();
   const short = t.own < 0;
   return (
-    <section className={cn("rounded-3xl p-4 ring-1 sm:p-5", short ? "bg-rose-500/6 ring-rose-500/25" : "bg-indigo-500/6 ring-indigo-500/20")}>
+    <section className={cn("rounded-3xl p-4 ring-1 sm:p-5", short ? "bg-rose-500/6 ring-rose-500/25" : "bg-emerald-500/6 ring-emerald-500/20")}>
       <h2 className="mb-3 flex items-center gap-2 font-bold">
         <Scale className="size-5" /> {tr("oimp.tally")}
       </h2>
