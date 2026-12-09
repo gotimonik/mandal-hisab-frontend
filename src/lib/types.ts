@@ -605,6 +605,8 @@ export interface UpadRequest {
   purpose?: string;
   status: "pending" | "approved" | "rejected" | "cancelled";
   availableAtRequestPaise: number;
+  /** "link": asked from the member's private hisab link (no sign-in), not from the app */
+  via?: "link";
   decisionReason?: string;
   decidedAt?: string | null;
   loanId?: string | null;

@@ -1326,6 +1326,8 @@ export const en = {
     perMonthFromNext: "{amount} interest a month, from next month.",
     vRateShort: "Enter the interest rate per month",
     availableWhy: "{fund} fund − {out} already given as upad",
+    viaLink: "via hisab link",
+    viaLinkHint: "Asked from their private hisab link, without signing in",
   },
   pay: {
     allUpads: "All upads — interest",

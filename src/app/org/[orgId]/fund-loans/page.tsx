@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, HandCoins } from "lucide-react";
+import { Calculator, HandCoins, Link2 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { api, qs } from "@/lib/server/api";
 import { can, getAccounts, getActiveMembers, getOrg, getMoney } from "@/lib/server/data";
@@ -164,6 +164,11 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
                 <div className="min-w-0">
                   <p className="font-medium">
                     {r.member?.name ?? tr("common.member")} · <Money paise={r.amountPaise} />
+                    {r.via === "link" && (
+                      <span title={tr("upad.viaLinkHint")} className="ms-2 inline-flex items-center gap-1 rounded-full bg-sky-500/12 px-2 py-0.5 align-middle text-[11px] font-semibold text-sky-800 dark:text-sky-200">
+                        <Link2 className="size-3" /> {tr("upad.viaLink")}
+                      </span>
+                    )}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {r.purpose ? `${r.purpose} · ` : ""}{tr("upad.asked", { date: formatDate(r.createdAt) })}

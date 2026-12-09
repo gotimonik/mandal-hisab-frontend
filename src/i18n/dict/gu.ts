@@ -1328,6 +1328,8 @@ export const gu: Dict = {
     perMonthFromNext: "આવતા મહિનાથી દર મહિને {amount} વ્યાજ.",
     vRateShort: "માસિક વ્યાજ દર લખો",
     availableWhy: "{fund} ફંડ − {out} ઉપાડ તરીકે આપેલા",
+    viaLink: "હિસાબ લિંકથી",
+    viaLinkHint: "લૉગિન વગર, તેમની હિસાબ લિંક પરથી માગ્યું",
   },
   pay: {
     allUpads: "બધા ઉપાડ — વ્યાજ",

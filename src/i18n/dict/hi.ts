@@ -1328,6 +1328,8 @@ export const hi: Dict = {
     perMonthFromNext: "अगले महीने से हर महीने {amount} ब्याज।",
     vRateShort: "महीने की ब्याज दर लिखें",
     availableWhy: "{fund} फंड − {out} उपाड़ में दिया हुआ",
+    viaLink: "हिसाब लिंक से",
+    viaLinkHint: "बिना लॉगिन, उनके हिसाब लिंक से माँगा",
   },
   pay: {
     allUpads: "सभी उपाड़ — ब्याज",
