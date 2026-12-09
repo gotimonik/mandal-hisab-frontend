@@ -61,7 +61,7 @@ export function BookSwitcher({ list: fallback }: { list?: BookList }) {
   const t = useT();
   // the device's copy: switching, adding and renaming work offline
   const list = usePersonalStore().books ?? fallback;
-  if (!list) return <div className="mb-3 h-10" />;
+  if (!list) return <div className="mb-3 h-12" />;
   return <Switcher list={list} t={t} />;
 }
 
@@ -73,9 +73,9 @@ function Switcher({ list, t }: { list: BookList; t: ReturnType<typeof useT> }) {
     <>
       <div className="no-print mb-3 flex items-center gap-2">
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" className="h-10 max-w-full gap-2 rounded-full pr-3 pl-1.5 shadow-sm" aria-label={t("ph.books.switch")} />}>
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-              {pending ? <Loader2 className="size-4 animate-spin" /> : <BookOpen className="size-4" />}
+          <DropdownMenuTrigger render={<Button variant="outline" className="h-12 max-w-full gap-2.5 rounded-2xl border-0 bg-card pr-3.5 pl-1 text-[15px] ring-1 ring-border hover:bg-muted" aria-label={t("ph.books.switch")} />}>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+              {pending ? <Loader2 className="size-[18px] animate-spin" /> : <BookOpen className="size-[18px]" />}
             </span>
             <span className="truncate font-semibold">{bookName(t, active)}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
