@@ -26,7 +26,9 @@ export async function pushSwitchedOff() {
 async function register(token: string) {
   const platform = nativePlatform();
   if (platform === "web") return;
-  const r = await apiMutate<{ enabled?: boolean }>({ path: "/me/push-devices", body: { token, platform } }).catch(() => null);
+  // an app build that rings Personal Hisab reminders itself: the server doesn't push those to it too
+  const { canRingLocally } = await import("@/features/personal/local-reminders");
+  const r = await apiMutate<{ enabled?: boolean }>({ path: "/me/push-devices", body: { token, platform, localReminders: canRingLocally() } }).catch(() => null);
   if (r?.ok && typeof r.data?.enabled === "boolean") await setPref(PUSH_ENABLED, r.data.enabled ? "1" : "0");
 }
 

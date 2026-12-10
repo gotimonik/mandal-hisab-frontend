@@ -1661,6 +1661,16 @@ export const gu: Dict = {
     startSub: "આ ફોનમાં સચવાશે. ગમે ત્યારે ખાતું બનાવો — કંઈ ગુમાશે નહીં.",
     loginNote: "આ ફોનમાં તમારો હિસાબ છે. લૉગ ઇન કરો કે ખાતું બનાવો, એ તમારા ખાતામાં આવી જશે.",
   },
+  /** Personal Hisab reminders rung by the phone itself (features/personal/local-reminders.ts) */
+  phLocal: {
+    payTitle: "ચૂકવવાનું: {title}",
+    collectTitle: "લેવાનું: {title}",
+    dueAmount: "{amount} · {when} સુધીમાં",
+    due: "{when} સુધીમાં",
+    nudgeTitle: "આજનો હિસાબ લખ્યો?",
+    nudgeBody: "આજે શું ખર્ચ્યું અને શું આવ્યું તે લખો. થોડી જ સેકન્ડ લાગશે.",
+    udharBody: "આજે કોઈનો ઉધાર બાકી છે. માગી લો, અથવા પાછો આપો.",
+  },
   phOff: {
     offline: "ઑફલાઇન — આ ફોનમાં સચવાય છે",
     waiting: "{n} મોકલવાના બાકી",

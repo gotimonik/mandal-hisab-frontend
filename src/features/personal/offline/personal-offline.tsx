@@ -9,7 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/app/money";
 import { PageSkeleton } from "@/components/app/page-skeleton";
-import { useT } from "@/i18n/client";
+import { useLang, useT } from "@/i18n/client";
 import type { Key, T } from "@/i18n/core";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,8 @@ import type { AccountUser } from "@/components/app/account-menu";
 import { lookup, toPEntry } from "./model";
 import { GUEST, dismissOp, onGuestClaimed, onServerChanged, setOnline, setTranslator, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
 
-const WARMED = "mh-sw-warmed";
+// (a new name when what is kept changes, so every device keeps it again straight away)
+const WARMED = "mh-sw-warmed-2";
 
 /** Change the page's query string without asking the server (works offline; useSearchParams follows it). */
 export function pushQuery(changes: Record<string, string | null>) {
@@ -95,6 +96,7 @@ function opLine(t: T, op: Op, s: ReturnType<typeof usePersonalStore>) {
  */
 export function PersonalOffline({ guest = false }: { guest?: boolean }) {
   const t = useT();
+  const lang = useLang();
   const router = useRouter();
   const pathname = usePathname();
   const s = usePersonalStore();
@@ -113,8 +115,6 @@ export function PersonalOffline({ guest = false }: { guest?: boolean }) {
   );
 
   useEffect(() => {
-    // opened without an account (also the copy kept for offline use): stay so when back online
-    if (guest && !document.cookie.includes("mh_guest=")) document.cookie = `mh_guest=1; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
     startPersonalOffline({ guest });
     const on = () => setOnline(true);
     const off = () => setOnline(false);
@@ -147,17 +147,41 @@ export function PersonalOffline({ guest = false }: { guest?: boolean }) {
     }
     if (Date.now() - last < 6 * 3_600_000) return;
     void navigator.serviceWorker.ready.then((reg) => {
-      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions", "/personal/books", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
+      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions", "/personal/books", "/personal/goals", "/personal/year", "/personal/tools", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
       reg.active?.postMessage({ type: "warm", urls });
+      // the bill reader for this phone and language, so bills are read offline too (~7 MB, once)
+      void import("../bill-ocr").then((m) => m.ocrFilesFor(lang)).then((urls) => reg.active?.postMessage({ type: "warm-ocr", urls })).catch(() => {});
+      // and every screen as drawn without an account: any screen this device never kept still opens offline
+      reg.active?.postMessage({ type: "warm-guest", urls: urls.filter((u) => !/\/[a-f0-9]{24}$/.test(u)) });
       try {
         window.localStorage.setItem(WARMED, String(Date.now()));
       } catch {
         /* private mode */
       }
       // code that loads only when it's needed (app lock, haptics, sharing a file): load it once now so it's kept too
-      void Promise.allSettled([import("@capacitor/preferences"), import("@capacitor/haptics"), import("@capacitor/filesystem"), import("@capacitor/share")]);
+      void Promise.allSettled([import("modern-screenshot"), import("../local-reminders"), import("@capacitor/preferences"), import("@capacitor/haptics"), import("@capacitor/filesystem"), import("@capacitor/share")]);
     });
-  }, [s.online, s.ready, firstWallet, firstCategory]);
+  }, [s.online, s.ready, firstWallet, firstCategory, lang]);
+
+  // reminders ring from the phone itself (the app): offline, and without an account too
+  useEffect(() => {
+    if (!s.ready || !s.book) return;
+    const id = window.setTimeout(() => {
+      void import("../local-reminders")
+        .then((m) =>
+          m.scheduleLocalReminders(s.book, s.entries, {
+            payTitle: (title) => t("phLocal.payTitle", { title }),
+            collectTitle: (title) => t("phLocal.collectTitle", { title }),
+            due: (amount, when) => (amount ? t("phLocal.dueAmount", { amount, when }) : t("phLocal.due", { when })),
+            nudgeTitle: t("phLocal.nudgeTitle"),
+            nudgeBody: t("phLocal.nudgeBody"),
+            udharBody: t("phLocal.udharBody"),
+          }),
+        )
+        .catch((e) => console.warn("[personal] local reminders", e));
+    }, 1500);
+    return () => window.clearTimeout(id);
+  }, [s.ready, s.book, s.entries, t]);
 
   // pages the server still draws pick up changes once they reach it
   useEffect(() => onServerChanged(() => router.refresh()), [router]);
@@ -183,7 +207,7 @@ export function PersonalOffline({ guest = false }: { guest?: boolean }) {
   }, [refused, t]);
 
   // without an account nothing is sent, so there's nothing "waiting": say where it's kept instead
-  if (guest || s.user === GUEST) return <GuestBanner />;
+  if (s.user === GUEST || (guest && !s.user)) return <GuestBanner />;
 
   const show = !s.online || waiting.length > 0 || refused.length > 0;
   const label = refused.length ? t("phOff.notSaved", { n: refused.length }) : waiting.length ? (s.syncing && s.online ? t("phOff.sending") : t("phOff.waiting", { n: waiting.length })) : t("phOff.offline");

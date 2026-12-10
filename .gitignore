@@ -15,6 +15,9 @@
 # testing
 /coverage
 
+# bill reading files, copied from node_modules on every build (scripts/copy-ocr.mjs)
+/public/ocr/
+
 # next.js
 /.next/
 /out/

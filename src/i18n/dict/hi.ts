@@ -1661,6 +1661,16 @@ export const hi: Dict = {
     startSub: "इस फ़ोन में सहेजा जाएगा। कभी भी खाता बनाएँ — कुछ नहीं खोएगा।",
     loginNote: "इस फ़ोन में आपका हिसाब है। साइन इन करें या खाता बनाएँ, वह आपके खाते में आ जाएगा।",
   },
+  /** Personal Hisab reminders rung by the phone itself (features/personal/local-reminders.ts) */
+  phLocal: {
+    payTitle: "चुकाना है: {title}",
+    collectTitle: "लेना है: {title}",
+    dueAmount: "{amount} · {when} तक",
+    due: "{when} तक",
+    nudgeTitle: "आज का हिसाब लिखा?",
+    nudgeBody: "आज क्या खर्च हुआ और क्या आया, लिख लें। कुछ ही सेकंड लगेंगे।",
+    udharBody: "आज किसी का उधार बाकी है। माँग लें, या लौटा दें।",
+  },
   phOff: {
     offline: "ऑफ़लाइन — इस फ़ोन में सहेजा जा रहा है",
     waiting: "{n} भेजना बाकी",

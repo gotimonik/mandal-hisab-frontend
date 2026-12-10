@@ -1659,6 +1659,16 @@ export const en = {
     startSub: "Saved on this phone. Create an account any time — nothing is lost.",
     loginNote: "You have a hisab on this phone. Sign in or create an account and it moves into your account.",
   },
+  /** Personal Hisab reminders rung by the phone itself (features/personal/local-reminders.ts) */
+  phLocal: {
+    payTitle: "To pay: {title}",
+    collectTitle: "To collect: {title}",
+    dueAmount: "{amount} · due {when}",
+    due: "Due {when}",
+    nudgeTitle: "Noted today's money?",
+    nudgeBody: "Add what you spent and received today. It takes a few seconds.",
+    udharBody: "Someone's udhar is due today. Ask for it, or pay it back.",
+  },
   phOff: {
     offline: "Offline — saving on this phone",
     waiting: "{n} waiting to send",

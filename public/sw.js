@@ -16,15 +16,25 @@
  *   with nothing else kept on this device, the app opens that: Personal Hisab on this phone only,
  *   no sign-in and no internet needed (features/personal/offline). It holds nobody's data.
  *
- * Nothing else is touched: a Mandal's pages, the API and everything else always go to the network.
+ * - The rest of the app (a Mandal's pages, the Mandal list, account): network first; the last copy
+ *   of each page opened is kept, and shown offline as it was (read-only: saving needs the internet).
+ *   The app opens offline on the last of these pages it showed. Signing out forgets them too.
+ *
+ * Nothing else is touched: the API, the website pages and everything else always go to the network.
  * The page asks it to keep every Personal Hisab screen ahead of time ("warm"), and to forget
  * them all when someone signs out ("forget").
  */
 const PAGES = "mh-personal-pages-v1";
 const ASSETS = "mh-assets-v1";
+/** the bill reader's worker, engine and language files (public/ocr): kept, so bills are read offline */
+const OCR = "mh-ocr-v1";
 /** Personal Hisab screens as drawn without an account (no one's data): kept through sign-outs */
 const GUEST = "mh-guest-pages-v1";
 const PERSONAL = /^\/personal(\/|$)/;
+/** the rest of the signed-in app: kept as last seen, for showing offline */
+const APP = /^\/(org|onboarding|my-mandals|all-members|account)(\/|$)/;
+/** where the app was last (one small entry in the pages cache) */
+const LAST = "/__mh-last-page";
 
 /** One kept copy per screen: ids → ":id", no query, no trailing slash. */
 function pageKey(input) {
@@ -41,7 +51,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       // caches of older versions of this worker
-      for (const name of await caches.keys()) if (name.startsWith("mh-") && name !== PAGES && name !== ASSETS && name !== GUEST) await caches.delete(name);
+      for (const name of await caches.keys()) if (name.startsWith("mh-") && name !== PAGES && name !== ASSETS && name !== GUEST && name !== OCR) await caches.delete(name);
       await self.clients.claim();
     })(),
   );
@@ -56,11 +66,22 @@ async function fromAssets(request) {
   return res;
 }
 
+/** The bill reader's files: kept on first use (or ahead of time, "warm-ocr"); the same files every build. */
+async function fromOcr(request) {
+  const cache = await caches.open(OCR);
+  const key = new URL(request.url).pathname;
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok && res.type === "basic") await cache.put(key, res.clone());
+  return res;
+}
+
 /** What shows when a Personal Hisab screen was never kept on this device. */
 function notKept() {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MandalHisab — offline</title>
 <style>html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:-apple-system,system-ui,sans-serif;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;text-align:center}a{display:inline-block;margin-top:16px;padding:12px 22px;border-radius:12px;background:#fff;color:#4338ca;font-weight:600;text-decoration:none}</style></head>
-<body><div><h1>You're offline</h1><p>This page isn't saved on this device yet.<br>ઇન્ટરનેટ નથી — આ પાનું હજી આ ફોનમાં સચવાયું નથી.<br>इंटरनेट नहीं — यह पेज अभी इस फ़ोन में सहेजा नहीं है।</p><a href="/personal">Open Personal Hisab</a><p style="opacity:.8;font-size:13px;margin-top:14px">Personal Hisab works without internet once MandalHisab has been opened with internet on this device.</p></div>
+<body><div><h1>You're offline</h1><p>This page wasn't opened on this device with internet yet.<br>ઇન્ટરનેટ નથી — આ પાનું હજી આ ફોનમાં સચવાયું નથી.<br>इंटरनेट नहीं — यह पेज अभी इस फ़ोन में सहेजा नहीं है।</p><a href="/personal">Open Personal Hisab</a><p style="opacity:.8;font-size:13px;margin-top:14px">Personal Hisab works without internet once MandalHisab has been opened with internet on this device.</p></div>
 <script>addEventListener("online",function(){location.reload()})</script></body></html>`;
   return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
@@ -74,11 +95,41 @@ async function personalPage(request) {
   } catch {
     const kept = await cache.match(pageKey(request.url), { ignoreVary: true });
     if (kept) return kept;
-    // a screen never opened here: the home page, if that's kept
+    // a screen not kept for this person: the same screen as drawn without an account (it draws
+    // whoever uses this device — signed in or not — from the device's own copy of the book)
+    const same = await (await caches.open(GUEST)).match(pageKey(request.url), { ignoreVary: true });
+    if (same) return same;
+    // else the home page, if that's kept (never the same address again: that would loop)
     const home = await cache.match(pageKey("/personal"), { ignoreVary: true });
-    if (home) return Response.redirect("/personal", 302);
-    // nothing of this person's here: Personal Hisab without an account
+    if (home && pageKey(request.url) !== pageKey("/personal")) return Response.redirect("/personal", 302);
     return (await guestPage(request.url)) ?? notKept();
+  }
+}
+
+/** A page of the app as last seen: one copy per address (with its query), and one per path for a query never seen. */
+const appKeys = (input) => {
+  const url = new URL(input, self.location.origin);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  return [new URL(path + url.search, self.location.origin).href, new URL(path, self.location.origin).href];
+};
+
+async function appPage(request) {
+  const cache = await caches.open(PAGES);
+  const [exact, path] = appKeys(request.url);
+  try {
+    const res = await fetch(request);
+    if (keepable(res)) {
+      await cache.put(exact, res.clone());
+      if (exact !== path) await cache.put(path, res.clone());
+      await cache.put(new URL(LAST, self.location.origin).href, new Response(new URL(request.url).pathname + new URL(request.url).search));
+    }
+    return res;
+  } catch {
+    const kept = (await cache.match(exact, { ignoreVary: true })) ?? (await cache.match(path, { ignoreVary: true }));
+    if (kept) return kept;
+    // never opened on this device: Personal Hisab (which works offline), or the offline page
+    const home = (await cache.match(pageKey("/personal"), { ignoreVary: true })) ?? (await (await caches.open(GUEST)).match(pageKey("/personal"), { ignoreVary: true }));
+    return home ? Response.redirect("/personal", 302) : notKept();
   }
 }
 
@@ -96,7 +147,14 @@ async function startPage(request) {
   try {
     return await fetch(request);
   } catch {
-    const home = await (await caches.open(PAGES)).match(pageKey("/personal"), { ignoreVary: true });
+    const pages = await caches.open(PAGES);
+    // the page the app was last on (a Mandal's dashboard …), as it was
+    const last = await pages.match(new URL(LAST, self.location.origin).href);
+    if (last) {
+      const to = await last.text();
+      if (to && (await pages.match(appKeys(to)[0], { ignoreVary: true }))) return Response.redirect(to, 302);
+    }
+    const home = await pages.match(pageKey("/personal"), { ignoreVary: true });
     if (home) return Response.redirect("/personal", 302);
     return (await (await caches.open(GUEST)).match(pageKey("/personal"), { ignoreVary: true })) ? Response.redirect("/personal", 302) : Response.error();
   }
@@ -108,8 +166,10 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/_next/static/")) return event.respondWith(fromAssets(request));
+  if (url.pathname.startsWith("/ocr/")) return event.respondWith(fromOcr(request));
   if (request.mode !== "navigate") return;
   if (PERSONAL.test(url.pathname)) return event.respondWith(personalPage(request));
+  if (APP.test(url.pathname)) return event.respondWith(appPage(request));
   if (url.pathname === "/" || url.pathname === "/start") return event.respondWith(startPage(request));
 });
 
@@ -148,6 +208,17 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "warm" && Array.isArray(data.urls)) event.waitUntil(warm(data.urls.filter((u) => typeof u === "string" && PERSONAL.test(new URL(u, self.location.origin).pathname))));
   if (data.type === "warm-guest" && Array.isArray(data.urls)) event.waitUntil(warm(data.urls.filter((u) => typeof u === "string" && PERSONAL.test(new URL(u, self.location.origin).pathname)), true));
+  if (data.type === "warm-ocr" && Array.isArray(data.urls))
+    event.waitUntil(
+      (async () => {
+        const cache = await caches.open(OCR);
+        for (const u of data.urls.filter((x) => typeof x === "string" && x.startsWith("/ocr/"))) {
+          if (await cache.match(u)) continue;
+          const r = await fetch(u).catch(() => null);
+          if (r && r.ok) await cache.put(u, r);
+        }
+      })(),
+    );
   // signing out: this person's screens go; the ones without an account hold nobody's data and stay
   if (data.type === "forget") event.waitUntil(caches.delete(PAGES));
 });

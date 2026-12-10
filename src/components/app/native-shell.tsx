@@ -14,7 +14,7 @@ import { APP_START, appLinkTarget, isWebOnlyPath } from "@/lib/native";
  * - A tapped mandalhisab.com link that opened the app (Universal / App Links) opens that screen.
  * - Keeps Personal Hisab ready for opening without internet and without an account (public/sw.js).
  */
-const GUEST_WARMED = "mh-guest-warmed";
+const GUEST_WARMED = "mh-guest-warmed-2";
 const GUEST_SCREENS = ["/personal", "/personal/entries", "/personal/report", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/goals", "/personal/occasions", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/year", "/personal/tools", "/personal/passbook", "/personal/books", `/personal/wallets/${"0".repeat(24)}`, `/personal/categories/${"0".repeat(24)}`];
 
 /** In the app, online: keep every Personal Hisab screen as drawn without an account (at most every 12 hours). */

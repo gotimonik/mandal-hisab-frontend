@@ -199,8 +199,16 @@ let started: false | "user" | "guest" = false;
 /** Load what this device has, then sync. Safe to call more than once. `guest`: no account — this device only. */
 export function startPersonalOffline(opts: { guest?: boolean } = {}) {
   if (typeof window === "undefined") return;
+  // a screen kept for use without an account, opened offline by someone signed in on this device
+  // (they never chose "without an account"): their own book, as usual
+  if (opts.guest && !document.cookie.includes(`${GUEST_COOKIE}=`)) {
+    const p = readPointer();
+    if (p && p.user !== GUEST) opts = {};
+  }
   if (opts.guest) {
     if (started === "guest") return;
+    // without an account from now on: when back online, Personal Hisab opens the same way (src/proxy.ts)
+    if (!document.cookie.includes(`${GUEST_COOKIE}=`)) document.cookie = `${GUEST_COOKIE}=1; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
     started = "guest";
     set({ online: navigator.onLine !== false });
     void startGuest();
@@ -407,9 +415,11 @@ async function rememberOnServer() {
 /** On the sign-in page: nobody should see the last person's hisab. Changes not yet sent are kept for when they sign in again. */
 export async function forgetSignedOut() {
   writePointer(null);
+  // the last person's reminders don't ring on this phone any more
+  void import("../local-reminders").then((m) => m.cancelLocalReminders()).catch(() => {});
   // and the Personal Hisab pages the service worker kept (they show the person's name)
   try {
-    window.localStorage.removeItem("mh-sw-warmed");
+    window.localStorage.removeItem("mh-sw-warmed-2");
     navigator.serviceWorker?.controller?.postMessage({ type: "forget" });
     if (typeof caches !== "undefined") void caches.delete("mh-personal-pages-v1");
   } catch {
