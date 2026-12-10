@@ -112,7 +112,7 @@ export function FormNote({ tone = "info", children, className }: { tone?: "info"
  */
 export function SubmitButton({ pending, icon, children, page = false, className, disabled, ...props }: ComponentProps<typeof Button> & { pending?: boolean; icon?: ReactNode; page?: boolean }) {
   return (
-    <div className="contents in-data-[slot=dialog-content]:sticky in-data-[slot=dialog-content]:bottom-0 in-data-[slot=dialog-content]:z-10 in-data-[slot=dialog-content]:-mx-4 in-data-[slot=dialog-content]:block in-data-[slot=dialog-content]:bg-popover in-data-[slot=dialog-content]:px-4 in-data-[slot=dialog-content]:pt-2.5 in-data-[slot=dialog-content]:pb-1 in-data-[slot=dialog-content]:shadow-[0_-10px_14px_-10px_rgb(0_0_0/0.18)] sm:in-data-[slot=dialog-content]:-mx-5 sm:in-data-[slot=dialog-content]:px-5">
+    <div data-slot="dialog-savebar" className="contents in-data-[slot=dialog-content]:sticky in-data-[slot=dialog-content]:bottom-0 in-data-[slot=dialog-content]:z-10 in-data-[slot=dialog-content]:-mx-4 in-data-[slot=dialog-content]:block in-data-[slot=dialog-content]:bg-popover in-data-[slot=dialog-content]:px-4 in-data-[slot=dialog-content]:pt-2.5 in-data-[slot=dialog-content]:pb-1 in-data-[slot=dialog-content]:shadow-[0_-10px_14px_-10px_rgb(0_0_0/0.18)] sm:in-data-[slot=dialog-content]:-mx-5 sm:in-data-[slot=dialog-content]:px-5">
       <Button type="submit" size="lg" {...props} disabled={pending || disabled} className={cn("w-full", page && "h-12 rounded-2xl text-base sm:w-auto sm:self-start sm:px-6", className)}>
         {pending ? <Loader2 className="animate-spin" /> : icon} {children}
       </Button>

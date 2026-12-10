@@ -409,3 +409,20 @@ html.mh-offline header.sticky {
   /* the strip already leaves room for the phone's status bar */
   padding-top: 0 !important;
 }
+
+/* A dialog's Save bar (components/app/form-bits SubmitButton) sticks to the bottom of the dialog's
+   own edge — not above its bottom padding (room for the iPhone home bar), where the form would
+   show through underneath while scrolling. The bar takes that padding into its own background. */
+[data-slot="dialog-content"] {
+  --dialog-pb: max(1.25rem, env(safe-area-inset-bottom));
+}
+@media (min-width: 40rem) {
+  [data-slot="dialog-content"] {
+    --dialog-pb: 1.25rem;
+  }
+}
+[data-slot="dialog-content"] [data-slot="dialog-savebar"] {
+  bottom: calc(-1 * var(--dialog-pb)) !important;
+  padding-bottom: calc(var(--dialog-pb) + 0.25rem) !important;
+  margin-bottom: calc(-1 * var(--dialog-pb));
+}
