@@ -62,14 +62,14 @@ function TopTabs() {
         const active = isActive(path, s.href);
         const Icon = s.icon;
         return (
-          <Link key={s.href} href={s.href} aria-current={active ? "page" : undefined} className={cn(item, active ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+          <Link key={s.href} href={s.href} aria-current={active ? "page" : undefined} className={cn(item, active ? "bg-forest text-white shadow-sm [&_svg]:text-gold" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
             <Icon />
             {t(`ph.tabs.${s.key}` as Key)}
           </Link>
         );
       })}
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn(item, inMore ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+        <DropdownMenuTrigger className={cn(item, inMore ? "bg-forest text-white shadow-sm [&_svg]:text-gold" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
           {inMore ? (
             <>
               <inMore.icon />
@@ -163,7 +163,7 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
           {tab("/personal", t("ph.short.home"), Home)}
           {tab("/personal/udhar", t("ph.tabs.udhar"), UserRoundPlus)}
           <div className="flex h-full items-start justify-center">
-            <button type="button" onClick={() => setEntryType("expense")} aria-label={t("ph.addEntry")} aria-haspopup="dialog" className="-mt-6 flex size-[60px] items-center justify-center rounded-[20px] bg-primary text-primary-foreground shadow-lg shadow-primary/35 ring-4 ring-card transition-transform active:scale-95">
+            <button type="button" onClick={() => setEntryType("expense")} aria-label={t("ph.addEntry")} aria-haspopup="dialog" className="-mt-6 flex size-[60px] items-center justify-center rounded-[20px] bg-hero text-gold shadow-lg shadow-indigo-950/35 ring-4 ring-card [&_svg]:text-gold transition-transform active:scale-95">
               <Plus className="size-8" strokeWidth={2.5} />
             </button>
           </div>

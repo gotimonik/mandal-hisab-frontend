@@ -53,7 +53,6 @@ function UpadCalc() {
         <Field label="Months until returned" suffix="months" value={months} onChange={setMonths} />
       </div>
       <div className="bg-hero relative flex flex-col justify-center overflow-hidden rounded-3xl p-4 text-white sm:p-6">
-        <div aria-hidden className="pointer-events-none absolute -top-16 -right-14 size-48 rounded-full bg-white/10" />
         <div className="relative grid grid-cols-2 gap-2">
           <div className="col-span-2">
             <Result big label="Interest every month" value={inr(perMonth)} />
@@ -86,7 +85,6 @@ function SavingsCalc() {
         <Field label="How long the Mandal runs" value={years} onChange={setYears} suffix="years" />
       </div>
       <div className="bg-hero-green relative flex flex-col justify-center overflow-hidden rounded-3xl p-4 text-white sm:p-6">
-        <div aria-hidden className="pointer-events-none absolute -top-16 -right-14 size-48 rounded-full bg-white/10" />
         <div className="relative grid grid-cols-2 gap-2">
           <div className="col-span-2">
             <Result big label={`Collected over ${months} months`} value={inr(n * h * months)} />

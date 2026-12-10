@@ -38,8 +38,7 @@ export default async function AccountPage() {
     <>
       <PageHeader title={t("setx.acc.title")} description={t("setx.acc.desc")} />
 
-      <section className="bg-hero relative mb-5 flex items-center gap-4 overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20 sm:p-6">
-        <div className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-white/10" />
+      <section className="bg-hero relative mb-5 flex items-center gap-4 overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-indigo-950/20 sm:p-6">
         <MemberAvatar name={me.user.name} className="relative size-14 bg-white/20 text-lg text-white dark:bg-white/20 dark:text-white" />
         <div className="relative min-w-0">
           <p className="truncate text-xl font-extrabold tracking-tight sm:text-2xl">{me.user.name}</p>

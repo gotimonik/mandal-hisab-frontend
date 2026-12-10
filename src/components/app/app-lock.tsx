@@ -127,7 +127,7 @@ export function AppLock() {
         <h1 id="lock-title" className="text-2xl font-extrabold tracking-tight">{t("native.lockedTitle")}</h1>
         <p className="mt-1 text-sm text-white/85">{t("native.lockedDesc")}</p>
       </div>
-      <Button size="lg" onClick={() => void unlock()} disabled={busy} className="h-12 min-w-48 rounded-2xl bg-white text-base text-primary hover:bg-white/90">
+      <Button size="lg" onClick={() => void unlock()} disabled={busy} className="h-12 min-w-48 rounded-2xl bg-gold text-base font-bold text-gold-foreground hover:bg-gold/90">
         {busy ? <Loader2 className="animate-spin" /> : <Fingerprint />} {t("native.unlock")}
       </Button>
       <form action={logoutAction}>

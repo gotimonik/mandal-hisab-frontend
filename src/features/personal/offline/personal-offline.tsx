@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, CloudOff, Loader2, RefreshCw, TriangleAlert, X } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, CloudOff, Loader2, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/app/money";
@@ -17,7 +18,7 @@ import type { Book } from "../entry-dialog";
 import { BottomBar } from "../personal-nav";
 import type { AccountUser } from "@/components/app/account-menu";
 import { lookup, toPEntry } from "./model";
-import { dismissOp, onServerChanged, setOnline, setTranslator, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
+import { GUEST, dismissOp, onGuestClaimed, onServerChanged, setOnline, setTranslator, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
 
 const WARMED = "mh-sw-warmed";
 
@@ -92,7 +93,7 @@ function opLine(t: T, op: Op, s: ReturnType<typeof usePersonalStore>) {
  * change and every minute. Shows a small button while offline or while changes wait to be sent,
  * which opens the list (and any change the server didn't accept).
  */
-export function PersonalOffline() {
+export function PersonalOffline({ guest = false }: { guest?: boolean }) {
   const t = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -100,10 +101,21 @@ export function PersonalOffline() {
   const [open, setOpen] = useState(false);
 
   // messages for changes this device refuses, in the person's language
-  useEffect(() => setTranslator((k) => t(`phOff.msg.${k}` as Key)), [t]);
+  useEffect(() => setTranslator((k) => (k === "guestBook" ? t("phGuest.bookName") : t(`phOff.msg.${k}` as Key))), [t]);
+
+  // the hisab made on this phone without an account has moved into the account
+  useEffect(
+    () =>
+      onGuestClaimed(({ book }) => {
+        toast.success(book ? t("phGuest.claimedBook", { name: book }) : t("phGuest.claimedMain"), { duration: 8000 });
+      }),
+    [t],
+  );
 
   useEffect(() => {
-    startPersonalOffline();
+    // opened without an account (also the copy kept for offline use): stay so when back online
+    if (guest && !document.cookie.includes("mh_guest=")) document.cookie = `mh_guest=1; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${location.protocol === "https:" ? "; secure" : ""}`;
+    startPersonalOffline({ guest });
     const on = () => setOnline(true);
     const off = () => setOnline(false);
     const front = () => document.visibilityState === "visible" && void syncPersonal();
@@ -117,7 +129,7 @@ export function PersonalOffline() {
       document.removeEventListener("visibilitychange", front);
       window.clearInterval(id);
     };
-  }, []);
+  }, [guest]);
 
   // the service worker (public/sw.js) keeps every Personal Hisab screen, so pages open with no internet too
   useEffect(() => {
@@ -169,6 +181,9 @@ export function PersonalOffline() {
     if (seen.current && refused.some((o) => !seen.current!.has(o.seq))) toast.warning(t("phOff.refusedToast"), { action: { label: t("phOff.title"), onClick: () => setOpen(true) } });
     seen.current = now;
   }, [refused, t]);
+
+  // without an account nothing is sent, so there's nothing "waiting": say where it's kept instead
+  if (guest || s.user === GUEST) return <GuestBanner />;
 
   const show = !s.online || waiting.length > 0 || refused.length > 0;
   const label = refused.length ? t("phOff.notSaved", { n: refused.length }) : waiting.length ? (s.syncing && s.online ? t("phOff.sending") : t("phOff.waiting", { n: waiting.length })) : t("phOff.offline");
@@ -255,5 +270,32 @@ export function PersonalOffline() {
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+/** Personal Hisab without an account: it's kept on this phone; an account keeps it safe (and everything moves across). */
+function GuestBanner() {
+  const t = useT();
+  const next = encodeURIComponent("/personal");
+  return (
+    <div className="bg-hero no-print mb-4 flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-gold">
+          <Smartphone className="size-[18px]" />
+        </span>
+        <p className="min-w-0 flex-1 text-sm text-white/75">
+          <b className="block font-semibold text-white">{t("phGuest.title")}</b>
+          {t("phGuest.desc")}
+        </p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <Link href={`/register?next=${next}`} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-gold px-4 text-sm font-bold text-gold-foreground hover:bg-gold/90 sm:flex-none">
+          {t("phGuest.create")}
+        </Link>
+        <Link href={`/login?next=${next}`} className="inline-flex h-10 flex-1 items-center justify-center rounded-xl px-4 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10 sm:flex-none">
+          {t("phGuest.signIn")}
+        </Link>
+      </div>
+    </div>
   );
 }

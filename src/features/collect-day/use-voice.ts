@@ -8,11 +8,13 @@ interface Recognition {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onresult: ((e: { resultIndex?: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
+  onspeechend?: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 }
 type RecognitionCtor = new () => Recognition;
 
@@ -55,13 +57,32 @@ export function voiceErrorKey(error: string | null): "voiceErrBlocked" | "voiceE
   return "voiceNo";
 }
 
-/** Say a name and an amount; `onText` gets what was heard. `supported` is false where the phone can't do it. */
-export function useVoice(lang: string, onText: (text: string) => void) {
+/** What the mic is doing: listening, or working out what was said (before `onText`). */
+export type VoicePhase = "idle" | "listening" | "thinking";
+
+/**
+ * Say a name and an amount; `onText` gets what was heard — the phone's best guess, and all its
+ * guesses (up to 3) so the caller can pick the one that makes most sense. `heard`: the words so far,
+ * while speaking (where the phone gives them). `supported` is false where the phone can't do it.
+ */
+export function useVoice(lang: string, onText: (text: string, guesses: string[]) => void) {
   const [supported, setSupported] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [phase, setPhase] = useState<VoicePhase>("idle");
+  const [heard, setHeard] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const rec = useRef<Recognition | null>(null);
+  const listening = phase !== "idle";
+  const setListening = useCallback((on: boolean) => {
+    setPhase(on ? "listening" : "idle");
+    if (on) setHeard("");
+  }, []);
   const cb = useRef(onText);
+  /** tapped Cancel: whatever comes back now is thrown away */
+  const cancelled = useRef(false);
+  const deliver = useCallback((text: string, guesses: string[]) => {
+    if (cancelled.current) return;
+    cb.current(text, guesses.length ? guesses : [text]);
+  }, []);
+  const rec = useRef<Recognition | null>(null);
   useEffect(() => {
     cb.current = onText;
   }, [onText]);
@@ -119,8 +140,8 @@ export function useVoice(lang: string, onText: (text: string) => void) {
         void speech.stop().catch(() => undefined);
         void speech.removeAllListeners().catch(() => undefined);
         setListening(false);
-        if (text.trim()) cb.current(text.trim());
-        else setError("no-speech");
+        if (text.trim()) deliver(text.trim(), [text.trim()]);
+        else if (!cancelled.current) setError("no-speech");
       };
       iosFinish.current = finish;
       await speech.removeAllListeners().catch(() => undefined);
@@ -128,6 +149,7 @@ export function useVoice(lang: string, onText: (text: string) => void) {
         const t = d.matches?.[0];
         if (!t) return;
         text = t;
+        setHeard(t);
         clearTimeout(pause);
         pause = setTimeout(finish, 1600); // a short pause after speaking: that's the end
       });
@@ -150,24 +172,26 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     const listen = async (locale: string): Promise<void> => {
       setListening(true);
       try {
-        const r = await speech.start({ language: locale, maxResults: 1, partialResults: false, popup: false });
-        const text = r.matches?.[0] ?? "";
-        if (text) cb.current(text);
-        else setError("no-speech");
+        const r = await speech.start({ language: locale, maxResults: 3, partialResults: false, popup: false });
+        const guesses = (r.matches ?? []).filter(Boolean);
+        if (guesses[0]) deliver(guesses[0], guesses);
+        else if (!cancelled.current) setError("no-speech");
       } catch (e) {
         const msg = String((e as Error)?.message ?? e).toLowerCase();
         // Gujarati / Hindi not offered on this phone: listen again in Indian English
         const next = nextLocale(locale);
         if (msg.includes("language") && next) return listen(next);
+        if (cancelled.current) return;
         setError(msg.includes("no match") || msg.includes("didn't understand") || msg.includes("no speech") ? "no-speech" : msg.includes("permission") ? "not-allowed" : msg.includes("network") ? "network" : "other");
       } finally {
         setListening(false);
       }
     };
     await listen(wanted);
-  }, [lang]);
+  }, [lang, deliver, setListening]);
 
   const start = useCallback(() => {
+    cancelled.current = false;
     if (isNativeApp()) return void startNative();
     const Ctor = recognitionCtor();
     if (!Ctor) return;
@@ -175,17 +199,39 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     const listen = (locale: string) => {
       const r = new Ctor();
       r.lang = locale;
-      r.interimResults = false;
-      r.maxAlternatives = 1;
+      // the words show while speaking; up to 3 guesses at the end, to pick the one that makes sense
+      r.interimResults = true;
+      r.maxAlternatives = 3;
       let failed: string | null = null;
+      let done = false;
+      let lastHeard = "";
       r.onresult = (e) => {
-        const text = e.results[0]?.[0]?.transcript ?? "";
-        if (text) cb.current(text);
+        const res = e.results[e.results.length - 1];
+        if (!res) return;
+        const first = res[0]?.transcript ?? "";
+        if (!res.isFinal) {
+          lastHeard = first;
+          setHeard(first);
+          return;
+        }
+        const guesses = Array.from({ length: res.length }, (_, i) => res[i]?.transcript ?? "").filter((x) => x.trim());
+        if (guesses[0] && !done) {
+          done = true;
+          setPhase("thinking");
+          deliver(guesses[0].trim(), guesses.map((x) => x.trim()));
+        }
       };
+      // stopped talking: show that it's working out what was said
+      r.onspeechend = () => setPhase((p) => (p === "listening" ? "thinking" : p));
       r.onerror = (e) => {
         failed = e.error;
       };
       r.onend = () => {
+        // some browsers end without a final result: use the last words shown
+        if (!done && !failed && lastHeard.trim()) {
+          done = true;
+          deliver(lastHeard.trim(), [lastHeard.trim()]);
+        }
         // Gujarati / Hindi not offered on this phone: listen again in Indian English
         const next = nextLocale(locale);
         if (failed === "language-not-supported" && next) return listen(next);
@@ -199,7 +245,7 @@ export function useVoice(lang: string, onText: (text: string) => void) {
           }
           setSupported(false);
         }
-        setError(failed);
+        if (!cancelled.current) setError(done ? null : failed);
         setListening(false);
       };
       rec.current = r;
@@ -211,9 +257,11 @@ export function useVoice(lang: string, onText: (text: string) => void) {
       }
     };
     listen(LOCALE[lang] ?? "en-IN");
-  }, [lang, startNative]);
+  }, [lang, startNative, deliver, setListening]);
 
+  /** "Done": stop listening and use what was said */
   const stop = useCallback(() => {
+    setPhase((p) => (p === "listening" ? "thinking" : p));
     if (isNativeApp()) {
       // iPhone: stopping is how the words get used
       if (iosFinish.current) return iosFinish.current();
@@ -221,7 +269,20 @@ export function useVoice(lang: string, onText: (text: string) => void) {
     }
     rec.current?.stop();
   }, []);
+  /** "Cancel": stop listening and use nothing */
+  const cancel = useCallback(() => {
+    cancelled.current = true;
+    setListening(false);
+    setError(null);
+    if (isNativeApp()) {
+      iosFinish.current?.();
+      return void nativeSpeech().stop().catch(() => undefined);
+    }
+    if (rec.current?.abort) rec.current.abort();
+    else rec.current?.stop();
+  }, [setListening]);
+
   /** iPhone app: voice is in English only (say "milk 120 cash") */
   const englishOnly = typeof window !== "undefined" && isNativeApp() && nativePlatform() === "ios";
-  return { supported, listening, error, start, stop, englishOnly };
+  return { supported, listening, phase, heard, error, start, stop, cancel, englishOnly };
 }

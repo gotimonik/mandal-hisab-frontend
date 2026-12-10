@@ -13,6 +13,7 @@ import { Field, FormError } from "@/components/app/field";
 import { registerAction } from "@/app/actions/auth";
 import { AuthCard } from "./auth-card";
 import { SocialSignIn, useSocialAvailable } from "./social-sign-in";
+import { useGuestData } from "@/features/personal/guest-start";
 import { AuthSwitch, PasswordInput } from "./auth-switch";
 import { RegisterSchema } from "./schemas";
 import { useT } from "@/i18n/client";
@@ -22,7 +23,9 @@ export function RegisterForm() {
   const router = useRouter();
   const t = useT();
   const sp = useSearchParams();
-  const nextParam = sp.get("next");
+  // a hisab made on this phone without an account: after signing up, open Personal Hisab so it moves across
+  const guestData = useGuestData();
+  const nextParam = sp.get("next") ?? (guestData ? "/personal" : null);
   const next = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);

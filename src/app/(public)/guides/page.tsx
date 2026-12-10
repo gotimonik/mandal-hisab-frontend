@@ -72,7 +72,7 @@ export default function GuidesPage() {
         return (
           <Section key={c.id} id={c.id} tinted={i % 2 === 0} className="scroll-mt-32">
             <div className="mb-5 flex items-start gap-3 sm:mb-8">
-              <IconChip tone={c.tone} size="lg">
+              <IconChip brand tone={c.tone} size="lg">
                 <Library />
               </IconChip>
               <div className="min-w-0">

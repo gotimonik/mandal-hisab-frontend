@@ -300,7 +300,7 @@ export default function FeaturesPage() {
       <NativeRedirect />
       <PageHero eyebrow="Features" title="Everything your Mandal's hisab needs, in one place" description="From the first hapta to closing and settling the Mandal — members, savings, upad, interest, loans, expenses, withdrawals, cash book and reports, accurate to the paisa. And now Personal Hisab, for your own money.">
         <div className="flex flex-wrap gap-2">
-          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "bg-white text-primary hover:bg-white/90")}>
+          <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "bg-gold font-bold text-gold-foreground hover:bg-gold/90")}>
             Get started free <ArrowRight />
           </Link>
           <Link href="/download" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white")}>
@@ -322,7 +322,7 @@ export default function FeaturesPage() {
       <Container className="pt-10 sm:pt-14">
         <section id="new" aria-labelledby="new-title" className="scroll-mt-32 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] sm:p-7">
           <div className="mb-4 flex items-center gap-3">
-            <IconChip tone="amber" size="lg">
+            <IconChip brand tone="amber" size="lg">
               <Sparkles />
             </IconChip>
             <div>
@@ -349,7 +349,7 @@ export default function FeaturesPage() {
         {GROUPS.map((g) => (
           <section key={g.id} id={g.id} className="grid scroll-mt-32 grid-cols-1 gap-4 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] sm:p-7 lg:grid-cols-[18rem_1fr] lg:gap-8">
             <div className="flex flex-col gap-3">
-              <IconChip tone={g.tone} size="lg">
+              <IconChip brand tone={g.tone} size="lg">
                 {g.icon}
               </IconChip>
               <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">{g.title}</h2>
@@ -372,7 +372,7 @@ export default function FeaturesPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {SECURITY.map((s) => (
             <div key={s} className="flex items-start gap-3 rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/[0.06]">
-              <IconChip tone="emerald" size="sm">
+              <IconChip brand tone="emerald" size="sm">
                 <Lock />
               </IconChip>
               <p className="min-w-0 text-sm">{s}</p>
@@ -382,15 +382,14 @@ export default function FeaturesPage() {
       </Section>
 
       <Section>
-        <div className="bg-hero relative overflow-hidden rounded-3xl p-6 text-white shadow-lg shadow-primary/20 sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-white/10" />
+        <div className="bg-hero relative overflow-hidden rounded-3xl p-6 text-white shadow-lg shadow-indigo-950/20 sm:p-10">
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Ready to move your hisab off paper?</h2>
               <p className="mt-2 text-white/85">{site.pricing.headline}. Set up your Mandal in a few minutes.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "bg-white text-primary hover:bg-white/90")}>
+              <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "bg-gold font-bold text-gold-foreground hover:bg-gold/90")}>
                 Create your Mandal
               </Link>
               <Link href="/faq" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white")}>

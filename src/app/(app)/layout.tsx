@@ -6,6 +6,18 @@ import { AppLock } from "@/components/app/app-lock";
 import { PullToRefresh } from "@/components/app/pull-to-refresh";
 import { Suspense } from "react";
 import { HeaderAccount } from "@/components/app/header-account";
+import { isGuestVisit } from "@/lib/server/guest";
+import { GuestAccountLink } from "@/components/app/guest-account-link";
+
+/** The account menu — or, for Personal Hisab without an account, a "Create account" link. */
+async function AccountOrGuest() {
+  if (await isGuestVisit()) return <GuestAccountLink />;
+  return <HeaderAccount />;
+}
+/** Push notifications need an account. */
+async function PushIfSignedIn() {
+  return (await isGuestVisit()) ? null : <NativePush />;
+}
 
 /** The signed-in app is private: keep it out of search results. */
 export const metadata = { robots: NO_INDEX };
@@ -17,11 +29,13 @@ export default function SimpleLayout({ children }: LayoutProps<"/">) {
         <SimpleHeader
           account={
             <Suspense fallback={<span aria-hidden className="size-8 rounded-full bg-muted" />}>
-              <HeaderAccount />
+              <AccountOrGuest />
             </Suspense>
           }
         />
-        <NativePush />
+        <Suspense fallback={null}>
+          <PushIfSignedIn />
+        </Suspense>
         <AppLock />
         <PullToRefresh />
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">{children}</main>

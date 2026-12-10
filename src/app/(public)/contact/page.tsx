@@ -13,7 +13,7 @@ export const metadata = pageMeta({ title: "Contact us", description: "Questions 
 function ContactCard({ icon, tone, title, value, href, note, external }: { icon: React.ReactNode; tone: Tone; title: string; value: string; href?: string; note?: string; external?: boolean }) {
   const inner = (
     <>
-      <IconChip tone={tone}>{icon}</IconChip>
+      <IconChip brand tone={tone}>{icon}</IconChip>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-medium text-muted-foreground">{title}</span>
         <span className="block font-semibold break-words">

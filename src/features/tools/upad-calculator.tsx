@@ -66,7 +66,7 @@ export function UpadCalculator({ defaultRate, defaultMonths }: { defaultRate: st
       </section>
 
       {ok && (
-        <section className="bg-hero-warm rounded-3xl p-5 text-white shadow-lg shadow-orange-500/20">
+        <section className="bg-hero-warm rounded-3xl p-5 text-white shadow-lg shadow-indigo-950/20">
           <p className="text-sm text-white/85">{t("ucalc.interestFirst")}</p>
           <p className="text-3xl font-extrabold tabular-nums">{money.fmt(interestOn(a, r))}</p>
           {n > 0 && plan.length > 0 ? (

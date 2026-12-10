@@ -137,10 +137,10 @@ export default function BenefitsPage() {
         <Section key={a.id} id={a.id} tinted={i % 2 === 1}>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[20rem_1fr] lg:gap-12">
             <div className="flex flex-col gap-3">
-              <IconChip tone={a.tone} size="lg">
+              <IconChip brand tone={a.tone} size="lg">
                 {a.icon}
               </IconChip>
-              <p className="text-xs font-bold tracking-wider text-primary uppercase">{a.who}</p>
+              <p className="text-sm font-semibold text-primary">{a.who}</p>
               <h2 className="text-[1.4rem] leading-tight font-extrabold tracking-tight text-balance sm:text-3xl">{a.headline}</h2>
               <p className="text-sm text-pretty text-muted-foreground sm:text-base">{a.intro}</p>
             </div>
@@ -195,7 +195,7 @@ export default function BenefitsPage() {
       <Section tinted>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="flex flex-col gap-3 rounded-3xl bg-card p-6 shadow-card ring-1 ring-foreground/[0.06]">
-            <IconChip tone="amber">
+            <IconChip brand tone="amber">
               <HandCoins />
             </IconChip>
             <h2 className="text-xl font-bold">What MandalHisab doesn&apos;t do</h2>
@@ -205,7 +205,7 @@ export default function BenefitsPage() {
             </p>
           </div>
           <div className="flex flex-col gap-3 rounded-3xl bg-card p-6 shadow-card ring-1 ring-foreground/[0.06]">
-            <IconChip tone="sky">
+            <IconChip brand tone="sky">
               <UserCheck />
             </IconChip>
             <h2 className="text-xl font-bold">See it for yourself</h2>

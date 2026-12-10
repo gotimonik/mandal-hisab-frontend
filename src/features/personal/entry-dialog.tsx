@@ -15,10 +15,11 @@ import { IconChip } from "@/components/app/bits";
 import { Money } from "@/components/app/money";
 import { dropQueryParam } from "@/components/app/form-dialog";
 import { apiMutate } from "@/lib/api-client";
-import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError, personalRequest, usePersonalStore } from "./offline/store";
+import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError, isGuest, personalRequest, usePersonalStore } from "./offline/store";
 import { nextDue } from "./offline/local";
-import { useVoice, voiceErrorKey } from "@/features/collect-day/use-voice";
-import { parseSpokenEntry } from "./voice-entry";
+import { useVoice } from "@/features/collect-day/use-voice";
+import { bestSpokenEntry } from "./voice-entry";
+import { VoicePanel, type VoiceResult } from "./voice-panel";
 import { dropBill, isLocalBill, keepBill, openBill } from "./offline/bills";
 import { apiRead, scanPersonalBill } from "@/app/actions/api";
 import { track } from "@/lib/analytics";
@@ -159,10 +160,18 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
     else toast.warning(t("ph.bill.noTotal"));
   };
 
+  /** what voice understood, shown back to check (and what the form held before, for "Clear") */
+  const [voiceResult, setVoiceResult] = useState<VoiceResult | null>(null);
+  const beforeVoice = useRef<{ type: ManualType; amount: string; categoryId: string; walletId: string; note: string } | null>(null);
+
   /** quick add by voice: "doodh 120 cash" fills the amount, category, wallet and note */
   const onHeard = useCallback(
-    (text: string) => {
-      const v = parseSpokenEntry(text, { wallets: allWallets, categories: allCategories }, (c) => categoryName(t, c), (w) => walletName(t, w));
+    (text: string, guesses: string[]) => {
+      // of the phone's guesses, the one that makes most sense (an amount, a category, a wallet)
+      const best = bestSpokenEntry(guesses.length ? guesses : [text], { wallets: allWallets, categories: allCategories }, (c) => categoryName(t, c), (w) => walletName(t, w));
+      if (!best) return;
+      const v = best.entry;
+      beforeVoice.current ??= { type, amount, categoryId, walletId, note };
       if (v.type !== type) setType(v.type);
       if (v.amountPaise) setAmount(paiseToRupeeInput(v.amountPaise));
       setCategoryId(v.categoryId ?? defaultCategory(v.type) ?? "");
@@ -170,13 +179,33 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
       if (v.note) setNote(v.note);
       setError(null);
       setAmountError(null);
-      if (v.amountPaise) toast.success(t("ph.entry.voiceHeard", { text }));
-      else toast.warning(t("ph.entry.voiceNone"));
+      const cat = v.categoryId ? allCategories.find((c) => c._id === v.categoryId) : undefined;
+      const wal = v.walletId ? allWallets.find((w) => w._id === v.walletId) : undefined;
+      const usual = allWallets.find((w) => w._id === walletId);
+      setVoiceResult({ text: best.text, amountPaise: v.amountPaise, type: v.type, category: cat ? categoryName(t, cat) : null, wallet: wal ? walletName(t, wal) : null, usualWallet: usual ? walletName(t, usual) : null });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allWallets, allCategories, type, t],
+    [allWallets, allCategories, type, amount, categoryId, walletId, note, t],
   );
   const voice = useVoice(lang, onHeard);
+  /** listen (again): what voice showed last goes away until there's something new */
+  const listen = () => {
+    setVoiceResult(null);
+    voice.start();
+  };
+  /** put the form back as it was before voice filled it */
+  const clearVoice = () => {
+    const b = beforeVoice.current;
+    if (b) {
+      setType(b.type);
+      setAmount(b.amount);
+      setCategoryId(b.categoryId);
+      setWalletId(b.walletId);
+      setNote(b.note);
+    }
+    beforeVoice.current = null;
+    setVoiceResult(null);
+  };
   const autoListen = useRef(!!defaults?.listen && !entry);
   useEffect(() => {
     if (autoListen.current && voice.supported) {
@@ -312,12 +341,12 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0"
-              className={cn("h-20 border-0 bg-muted/60 px-12 text-[44px] font-extrabold tracking-tight md:h-20 md:text-[40px]", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}
+              className={cn("h-20 border-0 bg-muted/60 px-12 text-[44px] font-extrabold tracking-tight md:h-20 md:text-[40px]", voiceResult?.amountPaise && "ring-2 ring-emerald-500/50", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}
             />
             {!entry && type !== "transfer" && voice.supported && (
               <button
                 type="button"
-                onClick={() => (voice.listening ? voice.stop() : voice.start())}
+                onClick={() => (voice.listening ? voice.stop() : listen())}
                 aria-label={t("ph.entry.voice")}
                 aria-pressed={voice.listening}
                 className={cn("absolute top-1/2 right-2.5 flex size-12 -translate-y-1/2 items-center justify-center rounded-full transition-colors [&_svg]:size-6", voice.listening ? "animate-pulse bg-destructive text-white" : "bg-card text-primary shadow-sm ring-1 ring-border hover:bg-muted")}
@@ -326,9 +355,10 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
               </button>
             )}
           </div>
-          {voice.listening && <p className="text-sm font-medium text-primary">{t(voice.englishOnly ? "ph.entry.voiceListeningEn" : "ph.entry.voiceListening")}</p>}
-          {!voice.listening && !voice.error && voice.supported && voice.englishOnly && !entry && type !== "transfer" && <p className="text-xs text-muted-foreground">{t("ph.entry.voiceIosNote")}</p>}
-          {!voice.listening && voiceErrorKey(voice.error) && <p className="max-w-sm text-xs text-amber-800 dark:text-amber-200">{t(`ph.entry.${voiceErrorKey(voice.error)!}`)}</p>}
+          {!voice.listening && !voice.error && !voiceResult && voice.supported && voice.englishOnly && !entry && type !== "transfer" && <p className="text-xs text-muted-foreground">{t("ph.entry.voiceIosNote")}</p>}
+          {!entry && voice.supported && (
+            <VoicePanel phase={voice.phase} heard={voice.heard} error={voice.error} englishOnly={voice.englishOnly} result={voiceResult} onDone={voice.stop} onCancel={voice.cancel} onRetry={listen} onClear={clearVoice} />
+          )}
         </Field>
 
         <div className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)] gap-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3">
@@ -517,7 +547,7 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
 
   useEffect(() => {
     // offline: no count to show (bills need the internet to upload)
-    if (navigator.onLine === false) return;
+    if (navigator.onLine === false || isGuest()) return;
     void apiRead<BillUsage>("/me/personal/bills/usage")
       .then((r) => r.ok && setUsage(r.data))
       .catch(() => {});
@@ -539,6 +569,18 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
     toast.message(t("phOff.billOffline"));
   };
 
+  /** Without an account: the bill stays on this phone (it's uploaded with its entry once there's an account) and is read here. */
+  const keepAndRead = async (prepared: File) => {
+    if (!user) return setError(t("phOff.msg.vNotReady"));
+    const kept = await keepBill(user, prepared);
+    if (bill && bill._id !== originalBillId) discard(bill._id);
+    fresh.current.add(kept._id);
+    onChange(kept);
+    const text = canReadOnDevice(prepared) ? await readBillOnDevice(prepared, lang, (s, p) => setStage({ s, p })) : null;
+    const reading = text && text.trim().length >= 4 ? { ...parseBillText(text, { today: todayISO(), categories }), isBill: true } : null;
+    onScanned({ bill: kept, reading, readError: reading ? null : prepared.type === "application/pdf" ? "pdf" : "local_failed", usage: usage ?? { used: 0, limit: 10, left: 10, reads: false } });
+  };
+
   const scan = async (file: File) => {
     setError(null);
     setBusy(true);
@@ -546,6 +588,7 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
     try {
       const prepared = await prepareBill(file);
       if (prepared.size > BILL_MAX_BYTES) return setError(t("ph.bill.tooBig"));
+      if (isGuest()) return await keepAndRead(prepared);
       if (navigator.onLine === false) return await keepOffline(prepared);
       const fd = new FormData();
       fd.set("file", prepared);

@@ -260,7 +260,7 @@ export interface Local {
 export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
 
 /** Messages the device can refuse with (keys in phOff.*). */
-export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vGoal";
+export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vGoal" | "guestBook";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const paise = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? rupeesToPaise(v) : null);

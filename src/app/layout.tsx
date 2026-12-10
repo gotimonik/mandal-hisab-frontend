@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter, Noto_Sans_Devanagari, Noto_Sans_Gujarati } from "next/font/google";
+import { Bricolage_Grotesque, Geist_Mono, Inter, Noto_Sans_Devanagari, Noto_Sans_Gujarati } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/sonner";
 import { NativeShell } from "@/components/app/native-shell";
@@ -20,6 +20,8 @@ const sans = Inter({ variable: "--font-sans", subsets: ["latin"], axes: ["opsz"]
 const gujarati = Noto_Sans_Gujarati({ variable: "--font-gujarati", subsets: ["gujarati"], preload: false, adjustFontFallback: false });
 // Hindi (Devanagari) letters, same idea.
 const devanagari = Noto_Sans_Devanagari({ variable: "--font-devanagari", subsets: ["devanagari"], preload: false, adjustFontFallback: false });
+// Headings and big figures: a grotesque with character, so the app feels like a brand of its own.
+const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"], display: "swap" });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -57,7 +59,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${gujarati.variable} ${devanagari.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${gujarati.variable} ${devanagari.variable} ${display.variable} ${mono.variable} h-full antialiased`}>
       <head>
         {/* Inside the iOS / Android app: mark the page before it paints, so website-only links stay hidden,
             and — when Face ID / fingerprint lock is on — keep the signed-in screens hidden until unlocked (AppLock).

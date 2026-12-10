@@ -375,7 +375,7 @@ export function BottomNavContent({ data }: { data: ShellData }) {
           onClick={() => setQuickOpen(true)}
           aria-label={t("shell.quickActions")}
           aria-haspopup="dialog"
-          className="bg-hero -mt-5 flex size-14 items-center justify-center rounded-2xl shadow-lg shadow-primary/40 ring-4 ring-background transition-transform active:scale-95"
+          className="bg-hero -mt-5 flex size-14 items-center justify-center rounded-2xl shadow-lg shadow-indigo-950/35 ring-4 ring-background transition-transform active:scale-95 [&_svg]:text-gold"
         >
           <Plus className="size-7" strokeWidth={2.5} />
         </button>

@@ -82,7 +82,7 @@ function Goals() {
         <EmptyState icon={<PiggyBank />} title={t("ph.goal.emptyTitle")} description={t("ph.goal.emptyDesc")} action={<GoalDialog />} />
       ) : (
         <div className="flex flex-col gap-3">
-          <section className="bg-hero flex items-center gap-4 rounded-3xl p-4 text-white shadow-lg shadow-primary/20">
+          <section className="bg-hero flex items-center gap-4 rounded-3xl p-4 text-white shadow-lg shadow-indigo-950/20">
             <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
               <PiggyBank className="size-6" />
             </span>

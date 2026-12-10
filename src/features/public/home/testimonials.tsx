@@ -14,7 +14,7 @@ export function Testimonials() {
       {list.length > 0 && <TestimonialSlider items={list} />}
       {named.length > 0 && (
         <div className="mx-auto mt-6 max-w-4xl text-center sm:mt-8">
-          <p className="mb-3 text-xs font-bold tracking-wider text-muted-foreground uppercase">Also keeping their Mandal&apos;s hisab on MandalHisab</p>
+          <p className="mb-3 text-sm font-semibold text-muted-foreground">Also keeping their Mandal&apos;s hisab on MandalHisab</p>
           <ul className="flex flex-wrap justify-center gap-2">
             {named.map((n) => (
               <li key={n} className="inline-flex items-center gap-2 rounded-full bg-card py-1.5 pr-3.5 pl-1.5 text-sm font-semibold shadow-card ring-1 ring-foreground/[0.06]">

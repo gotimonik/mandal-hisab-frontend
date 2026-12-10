@@ -1,4 +1,4 @@
-import { spokenNumber } from "@/lib/spoken-number";
+import { spokenAmount } from "@/lib/spoken-number";
 import type { PCategory, PWallet } from "./types";
 
 /**
@@ -41,6 +41,8 @@ const WALLET_WORDS: Record<string, string[]> = {
 };
 const UPI_APP_WORDS: Record<string, string[]> = { gpay: ["gpay", "googlepay", "google", "ગૂગલ"], phonepe: ["phonepe", "ફોનપે", "फोनपे"], paytm: ["paytm", "पेटीएम", "પેટીએમ"], bhim: ["bhim"] };
 
+/** Gujarati / Hindi digits as 0-9 (the amount reader works on these) */
+const digits = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966)).replace(/[૦-૯]/g, (d) => String(d.charCodeAt(0) - 0x0ae6));
 const norm = (s: string) => s.toLocaleLowerCase().replace(/[.,!?।]/g, " ").replace(/\s+/g, " ").trim();
 const words = (s: string) => norm(s).split(" ").filter(Boolean);
 const has = (ws: string[], list: string[]) => ws.some((w) => list.includes(w)) || list.some((x) => x.includes(" ") && ws.join(" ").includes(x));
@@ -55,9 +57,9 @@ export interface SpokenEntry {
 
 export function parseSpokenEntry(text: string, book: { wallets: PWallet[]; categories: PCategory[] }, label: (c: PCategory) => string, walletLabel: (w: PWallet) => string): SpokenEntry {
   const ws = words(text);
-  const spoken = spokenNumber(text);
+  const spoken = spokenAmount(text);
   const amountPaise = spoken ? Math.round(spoken.rupees * 100) : null;
-  const amountWords = new Set((spoken?.words ?? []).map((w) => norm(w)));
+  const amountWords = new Set((spoken?.words ?? []).map((w) => norm(digits(w))));
   const type: "expense" | "income" = has(ws, IN_WORDS) ? "income" : "expense";
 
   // a category: its own name said, else an everyday word for one of the starter ones
@@ -99,9 +101,30 @@ export function parseSpokenEntry(text: string, book: { wallets: PWallet[]; categ
   const walletWords = new Set([...Object.values(WALLET_WORDS).flat(), ...Object.values(UPI_APP_WORDS).flat(), ...(wallet ? [...words(wallet.name), ...words(walletLabel(wallet))] : [])]);
   const note = text
     .split(/\s+/)
-    .filter((w) => w && !amountWords.has(norm(w)) && !/^[₹\d०-९૦-૯][\d,.०-९૦-૯]*$/.test(w) && !(wallet && walletWords.has(norm(w))))
+    // the money's own words and digits go ("120", "₹120", "૧૨૦"); a quantity ("2 litre") stays
+    .filter((w) => w && !amountWords.has(norm(digits(w))) && !amountWords.has(norm(digits(w)).replace(/^₹/, "").replace(/,/g, "")) && !(wallet && walletWords.has(norm(w))))
     .join(" ")
     .trim();
 
   return { amountPaise, type, categoryId: category?._id ?? null, walletId: wallet?._id ?? null, note: note.slice(0, 120) };
+}
+
+/** How sure the reading is: an amount matters most, then a category and a wallet. */
+export function spokenScore(v: SpokenEntry): number {
+  return (v.amountPaise ? 4 : 0) + (v.categoryId ? 2 : 0) + (v.walletId ? 1 : 0);
+}
+
+/**
+ * The phone gives a few guesses of what was said ("milk 120 cash", "milk 1 20 cash" …): read each
+ * and keep the one that makes the most sense (an amount first, then a category and a wallet).
+ */
+export function bestSpokenEntry(texts: string[], book: { wallets: PWallet[]; categories: PCategory[] }, label: (c: PCategory) => string, walletLabel: (w: PWallet) => string): { text: string; entry: SpokenEntry } | null {
+  let best: { text: string; entry: SpokenEntry; score: number } | null = null;
+  for (const text of texts) {
+    if (!text.trim()) continue;
+    const entry = parseSpokenEntry(text, book, label, walletLabel);
+    const score = spokenScore(entry);
+    if (!best || score > best.score) best = { text, entry, score };
+  }
+  return best ? { text: best.text, entry: best.entry } : null;
 }

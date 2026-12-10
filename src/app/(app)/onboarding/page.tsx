@@ -47,9 +47,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       {/* greeting */}
-      <section className="bg-hero relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20 sm:p-6">
-        <div className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-white/10" />
-        <div className="pointer-events-none absolute right-16 -bottom-16 size-32 rounded-full bg-white/10" />
+      <section className="bg-hero relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-indigo-950/20 sm:p-6">
         <div className="relative flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">{t("dash.namaste", { name: me.user.name.split(" ")[0] })}</h1>

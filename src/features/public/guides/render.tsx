@@ -85,7 +85,7 @@ function Block({ b }: { b: GuideBlock }) {
       const t = TIP[b.tone ?? "tip"];
       return (
         <aside className={cn("mt-6 flex gap-3 rounded-2xl border p-4", t.cls)}>
-          <IconChip tone={t.tone} size="sm">
+          <IconChip brand tone={t.tone} size="sm">
             {t.icon}
           </IconChip>
           <div className="min-w-0">
@@ -148,7 +148,7 @@ export function GuideCard({ guide, className }: { guide: Guide; className?: stri
       href={`/guides/${guide.slug}`}
       className={cn("group flex h-full flex-col gap-2 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] transition hover:-translate-y-0.5 hover:ring-primary/30", className)}
     >
-      <p className="text-xs font-bold tracking-wider text-primary uppercase">{cat.title}</p>
+      <p className="text-sm font-semibold text-primary">{cat.title}</p>
       <h3 className="text-base leading-snug font-bold text-balance group-hover:text-primary">{guide.title}</h3>
       <p className="line-clamp-3 text-sm text-pretty text-muted-foreground">{guide.description}</p>
       <p className="mt-auto flex items-center gap-3 pt-2 text-xs text-muted-foreground">

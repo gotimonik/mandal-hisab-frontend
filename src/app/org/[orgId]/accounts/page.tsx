@@ -54,8 +54,7 @@ export default async function AccountsPage({ params }: PageProps<"/org/[orgId]/a
         }
       />
 
-      <section aria-label={t("acc.total")} className="bg-hero-green relative mb-5 overflow-hidden rounded-3xl p-5 shadow-lg shadow-emerald-600/15 sm:p-6">
-        <div className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-white/10" />
+      <section aria-label={t("acc.total")} className="bg-hero-green relative mb-5 overflow-hidden rounded-3xl p-5 shadow-lg shadow-indigo-950/20 sm:p-6">
         <p className="relative text-sm font-medium text-white/85">{t("acc.total")}</p>
         <Money paise={total} className="relative mt-0.5 block text-4xl font-extrabold tracking-tight" />
         <p className="relative mt-1 text-xs text-white/80">

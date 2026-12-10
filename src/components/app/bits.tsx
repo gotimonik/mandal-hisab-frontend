@@ -4,8 +4,8 @@ import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TONE_CHIP, avatarTone, initials, type Tone } from "@/lib/tones";
 
-/** Rounded coloured square holding an icon. */
-export function IconChip({ tone, children, size = "md", className }: { tone: Tone; children: ReactNode; size?: "sm" | "md" | "lg"; className?: string }) {
+/** Rounded coloured square holding an icon. `brand`: the website's midnight tile with a gold icon. */
+export function IconChip({ tone, children, size = "md", className, brand = false }: { tone: Tone; children: ReactNode; size?: "sm" | "md" | "lg"; className?: string; brand?: boolean }) {
   return (
     <span
       className={cn(
@@ -13,7 +13,7 @@ export function IconChip({ tone, children, size = "md", className }: { tone: Ton
         size === "sm" && "size-8 rounded-lg [&_svg]:size-4",
         size === "md" && "size-10 rounded-xl [&_svg]:size-5",
         size === "lg" && "size-12 rounded-2xl [&_svg]:size-6",
-        TONE_CHIP[tone],
+        brand ? "bg-forest text-gold" : TONE_CHIP[tone],
         className,
       )}
     >

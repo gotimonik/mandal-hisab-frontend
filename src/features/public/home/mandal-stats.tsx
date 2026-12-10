@@ -33,7 +33,7 @@ export async function MandalStats() {
     <section aria-label="MandalHisab in numbers" className="relative z-10 -mt-6 sm:-mt-10">
       <Container>
         <div className="rounded-3xl bg-card p-4 shadow-card ring-1 ring-foreground/[0.06] sm:rounded-[2rem] sm:p-7">
-          <p className="mb-3 text-center text-xs font-bold tracking-wider text-primary uppercase sm:mb-5">Mandals already keeping their hisab on MandalHisab</p>
+          <p className="mb-3 text-center text-sm font-semibold text-amber-700 sm:mb-5">Mandals already keeping their hisab on MandalHisab</p>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:flex lg:justify-around">
             {items.map((i) => (
               <div key={i.label} className="flex min-w-0 items-center gap-3 lg:flex-col lg:gap-1.5 lg:text-center">

@@ -105,7 +105,7 @@ export default async function GuidePage({ params }: PageProps<"/guides/[slug]">)
         {toc.length > 1 && (
           <aside className="no-print hidden lg:block">
             <nav aria-label="On this page" className="sticky top-24 rounded-2xl bg-card p-4 shadow-card ring-1 ring-foreground/[0.06]">
-              <p className="mb-2 text-xs font-bold tracking-wider text-muted-foreground uppercase">On this page</p>
+              <p className="mb-2 text-sm font-semibold text-muted-foreground">On this page</p>
               <ul className="flex flex-col gap-2 text-sm">
                 {toc.map((t) => (
                   <li key={t}>

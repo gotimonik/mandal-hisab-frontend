@@ -53,7 +53,7 @@ export default function FaqPage() {
           ))}
 
           <div className="flex flex-col gap-4 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] sm:flex-row sm:items-center sm:p-6">
-            <IconChip tone="indigo" size="lg">
+            <IconChip brand tone="indigo" size="lg">
               <MessageCircleQuestion />
             </IconChip>
             <div className="min-w-0 flex-1">

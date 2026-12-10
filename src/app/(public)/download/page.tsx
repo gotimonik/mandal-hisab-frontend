@@ -19,7 +19,7 @@ function Steps({ tone, icon, title, steps }: { tone: "emerald" | "sky"; icon: Re
   return (
     <div className="flex h-full flex-col gap-4 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] sm:p-6">
       <div className="flex items-center gap-3">
-        <IconChip tone={tone}>{icon}</IconChip>
+        <IconChip brand tone={tone}>{icon}</IconChip>
         <h3 className="text-lg font-bold">{title}</h3>
       </div>
       <ol className="flex flex-col gap-3">

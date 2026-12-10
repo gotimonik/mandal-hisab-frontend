@@ -21,7 +21,7 @@ export function Section({ id, children, className, tinted = false }: { id?: stri
 export function SectionHeading({ eyebrow, title, description, center = false, className }: { eyebrow?: ReactNode; title: ReactNode; description?: ReactNode; center?: boolean; className?: string }) {
   return (
     <div className={cn("mb-5 max-w-2xl sm:mb-10", center && "mx-auto text-center", className)}>
-      {eyebrow && <p className="mb-2 text-xs font-bold tracking-wider text-primary uppercase">{eyebrow}</p>}
+      {eyebrow && <p className="mb-2 text-sm font-semibold text-primary">{eyebrow}</p>}
       <h2 className="text-[1.4rem] leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">{title}</h2>
       {description && <p className="mt-2 text-sm text-pretty text-muted-foreground sm:mt-3 sm:text-lg">{description}</p>}
     </div>
@@ -33,12 +33,11 @@ export function PageHero({ eyebrow, title, description, children, tone = "indigo
   const bg = tone === "green" ? "bg-hero-green" : tone === "warm" ? "bg-hero-warm" : "bg-hero";
   return (
     <section className={cn("relative overflow-hidden text-white", bg)}>
-      <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-white/10" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-32 left-1/3 size-72 rounded-full bg-white/10" />
+      <div aria-hidden className="bg-ledger-lines pointer-events-none absolute inset-0" />
       <Container className="relative py-10 sm:py-20">
-        {eyebrow && <p className="mb-2 text-xs font-bold tracking-wider text-white/80 uppercase">{eyebrow}</p>}
-        <h1 className="max-w-3xl text-[1.85rem] leading-tight font-extrabold tracking-tight text-balance sm:text-5xl">{title}</h1>
-        {description && <p className="mt-3 max-w-2xl text-sm text-pretty text-white/85 sm:mt-4 sm:text-lg">{description}</p>}
+        {eyebrow && <p className="mb-2 text-sm font-semibold text-[#f2b441]">{eyebrow}</p>}
+        <h1 className="max-w-3xl text-[2rem] leading-[1.08] font-extrabold tracking-[-0.03em] text-balance sm:text-5xl">{title}</h1>
+        {description && <p className="mt-3 max-w-2xl text-sm text-pretty text-white/70 sm:mt-4 sm:text-lg">{description}</p>}
         {children && <div className="mt-6">{children}</div>}
       </Container>
     </section>
@@ -49,7 +48,7 @@ export function PageHero({ eyebrow, title, description, children, tone = "indigo
 export function FeatureCard({ icon, tone, title, children, className }: { icon: ReactNode; tone: Tone; title: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn("flex h-full flex-col gap-3 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06]", className)}>
-      <IconChip tone={tone}>{icon}</IconChip>
+      <IconChip brand tone={tone}>{icon}</IconChip>
       <h3 className="text-base font-bold">{title}</h3>
       <div className="text-sm text-pretty text-muted-foreground">{children}</div>
     </div>

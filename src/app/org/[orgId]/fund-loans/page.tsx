@@ -75,8 +75,7 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
           </>
         }
       />
-      <section aria-label={tr("ax.upadTotals")} className="bg-hero-warm relative mb-5 overflow-hidden rounded-3xl p-5 shadow-lg shadow-orange-500/20">
-        <div className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-white/10" />
+      <section aria-label={tr("ax.upadTotals")} className="bg-hero-warm relative mb-5 overflow-hidden rounded-3xl p-5 shadow-lg shadow-indigo-950/20">
         <div className="relative flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-white/85">{tr("upad.givenOut")}</p>

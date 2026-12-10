@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseSpokenEntry } from "@/features/personal/voice-entry";
-import { spokenNumber } from "@/lib/spoken-number";
+import { bestSpokenEntry, parseSpokenEntry } from "@/features/personal/voice-entry";
+import { spokenAmount, spokenNumber } from "@/lib/spoken-number";
 import { emi, fd, sip } from "@/features/personal/money-math";
 import type { PCategory, PWallet } from "@/features/personal/types";
 
@@ -67,5 +67,33 @@ describe("money tools", () => {
     expect(emi(12_000, 0, 12).emi).toBe(1_000);
     expect(Math.round(sip(1_000, 12, 1).value)).toBe(12_809);
     expect(Math.round(fd(100_000, 7, 1).value)).toBe(107_186);
+  });
+});
+
+describe("voice: the right amount, from the best guess", () => {
+  const amt = (t: string) => spokenAmount(t)?.rupees ?? null;
+  it("skips quantities and prefers the number said with rupees", () => {
+    expect(amt("milk 2 litre 120")).toBe(120);
+    expect(amt("2 kilo sugar 90 rupees")).toBe(90);
+    expect(amt("દૂધ 2 લીટર 120 રોકડ")).toBe(120);
+    expect(amt("₹450 for 3 packets")).toBe(450);
+    expect(amt("petrol 500")).toBe(500);
+    expect(amt("nothing")).toBeNull();
+  });
+  it("reads hundreds the way they're said in Indian English", () => {
+    expect(amt("milk one twenty cash")).toBe(120);
+    expect(amt("two fifty petrol")).toBe(250);
+    expect(amt("twenty five thousand")).toBe(25_000);
+    expect(amt("one hundred twenty")).toBe(120);
+  });
+  it("keeps the quantity in the note, not the money", () => {
+    expect(parse("milk 2 litre 120 cash")).toMatchObject({ amountPaise: 12_000, walletId: "w1", note: "milk 2 litre" });
+    expect(parse("पेट्रोल ५०० बैंक").note).toBe("पेट्रोल");
+  });
+  it("of the phone's guesses, keeps the one with an amount, category and wallet", () => {
+    const best = bestSpokenEntry(["mill 120", "milk 120 cash", "milk cash"], book, (k) => k.name, (x) => x.name);
+    expect(best?.text).toBe("milk 120 cash");
+    expect(best?.entry).toMatchObject({ amountPaise: 12_000, categoryId: "c1", walletId: "w1" });
+    expect(bestSpokenEntry([""], book, (k) => k.name, (x) => x.name)).toBeNull();
   });
 });

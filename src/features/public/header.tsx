@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
@@ -14,11 +14,23 @@ import { PUBLIC_NAV } from "./nav-links";
 export function PublicHeader({ actions, mobileActions, language }: { actions: ReactNode; mobileActions: ReactNode; language?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const path = usePathname();
+  // On the home page the bar takes the hero's midnight colour until the hero has scrolled away.
+  const [onHero, setOnHero] = useState(path === "/");
+  useEffect(() => {
+    const hero = path === "/" ? document.getElementById("home-hero") : null;
+    const update = () => setOnHero(!!hero && hero.getBoundingClientRect().bottom > 64);
+    const first = requestAnimationFrame(update);
+    if (hero) window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      cancelAnimationFrame(first);
+      window.removeEventListener("scroll", update);
+    };
+  }, [path]);
   const active = (href: string) => !href.includes("#") && (href === "/" ? path === "/" : path.startsWith(href));
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-border/60 bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header className={cn("no-print sticky top-0 z-40 border-b border-border/60 bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-md transition-colors duration-300", onHero && "header-on-hero")}>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
-        <BrandMark />
+        <BrandMark light={onHero} />
         <nav aria-label="Main" className="ml-6 hidden items-center gap-1 lg:flex [.native-app_&]:!hidden">
           {PUBLIC_NAV.map((l) => (
             <Link key={l.href} href={l.href} aria-current={active(l.href) ? "page" : undefined} className={cn("rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground", active(l.href) && "text-foreground")}>

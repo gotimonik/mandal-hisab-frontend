@@ -47,10 +47,12 @@ export function OfflineBanner() {
   }, []);
 
   if (!offline) return null;
+  // Personal Hisab without an account: nothing is sent anyway (document.cookie is read on the device only)
+  const guest = personal && typeof document !== "undefined" && document.cookie.includes("mh_guest=");
   return (
     <div role="status" className="fixed inset-x-0 top-0 z-[150] flex items-center justify-center gap-2 bg-amber-500 px-4 pt-[calc(env(safe-area-inset-top)+0.4rem)] pb-1.5 text-center text-xs font-semibold text-amber-950 shadow">
       <WifiOff className="size-3.5 shrink-0" />
-      <span>{personal ? "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — Personal Hisab still saves on this phone and sends when you’re back online." : "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — changes can’t be saved until you’re back online."}</span>
+      <span>{personal && guest ? "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — Personal Hisab works as usual, on this phone." : personal ? "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — Personal Hisab still saves on this phone and sends when you’re back online." : "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — changes can’t be saved until you’re back online."}</span>
     </div>
   );
 }

@@ -51,8 +51,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
       <NextMeeting orgId={orgId} meeting={data.nextMeeting} />
       <PushStatus variant="nudge" className="mb-3" />
       {data.savings && (
-        <section aria-label="My savings" className="bg-hero relative mb-3 overflow-hidden rounded-3xl p-5 shadow-lg shadow-primary/20">
-          <div className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-white/10" />
+        <section aria-label="My savings" className="bg-hero relative mb-3 overflow-hidden rounded-3xl p-5 shadow-lg shadow-indigo-950/20">
           <Link href={`/org/${orgId}/my`} className="relative block">
             <p className="text-sm font-medium text-white/85">{tr("mdash.mySavings")}</p>
             <p className="text-4xl font-extrabold tracking-tight tabular-nums">{money.short(data.savings.balancePaise)}</p>
@@ -61,7 +60,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
             </p>
           </Link>
           <div className="relative mt-4 flex flex-wrap items-center gap-2">
-            <PaymentRequestDialog methods={org.settings.paymentMethods} triggerClassName="h-11 bg-white text-indigo-700 shadow-md shadow-black/10 hover:bg-white/90 md:h-11" />
+            <PaymentRequestDialog methods={org.settings.paymentMethods} triggerClassName="h-11 bg-gold font-bold text-gold-foreground shadow-md shadow-black/20 hover:bg-gold/90 md:h-11" />
             {org.settings.fundLoans?.allowMemberRequests && org.status === "active" && (
               <Link href={`/org/${orgId}/my?tab=upad&new=1`} className={cn(buttonVariants(), "h-11 bg-white/15 text-white shadow-none hover:bg-white/25 md:h-11")}>
                 {tr("mdash.requestUpad")}

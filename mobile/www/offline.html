@@ -9,15 +9,18 @@
       body { display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box;
         font-family: -apple-system, system-ui, sans-serif; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; text-align: center; }
       button { margin-top: 16px; padding: 12px 22px; border: 0; border-radius: 12px; background: #fff; color: #4338ca; font-size: 16px; font-weight: 600; }
+      button.ph { display: block; width: 100%; max-width: 320px; margin: 22px auto 0; background: #fcd34d; color: #451a03; }
+      button.retry { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
     </style>
   </head>
   <body>
     <div>
       <div style="font-size:44px;line-height:1">📶</div>
       <h1>You're offline</h1>
-      <p>MandalHisab needs the internet to show your Mandal.<br />Check your connection and try again.</p>
-      <p style="opacity:.85;font-size:14px">તમે ઑફલાઇન છો — ઇન્ટરનેટ ચાલુ કરીને ફરી પ્રયત્ન કરો.<br />आप ऑफ़लाइन हैं — इंटरनेट चालू करके फिर कोशिश करें।</p>
-      <button id="retry" onclick="mhOpen()">Try again</button>
+      <p>Your Mandal needs the internet. Your own money hisab doesn't — no sign-in needed either.</p>
+      <p style="opacity:.85;font-size:14px">મંડળ માટે ઇન્ટરનેટ જોઈએ; અંગત હિસાબ ઇન્ટરનેટ અને લૉગિન વગર ચાલે છે.<br />मंडल के लिए इंटरनेट चाहिए; निजी हिसाब बिना इंटरनेट और लॉगिन के चलता है।</p>
+      <button class="ph" onclick="mhPersonal()">Use Personal Hisab · અંગત હિસાબ</button>
+      <button id="retry" class="retry" onclick="mhOpen()">Try again</button>
       <p id="wait" style="opacity:.75;font-size:13px;margin-top:14px">We'll reconnect by ourselves as soon as you're back online.</p>
     </div>
     <script src="app-url.js"></script>

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const BG = { indigo: "bg-hero shadow-primary/20", green: "bg-hero-green shadow-emerald-600/15", warm: "bg-hero-warm shadow-orange-500/20" } as const;
+const BG = { indigo: "bg-hero shadow-indigo-950/20", green: "bg-hero-green shadow-indigo-950/20", warm: "bg-hero-warm shadow-indigo-950/20" } as const;
 
 /**
  * The coloured summary card at the top of a page (same look as the dashboard / Accounts):
@@ -10,11 +10,10 @@ const BG = { indigo: "bg-hero shadow-primary/20", green: "bg-hero-green shadow-e
 export function SummaryBand({ tone = "indigo", label, value, sub, stats, statsLabel, statsNote, icon, className }: { tone?: keyof typeof BG; label: ReactNode; value: ReactNode; sub?: ReactNode; stats?: { label: ReactNode; value: ReactNode }[]; /** what period the mini stats cover */ statsLabel?: ReactNode; statsNote?: ReactNode; icon?: ReactNode; className?: string }) {
   return (
     <section className={cn("relative mb-5 overflow-hidden rounded-3xl p-5 text-white shadow-lg sm:p-6", BG[tone], className)}>
-      <div className="pointer-events-none absolute -top-12 -right-10 size-40 rounded-full bg-white/10" />
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium text-white/85">{label}</p>
-          <div className="mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">{value}</div>
+          <div className="font-display mt-0.5 text-3xl font-extrabold tracking-tight tabular-nums sm:text-4xl">{value}</div>
           {sub && <p className="mt-1 text-xs text-white/80">{sub}</p>}
         </div>
         {icon && <span className="shrink-0 opacity-80 [&_svg]:size-9">{icon}</span>}

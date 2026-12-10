@@ -18,6 +18,8 @@ import { LoginSchema } from "./schemas";
 import { useT } from "@/i18n/client";
 import { track } from "@/lib/analytics";
 
+import { GuestStartCard, useGuestData } from "@/features/personal/guest-start";
+
 export function LoginForm() {
   const router = useRouter();
   const t = useT();
@@ -35,7 +37,9 @@ export function LoginForm() {
   useEffect(() => {
     void import("@/features/personal/offline/store").then((m) => m.forgetSignedOut());
   }, []);
-  const next = sp.get("next");
+  // a hisab made on this phone without an account: after signing in, open Personal Hisab so it moves across
+  const guestData = useGuestData();
+  const next = sp.get("next") ?? (guestData ? "/personal" : null);
   // came from "Join with a code": sign in (or sign up) first, then enter the code
   const joining = !!next?.startsWith("/onboarding?join");
   // the page can be served from a static shell: make sure ?email= lands in the field
@@ -99,6 +103,11 @@ export function LoginForm() {
             <CheckCircle2 className="size-4 shrink-0" /> {t("auth.verifiedBanner")}
           </p>
         )}
+        {guestData && (
+          <p role="note" className="flex items-start gap-2 rounded-xl bg-amber-500/12 px-3 py-2 text-sm text-amber-900">
+            <Info className="mt-0.5 size-4 shrink-0" /> {t("phGuest.loginNote")}
+          </p>
+        )}
         <SocialSignIn next={next && next.startsWith("/") && !next.startsWith("//") ? next : null} />
         <FormError message={error} />
         <Field label={t("auth.email")} htmlFor="email" error={form.formState.errors.email?.message}>
@@ -113,6 +122,7 @@ export function LoginForm() {
         <Link href="/forgot-password" className="mx-auto inline-flex min-h-8 items-center px-2 text-center text-sm text-muted-foreground hover:underline">
           {t("auth.forgot")}
         </Link>
+        {!guestData && !next && <GuestStartCard className="mt-1" />}
       </form>
     </AuthCard>
   );

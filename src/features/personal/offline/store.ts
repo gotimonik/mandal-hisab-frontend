@@ -9,6 +9,10 @@
  *   the "not saved" list for the person to see, and the copy goes back to what the server has.
  *
  * Only Personal Hisab works this way — a Mandal's hisab is always saved straight to the server.
+ *
+ * Without an account ("guest", from the home page or the sign-in page): the same copy and queue,
+ * on this device only — nothing is sent. When the person signs in or creates an account, the
+ * queued changes are moved to them (claimGuest) and sent with the next sync.
  */
 import { useSyncExternalStore } from "react";
 import { personalApi } from "@/app/actions/personal";
@@ -20,6 +24,14 @@ import type { ActionResult } from "@/lib/action-result";
 import { getAll, write, STORES } from "./idb";
 import { bookFromPayload, checkEntry, newObjectId, rupeesToPaise, type BookData, type EntryInput, type RawEntry, type SyncPayload } from "./model";
 import { applyBookRequest, applyRequest, newBookData, type Body, type BookList, type MsgKey } from "./local";
+import { keptBill } from "./bills";
+
+/** The "user" of a hisab kept on this device without an account. */
+export const GUEST = "guest";
+/** The cookie that lets a visitor without an account into Personal Hisab (src/proxy.ts). */
+export const GUEST_COOKIE = "mh_guest";
+/** Personal Hisab is running without an account on this device. */
+export const isGuest = () => state.user === GUEST;
 
 export interface Op {
   seq: number;
@@ -74,7 +86,11 @@ let entryMap = new Map<string, RawEntry>();
 const listeners = new Set<() => void>();
 const serverChanged = new Set<() => void>();
 
+/** The hisab without an account as it was when the store moved on (for devices that keep nothing: claimGuest uses it). */
+let guestStash: { book: BookData | null; books: BookList | null; ops: Op[]; entries: RawEntry[] } | null = null;
+
 function set(patch: Partial<PersonalState>) {
+  if (state.user === GUEST && "user" in patch && patch.user !== GUEST) guestStash = { book: state.book, books: state.books, ops: state.ops, entries: [...entryMap.values()] };
   state = { ...state, ...patch };
   for (const l of listeners) l();
 }
@@ -179,14 +195,184 @@ async function load(user: string, bookId: string) {
   set({ user, bookId, book, books: books ? { ...books, activeId: bookId } : null, entries, ops, ready: !!book });
 }
 
-let started = false;
-/** Load what this device has, then sync. Safe to call more than once. */
-export function startPersonalOffline() {
-  if (started || typeof window === "undefined") return;
-  started = true;
+let started: false | "user" | "guest" = false;
+/** Load what this device has, then sync. Safe to call more than once. `guest`: no account — this device only. */
+export function startPersonalOffline(opts: { guest?: boolean } = {}) {
+  if (typeof window === "undefined") return;
+  if (opts.guest) {
+    if (started === "guest") return;
+    started = "guest";
+    set({ online: navigator.onLine !== false });
+    void startGuest();
+    return;
+  }
+  if (started === "user") return;
+  started = "user";
   set({ online: navigator.onLine !== false });
   const p = readPointer();
   void (p ? load(p.user, p.bookId) : Promise.resolve()).then(() => syncPersonal());
+}
+
+/** No account: open this device's hisab, or start one (a main book with the usual wallets and categories). */
+async function startGuest() {
+  const p = readPointer();
+  if (p?.user === GUEST) {
+    await load(GUEST, p.bookId);
+    if (state.book) return;
+  }
+  const kept = await getAll<{ list: BookList }>(STORES.books, booksKey(GUEST)).catch(() => []);
+  const id = kept[0]?.list?.activeId;
+  if (id) {
+    writePointer({ user: GUEST, bookId: id });
+    await load(GUEST, id);
+    if (state.book) return;
+  }
+  const nid = newObjectId();
+  const made = newBookData(GUEST, nid, "Personal", "");
+  const book: BookData = { ...made.book, isMain: true };
+  const books: BookList = { activeId: nid, max: 1, books: [{ _id: nid, name: book.name, isMain: true }] };
+  entryMap = new Map();
+  set({ user: GUEST, bookId: nid, book, books, entries: [], ops: [], ready: true, failed: null });
+  writePointer({ user: GUEST, bookId: nid });
+  void putBook(book);
+  void putBooks(GUEST, books);
+}
+
+/** "Start afresh" without an account: everything on this device goes, and a new empty book starts. */
+export async function resetGuest() {
+  if (!isGuest()) return;
+  const ops = await getAll<Op>(STORES.ops).catch(() => []);
+  await save([
+    { store: STORES.books, clearPrefix: `${GUEST}|` },
+    { store: STORES.entries, clearPrefix: `${GUEST}|` },
+    { store: STORES.bills, clearPrefix: `${GUEST}|` },
+    { store: STORES.ops, del: ops.filter((o) => o.user === GUEST).map((o) => o.seq) },
+  ]);
+  memory.clear();
+  writePointer(null);
+  entryMap = new Map();
+  set({ user: null, bookId: null, book: null, books: null, entries: [], ops: [], ready: false });
+  await startGuest();
+}
+
+/** Someone without an account who has noted something on this device (shown on the sign-in page). */
+export async function guestHasData(): Promise<boolean> {
+  try {
+    return (await getAll<Op>(STORES.ops)).some((o) => o.user === GUEST && !o.error);
+  } catch {
+    return false;
+  }
+}
+
+/* ------------------------------------------------------------------ guest → account */
+
+const claimedListeners = new Set<(where: { book: string | null }) => void>();
+/** Told when this device's hisab without an account has been moved to the person (book: its new book's name, or null for the main book). */
+export function onGuestClaimed(cb: (where: { book: string | null }) => void) {
+  claimedListeners.add(cb);
+  return () => {
+    claimedListeners.delete(cb);
+  };
+}
+
+/** Swap ids in a queued change (the device's starter wallets and categories → the account's own). */
+function retag(op: Op, user: string, bookId: string, map: Map<string, string>): Op {
+  let text = JSON.stringify(op);
+  for (const [from, to] of map) text = text.split(from).join(to);
+  return { ...(JSON.parse(text) as Op), user, bookId };
+}
+
+let claiming = false;
+/**
+ * Signed in, and this device has a hisab made without an account: its queued changes become this
+ * person's and go with the next sync. An empty main book takes them (the device's starter wallets
+ * and categories are matched to the account's by their key); otherwise they become a book of
+ * their own ("From this phone"), so nothing already in the account is changed.
+ */
+async function claimGuest(user: string): Promise<boolean> {
+  if (claiming || user === GUEST || !state.book || !state.books || state.user !== user) return false;
+  claiming = true;
+  let moved: Op[] = [];
+  try {
+    await saving;
+    const read = async <T,>(store: Parameters<typeof getAll>[0], prefix?: string) => getAll<T>(store, prefix).catch(() => [] as T[]);
+    const [allOps, lists, kept] = await Promise.all([read<Op>(STORES.ops), read<{ list: BookList }>(STORES.books, booksKey(GUEST)), read<{ data?: BookData }>(STORES.books, `${GUEST}|`)]);
+    // this device's storage first; what this visit still holds in memory when it keeps nothing
+    const stash = guestStash;
+    let guestOps = allOps.filter((o) => o.user === GUEST && !o.error);
+    if (!guestOps.length && stash) guestOps = stash.ops.filter((o) => o.user === GUEST && !o.error);
+    guestOps = [...guestOps].sort((a, b) => a.seq - b.seq);
+    const activeId = lists[0]?.list?.activeId ?? stash?.books?.activeId;
+    const guestBook = kept.map((x) => x.data).find((d) => d && d.user === GUEST && (!activeId || d.bookId === activeId)) ?? stash?.book ?? null;
+    guestStash = null;
+    if (!guestOps.length && !kept.length) return false;
+    if (guestOps.length && guestBook) {
+      const list = state.books;
+      const main = list.books.find((b) => b.isMain)?._id ?? user;
+      const mainEmpty = state.bookId === main && entryMap.size === 0 && !state.ops.some((o) => o.user === user && !o.error);
+      const room = list.books.length < list.max;
+      let bookName: string | null = null;
+      if (mainEmpty || !room) {
+        // into the main book: the device's starter wallets and categories are the account's own
+        const map = new Map<string, string>([[guestBook.bookId, main]]);
+        if (state.bookId === main) {
+          for (const w of guestBook.wallets) {
+            const own = w.key ? state.book.wallets.find((x) => x.key === w.key) : undefined;
+            if (own) map.set(w._id, own._id);
+          }
+          for (const c of guestBook.categories) {
+            const own = c.key ? state.book.categories.find((x) => x.key === c.key && x.kind === c.kind) : undefined;
+            if (own) map.set(c._id, own._id);
+          }
+        }
+        moved = guestOps.map((o) => retag(o, user, main, map));
+      } else {
+        // a book of its own, made on the server with the ids this device already uses
+        const taken = (n: string) => list.books.some((b) => b.name.trim().toLocaleLowerCase() === n.toLocaleLowerCase());
+        const base = tr("guestBook");
+        let name = base;
+        for (let i = 2; taken(name); i++) name = `${base} ${i}`;
+        bookName = name;
+        const starter = {
+          wallets: Object.fromEntries(guestBook.wallets.filter((w) => w.key).map((w) => [w.key, w._id])),
+          categories: Object.fromEntries(guestBook.categories.filter((c) => c.key).map((c) => [c.key, c._id])),
+        };
+        const create: Op = { seq: guestOps[0].seq - 1, user, bookId: main, kind: "req", entryId: "", body: { id: guestBook.bookId, name, starter }, req: { path: "/me/personal/books", method: "POST" }, title: name, at: new Date().toISOString() };
+        moved = [create, ...guestOps.map((o) => ({ ...o, user, bookId: guestBook.bookId }))];
+        const next: BookList = { ...list, books: [...list.books, { _id: guestBook.bookId, name, isMain: false }] };
+        set({ books: next });
+        void putBooks(user, next);
+        // its copy, so it opens straight away (the next sync of that book replaces it with the server's)
+        const stored = await read<{ e: RawEntry }>(STORES.entries, `${bookKey(GUEST, guestBook.bookId)}|`);
+        const entries = stored.length ? stored : (stash?.entries ?? []).map((e) => ({ e }));
+        await save([
+          { store: STORES.books, put: [{ k: bookKey(user, guestBook.bookId), data: { ...guestBook, user, isMain: false, name, serverTime: null } }] },
+          { store: STORES.entries, put: entries.map((x) => ({ k: entryKey(user, guestBook.bookId, x.e._id), e: x.e })) },
+        ]);
+      }
+      // bills kept on this device go with their entries
+      const bills = new Set(moved.flatMap((o) => [o.body?.billId, o.body?.localBill]).filter((b): b is string => typeof b === "string" && b.startsWith("local-")));
+      for (const id of bills) {
+        const b = await keptBill(GUEST, id);
+        if (b) await save([{ store: STORES.bills, put: [{ ...b, k: `${user}|${id}`, user }] }]);
+      }
+      set({ ops: [...state.ops, ...moved].sort((a, b) => a.seq - b.seq) });
+      await save([{ store: STORES.ops, put: moved }]);
+      for (const cb of claimedListeners) cb({ book: bookName });
+    }
+    // the copy without an account isn't needed any more (its queued changes now belong to the person)
+    await save([
+      { store: STORES.books, clearPrefix: `${GUEST}|` },
+      { store: STORES.entries, clearPrefix: `${GUEST}|` },
+      { store: STORES.bills, clearPrefix: `${GUEST}|` },
+      { store: STORES.ops, del: allOps.filter((o) => o.user === GUEST && o.error).map((o) => o.seq) },
+    ]);
+  } catch (e) {
+    console.warn("[personal-offline] claim", e);
+  } finally {
+    claiming = false;
+  }
+  return moved.length > 0;
 }
 
 export function setOnline(online: boolean) {
@@ -207,6 +393,7 @@ export async function switchBook(bookId: string) {
 /** The server remembers this device's book too (for bills and anything it draws); offline that waits for the next sync. */
 let cookieStale = false;
 async function rememberOnServer() {
+  if (isGuest()) return;
   const main = state.books?.books.find((b) => b.isMain)?._id ?? state.user;
   if (!state.bookId || !main) return;
   try {
@@ -701,6 +888,8 @@ async function refresh() {
     }
   } else writePointer({ user: p.user, bookId: p.book.id });
   await apply(p);
+  // a hisab made on this device without an account: it's this person's now
+  if (await claimGuest(p.user)) again = true;
   if (sameUser !== p.user) void forgetUsersExcept(p.user);
   void keepOtherBooks();
 }
@@ -734,7 +923,8 @@ let syncing: Promise<void> | null = null;
 let again = false;
 /** Send what's waiting, then pull. Calls while one runs are folded into one more run. */
 export function syncPersonal(): Promise<void> {
-  if (typeof window === "undefined") return Promise.resolve();
+  // without an account nothing leaves this device
+  if (typeof window === "undefined" || started === "guest" || isGuest()) return Promise.resolve();
   if (syncing) {
     again = true;
     return syncing;

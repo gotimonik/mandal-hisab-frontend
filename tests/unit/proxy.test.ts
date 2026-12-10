@@ -52,3 +52,34 @@ describe("sign in / create account when already signed in", () => {
     expect(goesTo(proxy(req("/personal", true)))).toBeNull();
   });
 });
+
+describe("Personal Hisab without an account", () => {
+  const guest = (path: string, signedIn = false) => new NextRequest(`https://mandalhisab.com${path}`, { headers: { cookie: signedIn ? "mh_session=abc; mh_guest=1" : "mh_guest=1" } });
+
+  it("opens Personal Hisab without a session", () => {
+    expect(goesTo(proxy(guest("/personal")))).toBeNull();
+    expect(goesTo(proxy(guest("/personal/entries")))).toBeNull();
+  });
+
+  it("everything else still needs a session", () => {
+    expect(goesTo(proxy(guest("/onboarding")))).toBe("/login?next=%2Fonboarding");
+    expect(goesTo(proxy(guest("/org/abc")))).toBe("/login?next=%2Forg%2Fabc");
+  });
+
+  it("once signed in, the pass is removed", () => {
+    const res = proxy(guest("/personal", true));
+    expect(goesTo(res)).toBeNull();
+    expect(res.headers.get("set-cookie")).toMatch(/mh_guest=;/);
+  });
+});
+
+describe("Personal Hisab kept for use offline without an account", () => {
+  it("the app's service worker gets Personal Hisab as drawn without an account", () => {
+    const r = new NextRequest("https://mandalhisab.com/personal/entries", { headers: { "x-mh-guest-shell": "1" } });
+    expect(goesTo(proxy(r))).toBeNull();
+  });
+  it("the same header opens nothing else", () => {
+    const r = new NextRequest("https://mandalhisab.com/onboarding", { headers: { "x-mh-guest-shell": "1" } });
+    expect(goesTo(proxy(r))).toBe("/login?next=%2Fonboarding");
+  });
+});

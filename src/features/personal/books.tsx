@@ -13,7 +13,7 @@ import { Field, FormError } from "@/components/app/field";
 import { SubmitButton } from "@/components/app/form-bits";
 import { IconChip } from "@/components/app/bits";
 import { localMutate as apiMutate } from "./offline/store";
-import { switchBook, syncPersonal, usePersonalStore } from "./offline/store";
+import { isGuest, resetGuest, switchBook, syncPersonal, usePersonalStore } from "./offline/store";
 import { apiMutate as serverMutate } from "@/lib/api-client";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
@@ -103,7 +103,7 @@ function Switcher({ list, t }: { list: BookList; t: ReturnType<typeof useT> }) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        {list.books.length === 1 && (
+        {list.books.length === 1 && list.max > 1 && (
           // nudge: most people don't know a second book is possible
           <button type="button" onClick={() => setCreating(true)} className="flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">
             <Plus className="size-3.5" /> {t("ph.books.addAnother")}
@@ -314,6 +314,13 @@ function ResetBook({ book, active }: { book: PBook; active: boolean }) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!matches) return;
+              // without an account it's all on this phone: start the book afresh right here
+              if (isGuest())
+                return start(async () => {
+                  await resetGuest();
+                  toast.success(t("ph.books.resetDone", { name: book.name }));
+                  setOpen(false);
+                });
               if (navigator.onLine === false) return setError(t("ph.books.resetOffline"));
               start(async () => {
                 // send anything made offline first, so nothing waiting comes back after the reset

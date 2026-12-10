@@ -17,6 +17,11 @@
     // if the network is still waking up, let the person try again
     setTimeout(function () { leaving = false; say("retry", "Try again"); }, 8000);
   };
+  // offline: Personal Hisab still opens from what the app keeps on this phone (the website's service
+  // worker serves it, with or without an account). Never opened with internet here: this page comes back.
+  window.mhPersonal = function () {
+    location.replace((window.MH_APP_URL || "https://mandalhisab.com").replace(/\/+$/, "") + "/personal");
+  };
   // back online: open MandalHisab without a tap
   window.addEventListener("online", function () { setTimeout(window.mhOpen, 800); });
   // take down the launch splash so this page is visible

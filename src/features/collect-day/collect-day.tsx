@@ -187,7 +187,7 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
   return (
     <div className="flex flex-col gap-4">
       {/* today so far */}
-      <section className="bg-hero relative overflow-hidden rounded-3xl p-4 text-white shadow-lg shadow-primary/20 sm:p-5">
+      <section className="bg-hero relative overflow-hidden rounded-3xl p-4 text-white shadow-lg shadow-indigo-950/20 sm:p-5">
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-xs text-white/80">{t("cday.today")}</p>

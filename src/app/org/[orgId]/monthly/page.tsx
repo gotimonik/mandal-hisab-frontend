@@ -102,8 +102,7 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
 
       <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,22rem)_1fr] lg:items-stretch">
         <MonthSwitcher month={m} label={monthName(m)} base={base} prev={addMonths(m, -1)} next={addMonths(m, 1)} />
-        <section aria-label={`${monthName(m)} collection`} className="bg-hero relative overflow-hidden rounded-3xl p-4 shadow-lg shadow-primary/20 sm:p-5 lg:row-span-2">
-          <div className="pointer-events-none absolute -top-12 -right-8 size-36 rounded-full bg-white/10" />
+        <section aria-label={`${monthName(m)} collection`} className="bg-hero relative overflow-hidden rounded-3xl p-4 shadow-lg shadow-indigo-950/20 sm:p-5 lg:row-span-2">
           <div className="relative flex items-end justify-between gap-3">
             <div>
               <p className="text-xs font-medium text-white/80">{t("monthly.collectedIn", { month: monthName(m) })}</p>

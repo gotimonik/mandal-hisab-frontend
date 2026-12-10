@@ -227,13 +227,11 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
         {/* ---- this month's hapta: the hero */}
-        <section aria-label={tr("ax.thisMonth")} className="bg-hero relative overflow-hidden rounded-3xl p-5 shadow-lg shadow-primary/20 sm:p-6">
-          <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/10" />
-          <div className="pointer-events-none absolute right-16 -bottom-16 size-32 rounded-full bg-white/10" />
+        <section aria-label={tr("ax.thisMonth")} className="bg-hero relative overflow-hidden rounded-3xl p-5 shadow-lg shadow-indigo-950/20 sm:p-6">
           <div className="relative flex items-start justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-white/80">{tr("dash.haptaCollected", { month })}</p>
-              <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money.compact(collected)}</p>
+              <p className="font-display mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money.compact(collected)}</p>
               <p className="mt-0.5 text-sm text-white/80">{tr("dash.ofExpected", { amount: money.short(expected) })}</p>
             </div>
             <span className="rounded-2xl bg-white/15 px-3 py-1.5 text-lg font-bold tabular-nums backdrop-blur">{pct}%</span>
@@ -252,7 +250,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
               )}
             </p>
             {can(org, "payments.record") && (
-              <Link href={`${base}/monthly${monthDue > 0 ? "?show=due" : ""}`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-white text-indigo-700 shadow-md shadow-black/10 hover:bg-white/90 md:h-11")}>
+              <Link href={`${base}/monthly${monthDue > 0 ? "?show=due" : ""}`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-gold font-bold text-gold-foreground shadow-md shadow-black/20 hover:bg-gold/90 md:h-11")}>
                 <HandCoins /> {tr("dash.collectHapta")}
               </Link>
             )}

@@ -16,6 +16,7 @@ import { IconChip, SectionTitle } from "@/components/app/bits";
 import { TableWrap } from "@/components/app/table-wrap";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiRead } from "@/app/actions/api";
+import { isGuest } from "../offline/store";
 import { useLang, useT } from "@/i18n/client";
 import { monthName, type Key, type T } from "@/i18n/core";
 import { formatDate, formatDateTime, formatINR as formatINRPlain } from "@/lib/format";
@@ -317,7 +318,7 @@ function Reminders() {
   const list = useMemo(() => reminderList(book, today), [book, today]);
   // looking at this page = the alerts are read (on the server, when there's internet)
   useEffect(() => {
-    if (navigator.onLine !== false) void apiRead("/me/personal/reminders?markRead=1").catch(() => {});
+    if (navigator.onLine !== false && !isGuest()) void apiRead("/me/personal/reminders?markRead=1").catch(() => {});
   }, []);
   const groups: { key: string; title: string; rows: PReminder[] }[] = [
     { key: "overdue", title: t("ph.rem.groups.overdue"), rows: list.reminders.filter((r) => r.status === "overdue") },

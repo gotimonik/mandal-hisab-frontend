@@ -13,11 +13,24 @@ const safeNext = (v: string | null) => (v && v.startsWith("/") && !v.startsWith(
  *    FAQ …) are skipped: the app goes straight to the user's Mandal, or to sign in.
  * 2. Optimistic auth check: visitors without a session cookie are sent to /login from
  *    protected areas. Real authentication and authorization happen in the API on every call.
+ *    Personal Hisab is open without a session to someone who chose to use it without an account
+ *    (the mh_guest cookie): then it lives on their device only.
  * 3. Someone already signed in who opens Sign in / Create account goes into the app instead
  *    (or to where `next=` points, e.g. an invitation). When the API said the session has
  *    expired (/login?expired=1), the stale cookie is removed here so the sign-in page shows.
  */
 export function proxy(request: NextRequest) {
+  const res = route(request);
+  // signed in: the "without an account" pass isn't needed any more (its hisab moves into the account)
+  if (request.cookies.has("mh_session") && request.cookies.has(GUEST_COOKIE)) res.cookies.delete(GUEST_COOKIE);
+  return res;
+}
+
+/** Personal Hisab without an account (started from the home page or the sign-in page): kept on the device only. */
+const GUEST_COOKIE = "mh_guest";
+const isPersonal = (p: string) => p === "/personal" || p.startsWith("/personal/");
+
+function route(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const hasSession = request.cookies.has("mh_session");
 
@@ -48,7 +61,9 @@ export function proxy(request: NextRequest) {
     return res;
   }
 
-  if (PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`)) && !hasSession) {
+  // (the app's service worker keeping Personal Hisab as drawn without an account: public/sw.js "warm-guest")
+  const guest = request.cookies.has(GUEST_COOKIE) || request.headers.get("x-mh-guest-shell") === "1";
+  if (PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`)) && !hasSession && !(isPersonal(pathname) && guest)) {
     const url = new URL("/login", request.url);
     url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);

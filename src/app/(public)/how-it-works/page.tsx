@@ -112,12 +112,12 @@ export default function HowItWorksPage() {
           {STAGES.map((s, i) => (
             <li key={s.title} className="relative grid grid-cols-[3rem_1fr] gap-3 sm:grid-cols-[3.5rem_1fr] sm:gap-5">
               <div className="relative z-10 flex flex-col items-center">
-                <IconChip tone={s.tone} size="lg" className="bg-card ring-4 ring-background">
+                <IconChip brand tone={s.tone} size="lg" className="bg-card ring-4 ring-background">
                   {s.icon}
                 </IconChip>
               </div>
               <div className="rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] sm:p-6">
-                <p className="text-xs font-bold tracking-wider text-primary uppercase">
+                <p className="text-sm font-semibold text-primary">
                   Step {i + 1} · {s.when}
                 </p>
                 <h2 className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">{s.title}</h2>
@@ -161,7 +161,7 @@ export default function HowItWorksPage() {
             { tone: "emerald" as Tone, title: "Member", text: "Sees only their own savings, dues, upad and receipts. Can report a payment and request upad." },
           ].map((r) => (
             <div key={r.title} className="flex flex-col gap-3 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06]">
-              <IconChip tone={r.tone}>
+              <IconChip brand tone={r.tone}>
                 <Users />
               </IconChip>
               <h3 className="text-lg font-bold">{r.title}</h3>
@@ -181,10 +181,10 @@ export default function HowItWorksPage() {
       <Section tinted id="personal-hisab">
         <div className="grid grid-cols-1 gap-5 rounded-3xl bg-card p-5 shadow-card ring-1 ring-emerald-500/25 sm:p-8 lg:grid-cols-[1fr_1.3fr] lg:items-center lg:gap-10">
           <div className="flex flex-col gap-3">
-            <IconChip tone="emerald" size="lg">
+            <IconChip brand tone="emerald" size="lg">
               <Wallet />
             </IconChip>
-            <p className="text-xs font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">New · Personal Hisab</p>
+            <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">New · Personal Hisab</p>
             <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">And for your own money</h2>
             <p className="text-sm text-pretty text-muted-foreground sm:text-base">
               Everyone with an account — admin, manager, member, or not in a Mandal at all — also gets a private Personal Hisab. Only you can see it.

@@ -12,14 +12,42 @@ import { APP_START, appLinkTarget, isWebOnlyPath } from "@/lib/native";
  * - Status bar text follows light / dark mode.
  * - Adds `native-app` / `native-ios` / `native-android` classes to <html> for app-only styling.
  * - A tapped mandalhisab.com link that opened the app (Universal / App Links) opens that screen.
+ * - Keeps Personal Hisab ready for opening without internet and without an account (public/sw.js).
  */
+const GUEST_WARMED = "mh-guest-warmed";
+const GUEST_SCREENS = ["/personal", "/personal/entries", "/personal/report", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/goals", "/personal/occasions", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/year", "/personal/tools", "/personal/passbook", "/personal/books", `/personal/wallets/${"0".repeat(24)}`, `/personal/categories/${"0".repeat(24)}`];
+
+/** In the app, online: keep every Personal Hisab screen as drawn without an account (at most every 12 hours). */
+function keepGuestScreens() {
+  if (!("serviceWorker" in navigator) || navigator.onLine === false) return;
+  try {
+    if (Date.now() - (Number(localStorage.getItem(GUEST_WARMED)) || 0) < 12 * 3_600_000) return;
+  } catch {
+    /* private mode: just do it */
+  }
+  void navigator.serviceWorker
+    .register("/sw.js", { scope: "/" })
+    .then(() => navigator.serviceWorker.ready)
+    .then((reg) => {
+      reg.active?.postMessage({ type: "warm-guest", urls: GUEST_SCREENS });
+      try {
+        localStorage.setItem(GUEST_WARMED, String(Date.now()));
+      } catch {
+        /* nothing to remember it in */
+      }
+    })
+    .catch(() => {});
+}
 const LAST_LINK = "mh.lastAppLink";
 export function NativeShell() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const html = document.documentElement;
     html.classList.add("native-app", `native-${Capacitor.getPlatform()}`);
-    const cleanups: (() => void)[] = [];
+    // opened offline later, with no account: Personal Hisab still opens
+    const warmLater = window.setTimeout(keepGuestScreens, 4000);
+    const cleanupsFirst = () => window.clearTimeout(warmLater);
+    const cleanups: (() => void)[] = [cleanupsFirst];
 
     // Website-only pages (home, features, download, about, FAQ) never open in the app.
     // Links to them — like the logo (href="/") — do nothing on sign-in pages and go to the Mandal elsewhere.

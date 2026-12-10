@@ -415,3 +415,72 @@ describe("Personal Hisab offline store", () => {
     expect(window.localStorage.getItem("mh-ph-active")).toBeNull();
   });
 });
+
+describe("Personal Hisab without an account", () => {
+  /** "Start without an account" on a fresh device */
+  const asGuest = async () => {
+    vi.resetModules();
+    window.localStorage.clear();
+    store = await import("@/features/personal/offline/store");
+    store.startPersonalOffline({ guest: true });
+    for (let i = 0; i < 50 && !store.getPersonalState().ready; i++) await new Promise((r) => setTimeout(r, 0));
+    server.calls = [];
+  };
+  /** spending in the device's own starter wallet and category */
+  const guestSpend = (amount: string) => {
+    const b = store.getPersonalState().book!;
+    return { type: "expense" as const, amount, date: "2026-12-09", walletId: b.wallets.find((w) => w.key === "cash")!._id, toWalletId: null, categoryId: b.categories.find((k) => k.key === "food")!._id, note: "Vegetables" };
+  };
+  /** the sign-in page, then Personal Hisab signed in */
+  const signIn = async () => {
+    await store.forgetSignedOut();
+    store.startPersonalOffline();
+    await settle();
+    await settle();
+  };
+
+  it("keeps everything on the device and sends nothing", async () => {
+    await asGuest();
+    expect(store.getPersonalState()).toMatchObject({ user: "guest", ready: true });
+    expect(store.isGuest()).toBe(true);
+    expect(store.getPersonalState().books).toMatchObject({ max: 1, books: [{ isMain: true }] });
+    store.addEntry(guestSpend("240"), "g-1");
+    await store.syncPersonal();
+    expect(store.getPersonalState().entries).toHaveLength(1);
+    expect(store.getPersonalState().ops).toHaveLength(1);
+    expect(server.calls).toEqual([]);
+  });
+
+  it("a new account: what was noted moves into the main book, with the account's own wallet and category", async () => {
+    await asGuest();
+    store.addEntry(guestSpend("240"), "g-1");
+    const claimed = vi.fn();
+    store.onGuestClaimed(claimed);
+    await signIn();
+    expect(writes().map((c) => [c.method, c.path, c.bookId])).toEqual([["POST", "/me/personal/entries", "u1"]]);
+    expect(writes()[0].body).toMatchObject({ walletId: CASH, categoryId: "food", amount: "240" });
+    expect(server.books.u1?.size).toBe(1);
+    expect(claimed).toHaveBeenCalledWith({ book: null });
+    expect(store.getPersonalState()).toMatchObject({ user: "u1", bookId: "u1", ops: [] });
+  });
+
+  it("an account that already has entries: the phone's hisab becomes a book of its own, nothing else changes", async () => {
+    serverEntry({ _id: "s1" });
+    await asGuest();
+    store.addEntry(guestSpend("240"), "g-1");
+    const claimed = vi.fn();
+    store.onGuestClaimed(claimed);
+    await signIn();
+    const w = writes();
+    expect(w.map((c) => [c.method, c.path])).toEqual([
+      ["POST", "/me/personal/books"],
+      ["POST", "/me/personal/entries"],
+    ]);
+    const id = (w[0].body as unknown as { id: string }).id;
+    expect(w[1].bookId).toBe(id);
+    expect(server.books[id]?.size).toBe(1);
+    expect(server.books.u1?.size).toBe(1);
+    expect(claimed).toHaveBeenCalledWith({ book: "guestBook" });
+    expect(store.getPersonalState().ops).toEqual([]);
+  });
+});

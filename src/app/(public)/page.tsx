@@ -3,16 +3,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BellRing,
-  BookOpen,
   BookOpenCheck,
   Calculator,
   CalendarDays,
-  CalendarRange,
-  Camera,
-  FileText,
   Check,
   ChevronDown,
+  ChevronRight,
   ClipboardList,
   FileSpreadsheet,
   HandCoins,
@@ -20,15 +16,10 @@ import {
   Languages,
   Lock,
   MessageCircle,
-  Mic,
   PlayCircle,
   MessageSquareWarning,
-  PiggyBank,
-  RefreshCw,
   ShieldCheck,
   Smartphone,
-  Tags,
-  Target,
   Timer,
   Undo2,
   UserCog,
@@ -43,7 +34,9 @@ import type { Tone } from "@/lib/tones";
 import { appsLine, site } from "@/config/site";
 import { Container, Section, SectionHeading } from "@/features/public/blocks";
 import { StoreBadges } from "@/features/public/store-badges";
-import { PhoneMockup } from "@/features/public/home/phone-mockup";
+import { HisabLedger } from "@/features/public/home/hisab-ledger";
+import { PersonalHisabSection } from "@/features/public/home/personal-hisab";
+import { GuestStartButton } from "@/features/personal/guest-start";
 import { HisabCalculator } from "@/features/public/home/hisab-calculator";
 import { organizationLd, pageMeta, softwareAppLd, websiteLd } from "@/lib/seo";
 import { JsonLd } from "@/features/public/json-ld";
@@ -148,23 +141,6 @@ const FEATURES: {
     title: "Meeting day sheet",
     text: "Who paid, upads given, cash in hand and who still owes — the whole meeting on one page, to share in the group.",
   },
-];
-
-/** The person's own money book — shown in its own band on the home page. */
-const PERSONAL: { icon: React.ReactNode; tone: Tone; title: string; text: string }[] = [
-  { icon: <BookOpen />, tone: "indigo", title: "Separate books for home and office", text: "Keep more than one hisab under one login — Personal, Office, Shop — each with its own wallets, categories and budgets." },
-  { icon: <Wallet />, tone: "emerald", title: "Wallets", text: "Cash, bank, UPI and card — see what's left in each. Just names to keep your hisab tidy, not real bank accounts: no bank details needed." },
-  { icon: <Tags />, tone: "orange", title: "Categories with icons", text: "Groceries, fuel, rent, school fees… see where your money went, month by month, with CSV export." },
-  { icon: <Target />, tone: "rose", title: "Monthly budgets", text: "Set a limit overall or per category. Get an alert at 80% and when you go over." },
-  { icon: <BellRing />, tone: "amber", title: "Reminders", text: "Rent, bills and EMIs to pay, or money someone promised you — a notification before it's due." },
-  { icon: <FileText />, tone: "slate", title: "Passbook to share", text: "Every entry with the balance after it, for any period — share it as a PDF on WhatsApp, or print it." },
-  { icon: <Camera />, tone: "violet", title: "Scan a bill", text: "Snap a bill or UPI screenshot — the amount, date and shop are read on your phone and filled in for you to check." },
-  { icon: <RefreshCw />, tone: "sky", title: "Mandal money, added for you", text: "Optional: the hapta you pay and upad you take can be copied in automatically." },
-  { icon: <Mic />, tone: "indigo", title: "Say it to add", text: "Say “milk 120 cash” in Gujarati, Hindi or English — the amount, category and wallet are filled in for you." },
-  { icon: <PiggyBank />, tone: "violet", title: "Savings goals", text: "Diwali, gold, school fees — set a target and a date, and see how much to put away each month." },
-  { icon: <HandCoins />, tone: "orange", title: "Udhar khata & household", text: "Money lent and borrowed, person by person — and milk, newspaper and maid worked out day by day." },
-  { icon: <CalendarRange />, tone: "emerald", title: "Year summary", text: "Your whole year — or financial year — on one page: what came in, went out and was saved." },
-  { icon: <Calculator />, tone: "sky", title: "Money tools", text: "EMI, SIP, FD, byaj per ₹100 and split a bill — quick answers, nothing saved." },
 ];
 
 /** Why it's easy to keep up — the Gujarati app first. */
@@ -297,61 +273,74 @@ const FAQ_TEASER = [
 
 export default function HomePage() {
   return (
-    <>
+    <div className="flex flex-1 flex-col [&_h2]:font-display [&_h2]:tracking-[-0.025em]">
       {/* never shown inside the iOS / Android app */}
       <NativeRedirect />
       <JsonLd nodes={[organizationLd(), websiteLd(), softwareAppLd()]} />
 
-      {/* 1. Hero */}
-      <section className="bg-hero relative overflow-hidden text-white">
-        <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-white/10" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 size-96 rounded-full bg-white/10" />
-        <Container className="relative grid grid-cols-1 items-center gap-8 pt-7 pb-10 sm:gap-12 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:py-24">
+      {/* 1. Hero — midnight indigo, a page of the hisab book being written in */}
+      <section id="home-hero" className="bg-midnight relative overflow-hidden">
+        <div aria-hidden className="bg-ledger-lines pointer-events-none absolute inset-0" />
+        <Container className="relative grid grid-cols-1 items-center gap-10 pt-6 pb-12 sm:pt-14 sm:pb-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-12 lg:pb-24">
           <div className="min-w-0">
-            <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold ring-1 ring-white/20 backdrop-blur sm:mb-4 sm:text-xs">
-              <PiggyBank className="size-3.5" /> For Mandals, trusts and community groups
-            </p>
-            <h1 className="text-[2.1rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-6xl">Transparent hisab for your Mandal.</h1>
-            <p className="mt-3 max-w-xl text-[0.95rem] text-pretty text-white/85 sm:mt-5 sm:text-lg">
-              Monthly hapta, member savings, upad and interest, withdrawals and reports — in one app on your phone. Accurate to the paisa, and open to every member who needs to see it.
-            </p>
             <Link
               href="#personal-hisab"
-              className="mt-4 flex w-full items-center gap-2.5 rounded-2xl bg-amber-300/95 py-2.5 pr-3.5 pl-2.5 text-sm font-bold text-amber-950 shadow-sm transition-colors hover:bg-amber-200 sm:inline-flex sm:w-auto sm:rounded-full sm:py-1.5 sm:pr-3 sm:pl-1.5"
+              className="group inline-flex max-w-full items-center gap-2 rounded-full bg-white/[0.07] py-1 pr-3 pl-1 text-[13px] text-white/85 ring-1 ring-white/15 transition-colors hover:bg-white/[0.12]"
             >
-              <span className="shrink-0 rounded-full bg-amber-950/10 px-2 py-1 text-[10px] leading-none tracking-wider uppercase sm:text-[11px]">New</span>
-              <span className="min-w-0 flex-1 leading-snug sm:flex-none">Personal Hisab — track your own money too</span>
-              <ArrowRight className="size-4 shrink-0 sm:size-3.5" />
+              <span className="shrink-0 rounded-full bg-[#f2b441] px-2 py-0.5 text-[11px] font-bold text-[#1d1600]">New</span>
+              <span className="truncate">Personal Hisab for your own money</span>
+              <ChevronRight className="size-3.5 shrink-0 text-white/60 transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <div className="mt-5 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:flex-wrap sm:gap-3">
-              <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-2xl bg-white px-5 text-base text-primary hover:bg-white/90 sm:w-auto")}>
-                Create your Mandal <ArrowRight />
+
+            <h1 className="font-display mt-5 text-[2.45rem] leading-[1.02] font-extrabold tracking-[-0.035em] text-balance text-white sm:mt-7 sm:text-6xl lg:text-[4.4rem]">
+              The hisab your whole Mandal can trust.
+            </h1>
+            <p className="mt-4 max-w-[34rem] text-base leading-relaxed text-pretty text-white/70 sm:mt-6 sm:text-lg">
+              Hapta, savings, upad and interest kept on your phone, accurate to the paisa, with every member able to check their own hisab.
+            </p>
+
+            <div className="mt-7 flex flex-col gap-2.5 sm:mt-9 sm:flex-row sm:gap-3">
+              <Link
+                href="/register"
+                className="inline-flex h-13 items-center justify-center gap-2 rounded-2xl bg-[#f2b441] px-6 text-base font-bold text-[#1d1600] shadow-[0_10px_30px_-10px_rgb(242_180_65/0.7)] transition-colors hover:bg-[#f6c463] focus-visible:ring-4 focus-visible:ring-[#f2b441]/40 focus-visible:outline-none"
+              >
+                Create your Mandal <ArrowRight className="size-4" />
               </Link>
               <Link
                 href="/onboarding?join=1"
-                className={cn(
-                  buttonVariants({ size: "lg", variant: "outline" }),
-                  "h-12 w-full rounded-2xl border-white/30 bg-white/10 px-5 text-base text-white hover:bg-white/20 hover:text-white sm:w-auto",
-                )}
+                className="inline-flex h-13 items-center justify-center rounded-2xl px-6 text-base font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/10 focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:outline-none"
               >
                 Join with a code
               </Link>
             </div>
-            <ul className="mt-4 flex flex-wrap gap-1.5 text-xs text-white/90 sm:mt-6 sm:gap-x-5 sm:gap-y-2 sm:text-sm">
-              {[site.pricing.headline, site.languages.join(" · "), "Works on any phone"].map((t) => (
-                <li key={t} className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 sm:gap-1.5 sm:bg-transparent sm:p-0">
-                  <Check className="size-3.5 text-amber-200 sm:size-4" /> {t}
+            <GuestStartButton className="mt-4 inline-flex min-h-10 items-center gap-2 text-left text-sm font-semibold text-gold transition-colors hover:text-[#f6c463]">
+              <Smartphone className="size-4 shrink-0" /> Or start your own money hisab right now, no sign-up needed
+            </GuestStartButton>
+
+            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/65">
+              {[site.pricing.headline, site.languages.join(", "), "Works on any phone"].map((t) => (
+                <li key={t} className="inline-flex items-center gap-1.5">
+                  <Check className="size-4 text-[#f2b441]" /> {t}
                 </li>
               ))}
             </ul>
-            <p className="mt-5 flex items-start gap-2.5 rounded-2xl bg-black/10 p-3 text-sm text-white/90 ring-1 ring-white/15 sm:mt-8 sm:max-w-md sm:items-center">
-              <Lock className="mt-0.5 size-4 shrink-0 text-amber-200 sm:mt-0" />
+
+            <p className="mt-8 hidden max-w-md items-start gap-3 border-t border-white/10 pt-5 text-sm leading-relaxed text-white/60 lg:flex">
+              <Lock className="mt-0.5 size-4 shrink-0 text-[#f2b441]" />
               <span>
-                <b className="font-semibold text-white">Your money never passes through us.</b> Cash or UPI straight to the Mandal, no bank details — MandalHisab only keeps the hisab.
+                <b className="font-semibold text-white">Your money never passes through us.</b> Members pay the Mandal in cash or UPI as always. MandalHisab only keeps the hisab, and never asks for bank details.
               </span>
             </p>
           </div>
-          <PhoneMockup className="max-w-[15.5rem] sm:max-w-[18.5rem]" />
+
+          <HisabLedger className="sm:mb-14" />
+          {/* on phones the money note follows the register card, so the card shows sooner */}
+          <p className="-mt-2 flex max-w-md items-start gap-3 border-t border-white/10 pt-5 text-sm leading-relaxed text-white/60 lg:hidden">
+              <Lock className="mt-0.5 size-4 shrink-0 text-[#f2b441]" />
+              <span>
+                <b className="font-semibold text-white">Your money never passes through us.</b> Members pay the Mandal in cash or UPI as always. MandalHisab only keeps the hisab, and never asks for bank details.
+              </span>
+            </p>
         </Container>
       </section>
 
@@ -371,17 +360,17 @@ export default function HomePage() {
           {PROBLEMS.map((p) => (
             <div key={p.title} className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/[0.06] sm:rounded-3xl md:row-span-3 md:grid md:grid-rows-subgrid md:gap-0">
               <div className="flex items-center gap-2.5 p-4 pb-3 sm:p-5 sm:pb-3">
-                <IconChip tone={p.tone} size="sm" className="sm:size-10 sm:rounded-xl sm:[&_svg]:size-5">
+                <IconChip brand tone={p.tone} size="sm" className="sm:size-10 sm:rounded-xl sm:[&_svg]:size-5">
                   {p.icon}
                 </IconChip>
                 <h3 className="text-[0.95rem] font-bold sm:text-base">{p.title}</h3>
               </div>
               <div className="px-4 pb-3 sm:px-5">
-                <p className="text-[11px] font-bold tracking-wider text-muted-foreground uppercase">Before</p>
+                <p className="text-[13px] font-semibold text-muted-foreground">Before</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">{p.problem}</p>
               </div>
               <div className="mt-auto border-t border-emerald-500/15 md:mt-0 bg-emerald-500/[0.06] px-4 py-3 sm:px-5 sm:py-4">
-                <p className="text-[11px] font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">With MandalHisab</p>
+                <p className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-300">With MandalHisab</p>
                 <p className="mt-0.5 flex gap-2 text-sm font-medium">
                   <Check className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" /> {p.fix}
                 </p>
@@ -412,7 +401,7 @@ export default function HomePage() {
           <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
             {EASY.map((f) => (
               <li key={f.title} className="flex gap-3.5 border-b border-foreground/[0.08] py-4 sm:py-5">
-                <IconChip tone={f.tone}>{f.icon}</IconChip>
+                <IconChip brand tone={f.tone}>{f.icon}</IconChip>
                 <div className="min-w-0">
                   <h3 className="font-bold">{f.title}</h3>
                   <p className="mt-1 text-sm text-pretty text-muted-foreground">{f.text}</p>
@@ -440,7 +429,7 @@ export default function HomePage() {
           <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
             {FEATURES.map((f) => (
               <li key={f.title} className="flex gap-3.5 border-b border-foreground/[0.08] py-4 sm:py-5">
-                <IconChip tone={f.tone}>{f.icon}</IconChip>
+                <IconChip brand tone={f.tone}>{f.icon}</IconChip>
                 <div className="min-w-0">
                   <h3 className="font-bold">{f.title}</h3>
                   <p className="mt-1 text-sm text-pretty text-muted-foreground">{f.text}</p>
@@ -454,49 +443,8 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* 3b. Personal Hisab — the person's own money book */}
-      <Section id="personal-hisab" className="scroll-mt-20">
-        <div className="relative overflow-hidden rounded-3xl bg-card p-5 shadow-card ring-1 ring-emerald-500/25 sm:rounded-[2rem] sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-emerald-500/[0.07]" />
-          <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-[22rem_1fr] lg:gap-12">
-            <div className="flex min-w-0 flex-col gap-3">
-              <p className="inline-flex items-center gap-2 self-start rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
-                <PiggyBank className="size-3.5" /> New · Personal Hisab
-              </p>
-              <h2 className="text-[1.5rem] leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">Your own money, in the same app</h2>
-              <p className="text-sm text-pretty text-muted-foreground sm:text-base">
-                Note what you spend and receive each day, and see where it goes. Keep your home and office money in separate books, all under one login. Personal Hisab is private — separate from
-                every Mandal — and you don&apos;t even need to be in a Mandal to use it.
-              </p>
-              <p className="flex items-start gap-2 rounded-2xl bg-emerald-500/[0.07] p-3 text-sm">
-                <Lock className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>
-                  <b className="font-semibold">Only you can see it.</b> Not your Mandal&apos;s admin, not other members — nobody.
-                </span>
-              </p>
-              <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-11 rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700")}>
-                  Start your Personal Hisab <ArrowRight />
-                </Link>
-                <Link href="/guides/personal-hisab-track-your-own-money" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-11 rounded-2xl [.native-app_&]:hidden")}>
-                  How it works
-                </Link>
-              </div>
-            </div>
-            <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-              {PERSONAL.map((f) => (
-                <li key={f.title} className="flex gap-3.5 border-b border-foreground/[0.08] py-4 last:border-0 sm:[&:nth-last-child(2)]:border-0">
-                  <IconChip tone={f.tone}>{f.icon}</IconChip>
-                  <div className="min-w-0">
-                    <h3 className="font-bold">{f.title}</h3>
-                    <p className="mt-1 text-sm text-pretty text-muted-foreground">{f.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </Section>
+      {/* 3b. Personal Hisab — a day with it, then every feature and when it helps */}
+      <PersonalHisabSection />
 
       {/* 4. How it works — numbered timeline */}
       <Section id="how-it-works">
@@ -522,7 +470,7 @@ export default function HomePage() {
           />
           {STEPS.map((s, i) => (
             <li key={s.title} className="relative flex gap-4 md:flex-col md:items-center md:gap-3 md:text-center">
-              <span className="bg-hero relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full text-base font-extrabold text-white shadow-md ring-4 shadow-primary/25 ring-background">
+              <span className="bg-midnight font-display relative z-10 flex size-10 shrink-0 items-center justify-center rounded-full text-base font-extrabold text-[#f2b441] shadow-md ring-4 shadow-indigo-950/25 ring-background">
                 {i + 1}
               </span>
               <div className="min-w-0 pt-1.5 md:pt-0">
@@ -554,11 +502,10 @@ export default function HomePage() {
 
       {/* 6. Trust + roles */}
       <Section>
-        <div className="bg-hero-green relative overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-emerald-600/15 sm:rounded-[2rem] sm:p-10">
-          <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 size-64 rounded-full bg-white/10" />
+        <div className="bg-midnight relative overflow-hidden rounded-3xl p-5 text-white shadow-xl shadow-indigo-950/20 sm:rounded-[2rem] sm:p-10">
           <div className="relative grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-[1fr_1.4fr] lg:items-center">
             <div className="min-w-0">
-              <p className="mb-2 text-xs font-bold tracking-wider text-white/80 uppercase">Trust & accuracy</p>
+              <p className="mb-2 text-sm font-semibold text-gold">Trust & accuracy</p>
               <h2 className="text-[1.4rem] leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">Every rupee accounted for</h2>
               <p className="mt-2 text-sm text-white/85 sm:mt-3 sm:text-base">MandalHisab keeps the books the way an accountant would, so the numbers always agree and nothing can quietly disappear.</p>
               <Link
@@ -570,8 +517,8 @@ export default function HomePage() {
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
               {TRUST.map((t) => (
-                <div key={t.title} className="flex min-w-0 gap-3 rounded-2xl bg-white/15 p-3 ring-1 ring-white/20 backdrop-blur sm:block sm:p-4">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/20 sm:mb-2 sm:size-9 sm:rounded-xl [&_svg]:size-4 sm:[&_svg]:size-5">{t.icon}</span>
+                <div key={t.title} className="flex min-w-0 gap-3 rounded-2xl bg-white/[0.06] p-3 ring-1 ring-white/10 sm:block sm:p-4">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#f2b441]/15 text-[#f2b441] sm:mb-2 sm:size-9 sm:rounded-xl [&_svg]:size-4 sm:[&_svg]:size-5">{t.icon}</span>
                   <div className="min-w-0">
                     <h3 className="text-sm leading-snug font-bold sm:text-base">{t.title}</h3>
                     <p className="mt-0.5 text-xs text-white/85 sm:mt-1 sm:text-sm">{t.text}</p>
@@ -581,11 +528,11 @@ export default function HomePage() {
             </div>
           </div>
           <div className="relative mt-6 border-t border-white/20 pt-5 sm:mt-8 sm:pt-7">
-            <p className="mb-3 text-xs font-bold tracking-wider text-white/80 uppercase">The right view for each person</p>
+            <p className="mb-3 text-sm font-semibold text-gold">The right view for each person</p>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {ROLES.map((r) => (
                 <div key={r.role} className="flex gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 [&_svg]:size-5">{r.icon}</span>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#f2b441]/15 text-[#f2b441] [&_svg]:size-5">{r.icon}</span>
                   <div className="min-w-0">
                     <h3 className="font-bold">{r.role}</h3>
                     <p className="text-sm text-white/85">{r.text}</p>
@@ -600,8 +547,7 @@ export default function HomePage() {
       {/* 7. Download + pricing */}
       <Section tinted>
         <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr] lg:[.native-app_&]:grid-cols-1">
-          <div className="bg-hero relative min-w-0 overflow-hidden rounded-3xl p-5 text-white shadow-lg shadow-primary/20 sm:rounded-[2rem] sm:p-10 [.native-app_&]:hidden">
-            <div aria-hidden className="pointer-events-none absolute -right-12 -bottom-16 size-56 rounded-full bg-white/10" />
+          <div className="bg-midnight relative min-w-0 overflow-hidden rounded-3xl p-5 text-white shadow-xl shadow-indigo-950/20 sm:rounded-[2rem] sm:p-10 [.native-app_&]:hidden">
             <div className="relative">
               <h2 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight sm:text-3xl">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/20 sm:size-10 [&_svg]:size-5">
@@ -618,7 +564,7 @@ export default function HomePage() {
           </div>
           <div className="flex min-w-0 flex-col justify-center gap-2 rounded-3xl bg-card p-5 shadow-card ring-1 ring-foreground/[0.06] sm:gap-3 sm:rounded-[2rem] sm:p-8">
             <h2 className="flex items-center gap-2.5 text-xl font-extrabold tracking-tight sm:text-2xl">
-              <IconChip tone="emerald" size="sm" className="sm:size-10 sm:rounded-xl sm:[&_svg]:size-5">
+              <IconChip brand tone="emerald" size="sm" className="sm:size-10 sm:rounded-xl sm:[&_svg]:size-5">
                 <UserPlus />
               </IconChip>
               {site.pricing.headline}
@@ -673,20 +619,19 @@ export default function HomePage() {
 
       {/* 10. Final CTA */}
       <Section>
-        <div className="bg-hero-warm relative overflow-hidden rounded-3xl p-6 text-center text-white shadow-lg shadow-orange-500/20 sm:rounded-[2rem] sm:p-14">
-          <div aria-hidden className="pointer-events-none absolute -top-20 -left-16 size-64 rounded-full bg-white/10" />
+        <div className="bg-midnight relative overflow-hidden rounded-3xl p-6 text-center text-white shadow-xl shadow-indigo-950/20 sm:rounded-[2rem] sm:p-14">
           <div className="relative">
             <h2 className="mx-auto max-w-2xl text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">Start this month&apos;s hisab the easy way</h2>
             <p className="mx-auto mt-2 max-w-xl text-sm text-white/90 sm:mt-3 sm:text-base">Create your Mandal in a couple of minutes, or ask your treasurer for the join code.</p>
             <div className="mt-5 flex flex-col gap-2 sm:mt-7 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3">
-              <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-2xl bg-white px-5 text-base text-orange-700 hover:bg-white/90 sm:w-auto")}>
+              <Link href="/register" className={cn(buttonVariants({ size: "lg" }), "h-12 w-full rounded-2xl bg-[#f2b441] px-5 text-base font-bold text-[#1d1600] hover:bg-[#f6c463] sm:w-auto")}>
                 Create your Mandal <ArrowRight />
               </Link>
               <Link
                 href="/login"
                 className={cn(
                   buttonVariants({ size: "lg", variant: "outline" }),
-                  "h-12 w-full rounded-2xl border-white/40 bg-white/10 px-5 text-base text-white hover:bg-white/20 hover:text-white sm:w-auto",
+                  "h-12 w-full rounded-2xl border-white/25 bg-transparent px-5 text-base text-white hover:bg-white/10 hover:text-white sm:w-auto",
                 )}
               >
                 Sign in
@@ -695,6 +640,6 @@ export default function HomePage() {
           </div>
         </div>
       </Section>
-    </>
+    </div>
   );
 }

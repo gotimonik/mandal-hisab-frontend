@@ -55,21 +55,26 @@ export interface SpokenNumber {
   words: string[];
 }
 
-/** The first amount in what was said, or null. */
-export function spokenNumber(text: string): SpokenNumber | null {
-  const tokens = toAscii(text)
+const tokenize = (text: string) =>
+  toAscii(text)
     .replace(/(\d),(?=\d)/g, "$1")
     .replace(/₹/g, " ₹ ")
     .replace(/(\d)([^\d\s.])/g, "$1 $2") // "5હજાર" → "5 હજાર"
     .split(/\s+/)
     .map((w) => w.replace(/^[,.!?।:;]+|[,.!?।:;]+$/g, ""))
     .filter(Boolean);
+
+/** Read one amount starting at token `from`: where it starts and ends, or null if none starts there or later. */
+function scan(tokens: string[], from: number): (SpokenNumber & { start: number; end: number }) | null {
   let total = 0;
   let current = 0;
   let modifier = 0;
   let found = false;
+  let start = -1;
+  let end = tokens.length;
   const used: string[] = [];
-  for (const raw of tokens) {
+  for (let i = from; i < tokens.length; i++) {
+    const raw = tokens[i];
     const w = raw.toLocaleLowerCase();
     let n: number | undefined;
     if (/^\d+(\.\d+)?$/.test(w)) n = Number(w);
@@ -82,8 +87,12 @@ export function spokenNumber(text: string): SpokenNumber | null {
         n = n + modifier;
         modifier = 0;
       }
+      // "one twenty" = 120, "two fifty" = 250: in Indian English a digit then a tens word is hundreds
+      const prev = i > from ? tokens[i - 1].toLocaleLowerCase() : "";
+      if (/^[a-z]+$/.test(w) && /^[a-z]+$/.test(prev) && WORDS.has(prev) && current >= 1 && current <= 9 && n >= 10 && n <= 99 && used.length === 1) current = current * 100;
       // "એકસો" style words already mean 100+: they add like any number
       current += n;
+      if (!found) start = start < 0 ? i : start;
       found = true;
       used.push(raw);
       continue;
@@ -91,6 +100,7 @@ export function spokenNumber(text: string): SpokenNumber | null {
     if (MODIFIERS.has(w)) {
       // "સવા સો" = 125: a modifier straight before "hundred" works on 1
       modifier = MODIFIERS.get(w)!;
+      if (start < 0) start = i;
       used.push(raw);
       continue;
     }
@@ -114,9 +124,53 @@ export function spokenNumber(text: string): SpokenNumber | null {
       continue;
     }
     // another word: the amount (if one started) is over
-    if (found) break;
+    if (found) {
+      end = i;
+      break;
+    }
     modifier = 0;
+    start = -1;
+    used.length = 0;
   }
   const rupees = Math.round((total + current) * 100) / 100;
-  return found && rupees > 0 ? { rupees, words: used } : null;
+  return found && rupees > 0 ? { rupees, words: [...used], start, end } : null;
+}
+
+/** The first amount in what was said, or null. */
+export function spokenNumber(text: string): SpokenNumber | null {
+  const r = scan(tokenize(text), 0);
+  return r ? { rupees: r.rupees, words: r.words } : null;
+}
+
+/** "litre", "kilo", "packet" … after a number: a quantity, not the money */
+const UNITS = new Set(["litre", "liter", "litres", "liters", "ltr", "l", "kg", "kilo", "kilos", "kgs", "gram", "grams", "gm", "g", "packet", "packets", "pack", "dozen", "piece", "pieces", "pcs", "bottle", "bottles", "box", "plate", "plates", "cup", "cups", "din", "days", "day", "month", "months", "mahina", "tarikh",
+  "લીટર", "લિટર", "કિલો", "ગ્રામ", "પેકેટ", "ડઝન", "નંગ", "બોટલ", "દિવસ", "મહિના", "તારીખ", "થેલી",
+  "लीटर", "किलो", "ग्राम", "पैकेट", "दर्जन", "पीस", "बोतल", "दिन", "महीने", "तारीख", "थैली"]);
+/** said right next to the money */
+const MONEY = new Set(["₹", "rs", "rupees", "rupee", "rupiya", "rupaye", "rupaya", "રૂપિયા", "રૂપિયો", "રૂ", "रुपये", "रुपए", "रुपया", "रु"]);
+
+/**
+ * The amount of money in what was said, when more than one number is said ("milk 2 litre 120",
+ * "2 kilo sugar 90 rupees"): a number with "rupees" / ₹ by it wins; a number followed by a
+ * quantity word (litre, kilo, packet …) is skipped; otherwise the largest. Null when none.
+ */
+export function spokenAmount(text: string): SpokenNumber | null {
+  const tokens = tokenize(text);
+  const all: (SpokenNumber & { start: number; end: number })[] = [];
+  for (let i = 0; i < tokens.length; ) {
+    const r = scan(tokens, i);
+    if (!r) break;
+    all.push(r);
+    i = Math.max(r.end, i + 1);
+  }
+  if (!all.length) return null;
+  const word = (i: number) => tokens[i]?.toLocaleLowerCase() ?? "";
+  const money = all.filter((r) => r.words.some((w) => MONEY.has(w.toLocaleLowerCase())) || MONEY.has(word(r.start - 1)) || MONEY.has(word(r.end)));
+  const pick = (list: typeof all) => list.reduce((a, b) => (b.rupees > a.rupees ? b : a));
+  const chosen = money.length ? pick(money) : (() => {
+    const notQty = all.filter((r) => !UNITS.has(word(r.end)));
+    return pick(notQty.length ? notQty : all);
+  })();
+  // the quantities said too ("2 litre") stay in the note; only the money's own words are left out
+  return { rupees: chosen.rupees, words: chosen.words };
 }
