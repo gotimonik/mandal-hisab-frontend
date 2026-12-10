@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { WifiOff } from "lucide-react";
 import { toast } from "sonner";
@@ -69,11 +69,30 @@ export function OfflineBanner() {
     return () => document.removeEventListener("click", onClick, { capture: true });
   }, []);
 
+  // the strip takes room at the top instead of covering the page: its height moves the page and the
+  // sticky top bars down (globals.css, html.mh-offline); sheets and dialogs open above it
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const html = document.documentElement;
+    const el = bar.current;
+    if (!offline || !el) return;
+    const fit = () => html.style.setProperty("--offline-bar", `${el.offsetHeight}px`);
+    fit();
+    html.classList.add("mh-offline");
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      html.classList.remove("mh-offline");
+      html.style.removeProperty("--offline-bar");
+    };
+  }, [offline]);
+
   if (!offline) return null;
   // Personal Hisab without an account: nothing is sent anyway (document.cookie is read on the device only)
   const guest = personal && typeof document !== "undefined" && document.cookie.includes("mh_guest=");
   return (
-    <div role="status" className="fixed inset-x-0 top-0 z-[150] flex items-center justify-center gap-2 bg-amber-500 px-4 pt-[calc(env(safe-area-inset-top)+0.4rem)] pb-1.5 text-center text-xs font-semibold text-amber-950 shadow">
+    <div ref={bar} role="status" className="fixed inset-x-0 top-0 z-40 flex items-center justify-center gap-2 bg-amber-500 px-4 pt-[calc(env(safe-area-inset-top)+0.4rem)] pb-1.5 text-center text-xs font-semibold text-amber-950 shadow">
       <WifiOff className="size-3.5 shrink-0" />
       <span>{personal && guest ? "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — Personal Hisab works as usual, on this phone." : personal ? "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — Personal Hisab still saves on this phone and sends when you’re back online." : "No internet · ઇન્ટરનેટ નથી · इंटरनेट नहीं — showing what was last saved on this phone; changes can’t be saved until you’re back online."}</span>
     </div>

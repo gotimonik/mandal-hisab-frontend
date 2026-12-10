@@ -397,3 +397,15 @@ input[type="time"]::-webkit-date-and-time-value {
 @media (prefers-reduced-motion: reduce) {
   .voice-bar { animation: none; }
 }
+
+/* No internet (components/app/offline-banner.tsx): the strip at the top takes its own room — the
+   page and the sticky top bars move down by its height, so nothing (the back button, the menu)
+   sits under it. Sheets and dialogs (z-50) open above it, so their close button stays in reach. */
+html.mh-offline body {
+  padding-top: var(--offline-bar, 0px);
+}
+html.mh-offline header.sticky {
+  top: var(--offline-bar, 0px) !important;
+  /* the strip already leaves room for the phone's status bar */
+  padding-top: 0 !important;
+}
