@@ -45,7 +45,9 @@ export const site = {
 
   /** App store links. null = "Coming soon". */
   stores: {
-    android: null as string | null,
+    android: "https://play.google.com/store/apps/details?id=com.mandalhisab.app" as
+      | string
+      | null,
     ios: "https://apps.apple.com/app/mandalhisab-bachat-khata/id6827958501" as
       | string
       | null,
