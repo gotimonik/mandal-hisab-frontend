@@ -74,7 +74,9 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
   // Insights: plain facts worked out from the hisab (no guesses)
   const insights: { key: string; icon: ReactNode; text: string }[] = [];
   if ((t.upadMonthlyInterestPaise ?? 0) > 0) insights.push({ key: "upadInterest", icon: <TrendingUp />, text: tr("dash.insUpad", { amount: money.fmt(t.upadMonthlyInterestPaise) }) });
-  if ((t.perShareMandalPaise ?? 0) > 0) insights.push({ key: "share", icon: <PiggyBank />, text: tr("dash.insShare", { own: money.fmt(t.mandalOwnPaise), per: money.fmt(t.perShareMandalPaise) }) });
+  // each hapta share: the same figure as the members sheet and each member's own page
+  if ((t.eachSharePaise ?? 0) > 0) insights.push({ key: "share", icon: <PiggyBank />, text: tr(t.sharesByHapta === false ? "dash.insShareAllMember" : "dash.insShareAll", { total: money.fmt(t.shareOutTotalPaise), per: money.fmt(t.eachSharePaise) }) });
+  else if (t.eachSharePaise === undefined && (t.perShareMandalPaise ?? 0) > 0) insights.push({ key: "share", icon: <PiggyBank />, text: tr("dash.insShare", { own: money.fmt(t.mandalOwnPaise), per: money.fmt(t.perShareMandalPaise) }) });
   if ((t.mandalCashPaise ?? 0) > 0 && can(org, "withdrawals.record")) insights.push({ key: "cash", icon: <Banknote />, text: tr("dash.insCash", { amount: money.fmt(t.mandalCashPaise) }) });
 
   const expected = t.monthExpectedPaise ?? 0;

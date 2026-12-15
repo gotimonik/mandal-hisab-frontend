@@ -313,6 +313,8 @@ export const en = {
     insights: "Insights",
     insUpad: "Upad lent out earns the Mandal {amount} in interest every month.",
     insShare: "The Mandal's own money is {own}: {per} for each share.",
+    insShareAll: "If everything is collected, the Mandal has {total}: {per} for each hapta share.",
+    insShareAllMember: "If everything is collected, the Mandal has {total}: {per} for each member.",
     insCash: "{amount} cash is in hand: the most upad you can give today.",
     runningTitle: "Finish setting up your Mandal",
     runningSub: "Add each member's savings and any upad still owed. It takes about 10 minutes.",
