@@ -505,6 +505,8 @@ export function editEntry(id: string, v: EntryInput) {
   const { user, bookId, book } = need();
   const existing = entryMap.get(id);
   if (!existing) throw new Error("Entry not found");
+  // udhar's wallet entries are changed on the Udhar page
+  if (existing.udhar) throw new Error("Entry not found");
   const bad = checkEntry(book, v, existing);
   if (bad) throw new EntryCheckError(bad);
   const entry: RawEntry = { ...existing, type: v.type, amountPaise: rupeesToPaise(v.amount), date: v.date, walletId: v.walletId, toWalletId: v.type === "transfer" ? v.toWalletId : null, categoryId: v.type === "transfer" ? null : v.categoryId, note: v.note?.trim() || null, bill: v.bill === undefined ? existing.bill : v.bill };
@@ -545,7 +547,7 @@ export function editMandalEntry(id: string, v: { walletId: string; note?: string
 export function deleteEntry(id: string) {
   const { user, bookId } = need();
   const existing = entryMap.get(id);
-  if (!existing) return;
+  if (!existing || existing.udhar) return; // udhar's wallet entries go from the Udhar page
   // (an entry made by a request — a reminder marked paid — is deleted after that request goes)
   const mine = state.ops.filter((o) => o.entryId === id && o.bookId === bookId && o.kind !== "req" && open(o));
   const neverSent = mine.some((o) => o.kind === "create");
@@ -579,9 +581,12 @@ export function personalRequest(req: { path: string; method?: "POST" | "PATCH" |
   set({ book: r.book, ops: [...state.ops, op] });
   void putBook(r.book);
   void putOps([op]);
-  if (r.addEntry) {
-    setEntries(new Map(entryMap).set(r.addEntry._id, r.addEntry));
-    void putEntries(user, bookId, [r.addEntry]);
+  if (r.addEntry || r.dropEntryIds?.length) {
+    const next = new Map(entryMap);
+    if (r.addEntry) next.set(r.addEntry._id, r.addEntry);
+    for (const id of r.dropEntryIds ?? []) next.delete(id);
+    setEntries(next);
+    void putEntries(user, bookId, r.addEntry ? [r.addEntry] : [], r.dropEntryIds ?? []);
   }
   scheduleSync();
   return { ok: true, data: r.data ?? {} };
@@ -856,7 +861,11 @@ async function apply(p: SyncPayload): Promise<void> {
   for (const o of state.ops) {
     if (o.error || o.kind !== "req" || !o.req || o.user !== p.user || o.bookId !== p.book.id || o.req.path.startsWith("/me/personal/books")) continue;
     const r = applyRequest({ book, entries: [...map.values()] }, { path: o.req.path, method: o.req.method, body: o.body ?? undefined }, today);
-    if (r.ok) book = r.book;
+    if (r.ok) {
+      book = r.book;
+      // entries a waiting change takes away (udhar removed) stay away until it is sent
+      for (const id of r.dropEntryIds ?? []) map.delete(id);
+    }
   }
   let books: BookList = final.books ?? p.books;
   for (const o of state.ops) {

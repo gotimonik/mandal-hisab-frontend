@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ChevronDown, ExternalLink, FileText, Loader2, Mic, MicOff, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ChevronDown, ExternalLink, FileText, HandCoins, Loader2, Mic, MicOff, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
 import { useSetDefault } from "./manage-dialogs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -903,9 +903,25 @@ export function EntryRow({ entry, book, showDate = false }: { entry: PEntry; boo
   const [open, setOpen] = useState(false);
   const { hidden, del } = useDeleteWithUndo(entry);
   const look = TYPE_LOOK[entry.type];
-  const title = entry.mandal ? mandalLabel(t, entry.mandal) : entry.type === "transfer" ? t("ph.entry.transferLine", { from: walletName(t, entry.wallet), to: walletName(t, entry.toWallet) }) : categoryName(t, entry.category);
-  const sub = [showDate ? formatDate(entry.date) : null, entry.mandal ? (entry.mandal.name ?? t("ph.mandal.aMandal")) : null, entry.note, entry.type !== "transfer" && book.wallets.filter((w) => !w.isArchived).length > 1 ? walletName(t, entry.wallet) : null].filter(Boolean).join(" · ");
+  const ud = entry.udhar ?? null;
+  const title = ud ? (entry.type === "out" ? t("ph.ud.entryGave") : t("ph.ud.entryGot")) : entry.mandal ? mandalLabel(t, entry.mandal) : entry.type === "transfer" ? t("ph.entry.transferLine", { from: walletName(t, entry.wallet), to: walletName(t, entry.toWallet) }) : categoryName(t, entry.category);
+  const sub = [showDate ? formatDate(entry.date) : null, entry.mandal ? (entry.mandal.name ?? t("ph.mandal.aMandal")) : null, ud ? (entry.note ?? "").replace(/^Udhar · /, "") : entry.note, entry.type !== "transfer" && book.wallets.filter((w) => !w.isArchived).length > 1 ? walletName(t, entry.wallet) : null].filter(Boolean).join(" · ");
   if (hidden) return null;
+  if (ud) {
+    // udhar from a wallet: changed or removed on the person's Udhar page
+    return (
+      <Link href={`/personal/udhar?p=${ud.personId}`} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-muted/60 active:bg-muted">
+        <IconChip tone="violet" size="sm">
+          <HandCoins />
+        </IconChip>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{title}</span>
+          {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
+        </span>
+        <EntryAmount entry={entry} />
+      </Link>
+    );
+  }
   return (
     <>
       {/* entries copied from a Mandal can't be deleted here (they follow the Mandal) */}

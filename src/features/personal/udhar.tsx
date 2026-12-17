@@ -15,6 +15,7 @@ import { SubmitButton } from "@/components/app/form-bits";
 import { ActionButton } from "@/components/app/action-button";
 import { WhatsAppButton } from "@/components/app/whatsapp-button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/app/native-select";
 import { useT } from "@/i18n/client";
 import type { T } from "@/i18n/core";
 import { formatDate, formatINR } from "@/lib/format";
@@ -22,6 +23,7 @@ import { optionalRupees } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { TONE_CHIP, avatarTone } from "@/lib/tones";
 import { Card } from "./server-bits";
+import { walletName } from "./types";
 import { udharBalance, udharTotals, type BookData, type RawUdhar } from "./offline/model";
 import { localMutate } from "./offline/store";
 import { OfflineGate, pushQuery } from "./offline/personal-offline";
@@ -178,6 +180,8 @@ function statement(t: T, u: RawUdhar, today: string) {
 
 function PersonView({ u, today }: { u: RawUdhar; today: string }) {
   const t = useT();
+  const { book } = useLocal();
+  const walletOf = (id: string | null | undefined) => (id ? book.wallets.find((w) => w._id === id) : undefined);
   const bal = udharBalance(u);
   // running balance, newest first
   const rows = useMemo(() => {
@@ -230,6 +234,7 @@ function PersonView({ u, today }: { u: RawUdhar; today: string }) {
                   <span className="block text-sm font-semibold">{l.type === "gave" ? t("ph.ud.gave") : t("ph.ud.got")}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {formatDate(l.date)}
+                    {walletOf(l.walletId) ? ` · ${l.type === "gave" ? t("ph.ud.fromWallet", { wallet: walletName(t, walletOf(l.walletId)!) }) : t("ph.ud.intoWallet", { wallet: walletName(t, walletOf(l.walletId)!) })}` : ""}
                     {l.note ? ` · ${l.note}` : ""}
                   </span>
                 </span>
@@ -237,7 +242,7 @@ function PersonView({ u, today }: { u: RawUdhar; today: string }) {
                   <Money paise={l.amountPaise} className={cn("block text-sm font-bold", l.type === "gave" ? "text-destructive" : "text-success")} />
                   <span className="text-[11px] text-muted-foreground">{t("ph.ud.left", { amount: formatINR(Math.abs(run)) })}</span>
                 </span>
-                <ActionButton mutate={localMutate} path={`/me/personal/udhar/${u._id}/lines/${l._id}`} method="DELETE" size="xs" variant="ghost" className="size-8 px-0 text-muted-foreground" aria-label={t("ph.settings.remove")} successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.ud.removeLine"), description: t("ph.ud.removeLineDesc", { amount: formatINR(l.amountPaise), date: formatDate(l.date) }), destructive: true, confirmLabel: t("ph.settings.remove") }}>
+                <ActionButton mutate={localMutate} path={`/me/personal/udhar/${u._id}/lines/${l._id}`} method="DELETE" size="xs" variant="ghost" className="size-8 px-0 text-muted-foreground" aria-label={t("ph.settings.remove")} successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.ud.removeLine"), description: `${t("ph.ud.removeLineDesc", { amount: formatINR(l.amountPaise), date: formatDate(l.date) })}${walletOf(l.walletId) ? ` ${t("ph.ud.removeLineWallet", { wallet: walletName(t, walletOf(l.walletId)!) })}` : ""}`, destructive: true, confirmLabel: t("ph.settings.remove") }}>
                   <Trash2 />
                 </ActionButton>
               </li>
@@ -305,6 +310,9 @@ function LineForm({ u, type, today }: { u: RawUdhar; type: "gave" | "got"; today
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
+  const { book } = useLocal();
+  const wallets = book.wallets.filter((w) => !w.isArchived);
+  const [walletId, setWalletId] = useState(wallets.find((w) => w.isDefault)?._id ?? wallets[0]?._id ?? "");
   return (
     <form
       noValidate
@@ -314,7 +322,7 @@ function LineForm({ u, type, today }: { u: RawUdhar; type: "gave" | "got"; today
         const a = optionalRupees.safeParse(amount);
         if (!a.success || !a.data) return setError(t("phOff.msg.vAmount"));
         start(async () => {
-          const res = await localMutate({ path: `/me/personal/udhar/${u._id}/lines`, body: { type, amount: a.data, date, note: note.trim() || null } });
+          const res = await localMutate({ path: `/me/personal/udhar/${u._id}/lines`, body: { type, amount: a.data, date, note: note.trim() || null, walletId: walletId || null } });
           if (!res.ok) return setError(res.error);
           toast.success(t("ph.settings.saved"));
           close();
@@ -333,6 +341,16 @@ function LineForm({ u, type, today }: { u: RawUdhar; type: "gave" | "got"; today
           <Input id="ud-note" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("ph.ud.notePh")} />
         </Field>
       </div>
+      <Field label={type === "gave" ? t("ph.ud.paidFrom") : t("ph.ud.receivedIn")} htmlFor="ud-wallet" hint={walletId ? (type === "gave" ? t("ph.ud.walletHintGave") : t("ph.ud.walletHintGot")) : t("ph.ud.walletHintNone")}>
+        <NativeSelect id="ud-wallet" value={walletId} onChange={(e) => setWalletId(e.target.value)}>
+          {wallets.map((w) => (
+            <option key={w._id} value={w._id}>
+              {walletName(t, w)}
+            </option>
+          ))}
+          <option value="">{t("ph.ud.noWallet")}</option>
+        </NativeSelect>
+      </Field>
       <SubmitButton pending={pending} icon={<CheckCircle2 />}>
         {t("common.save")}
       </SubmitButton>

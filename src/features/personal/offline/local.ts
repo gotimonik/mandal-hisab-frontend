@@ -257,7 +257,7 @@ export interface Local {
   entries: RawEntry[];
 }
 /** What applying a request on the device gives: the new copy, the body to send (ids added), or why it can't be done. */
-export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
+export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; dropEntryIds?: string[]; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
 
 /** Messages the device can refuse with (keys in phOff.*). */
 export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vGoal" | "guestBook";
@@ -602,7 +602,11 @@ function udharRequest(l: Local, id: string | undefined, action: string | undefin
     };
     return { ok: true, book: withUdhar(l.book, next), body, data: { item: next }, title: name };
   }
-  if (!action && method === "DELETE") return { ok: true, book: { ...l.book, udhar: list.filter((x) => x._id !== id) }, body: {}, title: u.name };
+  if (!action && method === "DELETE") {
+    // their wallet entries go with them
+    const drop = l.entries.filter((e) => e.udhar?.personId === u._id).map((e) => e._id);
+    return { ok: true, book: { ...l.book, udhar: list.filter((x) => x._id !== id) }, body: {}, title: u.name, dropEntryIds: drop };
+  }
   if (action === "lines" && !sub && method === "POST") {
     const amount = paise(body.amount);
     if (!amount) return { ok: false, error: "vAmount" };
@@ -610,14 +614,25 @@ function udharRequest(l: Local, id: string | undefined, action: string | undefin
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(body.date))) return { ok: false, error: "vNotFound" };
     const lineId = typeof body.id === "string" ? body.id : newObjectId();
     if (u.lines.some((x) => x._id === lineId)) return { ok: true, book: l.book, body, title: u.name };
-    const line = { _id: lineId, type: body.type, amountPaise: amount, date: String(body.date), note: str(body.note) || null, createdAt: now } as RawUdhar["lines"][number];
+    const walletId = typeof body.walletId === "string" && body.walletId ? body.walletId : null;
+    const note = str(body.note) || null;
+    let addEntry: RawEntry | undefined;
+    if (walletId) {
+      const w = l.book.wallets.find((x) => x._id === walletId);
+      if (!w) return { ok: false, error: "vNotFound" };
+      if (w.isArchived) return { ok: false, error: "vNotFound" };
+      // money out of (gave) or into (got) the wallet: not spending or income
+      addEntry = { _id: typeof body.entryId === "string" ? body.entryId : newObjectId(), type: body.type === "gave" ? "out" : "in", amountPaise: amount, date: String(body.date), walletId, toWalletId: null, categoryId: null, note: `Udhar · ${u.name}${note ? ` · ${note}` : ""}`, bill: null, source: null, udhar: { personId: u._id, lineId }, createdAt: now };
+    }
+    const line = { _id: lineId, type: body.type, amountPaise: amount, date: String(body.date), note, walletId, entryId: addEntry?._id ?? null, createdAt: now } as RawUdhar["lines"][number];
     const lines = [...u.lines, line];
     const next = { ...u, lines, remindOn: udharBalance({ lines }) === 0 ? null : u.remindOn, updatedAt: now };
-    return { ok: true, book: withUdhar(l.book, next), body: { ...body, id: lineId }, title: u.name, amountPaise: amount };
+    return { ok: true, book: withUdhar(l.book, next), body: { ...body, id: lineId, ...(addEntry ? { entryId: addEntry._id } : {}) }, title: u.name, amountPaise: amount, addEntry };
   }
   if (action === "lines" && sub && method === "DELETE") {
     if (!u.lines.some((x) => x._id === sub)) return { ok: false, error: "vNotFound" };
-    return { ok: true, book: withUdhar(l.book, { ...u, lines: u.lines.filter((x) => x._id !== sub), updatedAt: now }), body: {}, title: u.name };
+    const drop = l.entries.filter((e) => e.udhar?.lineId === sub).map((e) => e._id);
+    return { ok: true, book: withUdhar(l.book, { ...u, lines: u.lines.filter((x) => x._id !== sub), updatedAt: now }), body: {}, title: u.name, dropEntryIds: drop };
   }
   return { ok: false, error: "vNotFound" };
 }

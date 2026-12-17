@@ -65,6 +65,8 @@ export interface PEntry {
   category: PCategory | null;
   /** copied from one of the person's Mandals: read-only except wallet and note */
   mandal: { organizationId: string; name: string | null; kind: string; part: "main" | "spend" } | null;
+  /** made by an udhar entry that named a wallet: changed only on the Udhar page */
+  udhar?: { personId: string; lineId: string } | null;
   /** a scanned bill kept with the entry */
   bill?: PBill | null;
 }

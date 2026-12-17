@@ -198,7 +198,16 @@ function Home() {
               {t("ph.home.other")} <Money paise={otherPaise} short className="font-bold" />
             </Link>
           )}
+          {/* udhar is outside the wallets: shown beside them, not added in */}
+          {(ud.getPaise > 0 || ud.givePaise > 0) && (
+            <Link href="/personal/udhar" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/15">
+              {t("ph.ud.title")}
+              {ud.getPaise > 0 && <b className="ml-1">+{formatINR(ud.getPaise, { decimals: false })}</b>}
+              {ud.givePaise > 0 && <b className="ml-1">−{formatINR(ud.givePaise, { decimals: false })}</b>}
+            </Link>
+          )}
         </div>
+        {(ud.getPaise > 0 || ud.givePaise > 0) && <p className="-mt-1.5 text-xs text-white/70">{t("ph.ud.heroNote")}</p>}
         <VoiceQuickAdd book={book} />
       </section>
 

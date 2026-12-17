@@ -20,6 +20,8 @@ export interface RawEntry {
   note: string | null;
   bill: PBill | null;
   source: { organizationId: string; kind: string; part: "main" | "spend" } | null;
+  /** made by an udhar entry that named a wallet (money in / out, not income or spending) */
+  udhar?: { personId: string; lineId: string } | null;
   createdAt: string;
 }
 
@@ -62,7 +64,8 @@ export interface RawUdhar {
   _id: string;
   name: string;
   phone: string | null;
-  lines: { _id: string; type: "gave" | "got"; amountPaise: number; date: string; note: string | null; createdAt: string }[];
+  /** walletId: the wallet the money left or came into (its entry is entryId); null = kept outside the wallets */
+  lines: { _id: string; type: "gave" | "got"; amountPaise: number; date: string; note: string | null; walletId?: string | null; entryId?: string | null; createdAt: string }[];
   remindOn: string | null;
   isArchived: boolean;
   updatedAt: string;
@@ -246,6 +249,7 @@ export function toPEntry(e: RawEntry, l: Lookup): PEntry {
     toWallet: tw ? walletOut(tw) : null,
     category: k ? categoryOut(k) : null,
     mandal: e.source ? { organizationId: e.source.organizationId, name: l.mandalNames[e.source.organizationId] ?? null, kind: e.source.kind, part: e.source.part } : null,
+    udhar: e.udhar ?? null,
     bill: e.bill,
   };
 }

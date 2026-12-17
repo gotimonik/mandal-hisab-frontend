@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyBookRequest, applyRequest, entriesCsv, entryList, newBookData, nextDue, reminderList, STARTER_CATEGORIES, STARTER_WALLETS, summary, type RawReminder } from "@/features/personal/offline/local";
-import { occasionStatus, udharBalance, udharTotals, type BookData, type RawEntry } from "@/features/personal/offline/model";
+import { occasionStatus, overview, udharBalance, udharTotals, type BookData, type RawEntry } from "@/features/personal/offline/model";
 import type { PCategory } from "@/features/personal/types";
 
 /**
@@ -280,5 +280,27 @@ describe("occasion budgets and the evening reminder offline", () => {
   it("sets the evening reminder in the main book only", () => {
     expect(ok(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/settings", method: "PATCH", body: { nudgeTime: "20:30" } }, "2026-12-09")).book.settings.nudgeTime).toBe("20:30");
     expect(applyRequest({ book: book({ isMain: false }), entries: [] }, { path: "/me/personal/settings", method: "PATCH", body: { nudgeTime: "20:30" } }, "2026-12-09")).toEqual({ ok: false, error: "vNudgeMain" });
+  });
+});
+
+describe("udhar from a wallet offline", () => {
+  const P = "f".repeat(24);
+  const L = "a1".repeat(12);
+  const E = "b1".repeat(12);
+  it("gave from Cash makes a money-out entry for Cash; removing the line or the person takes it away", () => {
+    let b = ok(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/udhar", method: "POST", body: { id: P, name: "Suresh" } }, "2026-12-17")).book;
+    const r = ok(applyRequest({ book: b, entries: [] }, { path: `/me/personal/udhar/${P}/lines`, method: "POST", body: { id: L, entryId: E, type: "gave", amount: "5000", date: "2026-12-17", walletId: CASH, note: "Hospital" } }, "2026-12-17"));
+    expect(r.addEntry).toMatchObject({ _id: E, type: "out", amountPaise: 500000, walletId: CASH, categoryId: null, note: "Udhar · Suresh · Hospital", udhar: { personId: P, lineId: L } });
+    expect(r.book.udhar![0].lines[0]).toMatchObject({ walletId: CASH, entryId: E });
+    b = r.book;
+    const entries = [r.addEntry!];
+    // the month's spending doesn't count it, the wallet balance does
+    const o = overview(b, entries, "2026-12-17");
+    expect(o.monthTotals).toMatchObject({ expensePaise: 0, incomePaise: 0 });
+    expect(o.wallets.find((w) => w._id === CASH)!.balancePaise).toBe(book().wallets.find((w) => w._id === CASH)!.balancePaise - 500000);
+    // no wallet: only noted
+    expect(ok(applyRequest({ book: b, entries }, { path: `/me/personal/udhar/${P}/lines`, method: "POST", body: { type: "got", amount: "10", date: "2026-12-17" } }, "2026-12-17")).addEntry).toBeUndefined();
+    expect(ok(applyRequest({ book: b, entries }, { path: `/me/personal/udhar/${P}/lines/${L}`, method: "DELETE" }, "2026-12-17")).dropEntryIds).toEqual([E]);
+    expect(ok(applyRequest({ book: b, entries }, { path: `/me/personal/udhar/${P}`, method: "DELETE" }, "2026-12-17")).dropEntryIds).toEqual([E]);
   });
 });
