@@ -11,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useLang, useT } from "@/i18n/client";
 import { monthName, type T } from "@/i18n/core";
 import { TONE_SOLID } from "@/lib/tones";
+import { cn } from "@/lib/utils";
 import { formatDate, formatDateTime, formatINR, todayISO } from "@/lib/format";
 import { AddEntryTiles, EntryRow, NewEntryDialog, type Book } from "./entry-dialog";
 import { GoalCard, goalStatus } from "./goals";
@@ -28,13 +29,19 @@ import { reminderList } from "./offline/local";
 import { usePersonalStore } from "./offline/store";
 import { OfflineGate, useLocalBook, pushQuery } from "./offline/personal-offline";
 
-/** Spending (or income) by category, biggest first, as bars. */
-function CategoryBars({ rows, total, t, empty }: { rows: CategoryTotal[]; total: number; t: T; empty: string }) {
+/**
+ * Spending (or income) by category, biggest first, as bars. With `budgets`, a category that has a
+ * monthly budget shows how much of that budget is used (bar and %); the rest show their share of
+ * the month's total, labelled so the two are never confused.
+ */
+function CategoryBars({ rows, total, t, empty, budgets = false }: { rows: CategoryTotal[]; total: number; t: T; empty: string; budgets?: boolean }) {
   if (!rows.length) return <p className="py-2 text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((r, i) => {
-        const pct = total ? Math.round((r.totalPaise / total) * 100) : 0;
+        const budget = budgets ? (r.category?.monthlyBudgetPaise ?? 0) : 0;
+        const pct = budget ? Math.round((r.totalPaise / budget) * 100) : total ? Math.round((r.totalPaise / total) * 100) : 0;
+        const bar = budget ? (pct > 100 ? "bg-destructive" : pct >= 80 ? "bg-amber-500" : TONE_SOLID[r.category?.tone ?? "slate"].split(" ")[0]) : TONE_SOLID[r.category?.tone ?? "slate"].split(" ")[0];
         return (
           <li key={r.category?._id ?? i}>
             <Link href={r.category ? `/personal/categories/${r.category._id}` : "/personal/categories"} className="-mx-1.5 block rounded-xl px-1.5 py-1 hover:bg-muted/50">
@@ -44,11 +51,16 @@ function CategoryBars({ rows, total, t, empty }: { rows: CategoryTotal[]; total:
                     <CategoryIcon category={r.category} />
                   </IconChip>
                   <span className="truncate">{categoryName(t, r.category)}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{pct}%</span>
+                  <span className={cn("shrink-0 text-xs", budget && pct > 100 ? "font-semibold text-destructive" : budget && pct >= 80 ? "font-semibold text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
+                    {budget ? t("ph.bars.ofBudget", { pct }) : budgets ? t("ph.bars.ofSpending", { pct }) : `${pct}%`}
+                  </span>
                 </span>
-                <Money paise={r.totalPaise} className="font-semibold" />
+                <span className="shrink-0 text-right">
+                  <Money paise={r.totalPaise} className="font-semibold" />
+                  {budget > 0 && <span className="block text-[11px] text-muted-foreground">{t("ph.bars.budgetOf", { amount: formatINR(budget, { decimals: false }) })}</span>}
+                </span>
               </div>
-              <ProgressBar value={pct} className="h-2" barClassName={TONE_SOLID[r.category?.tone ?? "slate"].split(" ")[0]} label={categoryName(t, r.category)} />
+              <ProgressBar value={Math.min(100, pct)} className="h-2" barClassName={bar} label={categoryName(t, r.category)} />
             </Link>
           </li>
         );
@@ -346,7 +358,7 @@ function Home() {
 
           <Card>
             <SectionTitle action={<Link href="/personal/categories" className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.spendingBy")}</SectionTitle>
-            <CategoryBars rows={o.spending} total={m.expensePaise} t={t} empty={t("ph.noSpending")} />
+            <CategoryBars rows={o.spending} total={m.expensePaise} t={t} empty={t("ph.noSpending")} budgets />
           </Card>
 
           {(o.income.length > 0 || m.expensePaise > 0) && (

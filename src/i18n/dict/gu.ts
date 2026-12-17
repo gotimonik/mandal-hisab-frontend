@@ -2326,6 +2326,7 @@ export const gu: Dict = {
       setOne: "મહિનાનું બજેટ નક્કી કરો",
     },
     spendingBy: "પૈસા ક્યાં વપરાયા",
+    bars: { ofBudget: "બજેટના {pct}% વપરાયા", ofSpending: "ખર્ચના {pct}%", budgetOf: "બજેટ {amount}" },
     incomeBy: "પૈસા ક્યાંથી આવ્યા",
     noSpending: "આ મહિને હજી કોઈ ખર્ચ નથી.",
     noIncome: "આ મહિને હજી કોઈ આવક નથી.",

@@ -2324,6 +2324,7 @@ export const en = {
       setOne: "Set a monthly budget",
     },
     spendingBy: "Where your money went",
+    bars: { ofBudget: "{pct}% of budget used", ofSpending: "{pct}% of spending", budgetOf: "budget {amount}" },
     incomeBy: "Where your money came from",
     noSpending: "Nothing spent this month yet.",
     noIncome: "No money received this month yet.",

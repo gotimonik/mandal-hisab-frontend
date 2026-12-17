@@ -2326,6 +2326,7 @@ export const hi: Dict = {
       setOne: "महीने का बजट तय करें",
     },
     spendingBy: "पैसा कहाँ गया",
+    bars: { ofBudget: "बजट का {pct}% इस्तेमाल", ofSpending: "ख़र्च का {pct}%", budgetOf: "बजट {amount}" },
     incomeBy: "पैसा कहाँ से आया",
     noSpending: "इस महीने अभी कोई ख़र्च नहीं।",
     noIncome: "इस महीने अभी कोई आमदनी नहीं।",
