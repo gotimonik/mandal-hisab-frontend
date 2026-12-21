@@ -17,6 +17,7 @@ import { CalendarDays, CalendarRange, HandCoins, Receipt } from "lucide-react";
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { StartInstallmentsDialog } from "@/features/fund-loans/start-installments-dialog";
 import { EditLoanDialog } from "@/features/fund-loans/edit-loan-dialog";
+import { EraseButton } from "@/features/transactions/erase";
 
 export const metadata = { title: "Upad" };
 
@@ -48,6 +49,8 @@ interface Payment {
   recordedByName: string | null;
   groupId?: string | null;
   advanceAddedPaise?: number;
+  /** the Mandal entry it made */
+  transactionId?: string;
 }
 
 import { getT } from "@/i18n/server";
@@ -77,6 +80,7 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
   const live = org.status === "active";
   const latestValid = payments.find((p) => p.status === "valid");
   const staffView = can(org, "members.view");
+  const canErase = staffView && can(org, "transactions.adjust") && live;
   const CARD = "rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06]";
   const months = (p: Payment) => [p.allocations.length ? p.allocations.map((a) => monthName(a.period)).join(", ") : "", p.recordedByName ? t("upd.by", { name: p.recordedByName }) : ""].filter(Boolean).join(" · ");
   const paymentActions = (p: Payment) => (
@@ -93,6 +97,7 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
           {t("upd.reverse")}
         </ActionButton>
       )}
+      {canErase && p.transactionId && <EraseButton transactionId={p.transactionId} size="xs" title={p.groupId ? t("er.titleUpadPayGroup") : t("er.titleUpadPay", { amount: money.fmt(p.interestPaise + p.principalPaise) })} />}
     </>
   );
   return (
@@ -121,6 +126,11 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
               <ActionButton path={`/orgs/${orgId}/fund-loans/${l._id}/cancel`} variant="ghost" successMessage={t("upd.cancelled")} confirm={{ title: t("upd.cancelQ", { number: l.number }), description: t("upd.cancelD"), reason: "required", destructive: true, confirmLabel: t("upd.cancel") }}>
                 {t("upd.cancel")}
               </ActionButton>
+            )}
+            {canErase && l.transactionId && (
+              <EraseButton transactionId={l.transactionId} variant="ghost" redirectTo={`/org/${orgId}/fund-loans`} title={t("er.titleUpad", { number: l.number })}>
+                {t("er.deleteUpad")}
+              </EraseButton>
             )}
           </>
         }

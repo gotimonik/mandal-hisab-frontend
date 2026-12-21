@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { BarChart3, BellOff, BellRing, BookText, HandCoins, ListOrdered, Smartphone } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { BarChart3, BellOff, BellRing, BookText, CheckSquare, HandCoins, ListOrdered, Smartphone, Trash2, X } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/app/page-header";
 import { FilterBar, FilterField } from "@/components/app/filter-bar";
@@ -16,7 +19,7 @@ import { IconChip, SectionTitle } from "@/components/app/bits";
 import { TableWrap } from "@/components/app/table-wrap";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { apiRead } from "@/app/actions/api";
-import { isGuest } from "../offline/store";
+import { deleteEntry, isGuest } from "../offline/store";
 import { useLang, useT } from "@/i18n/client";
 import { monthName, type Key, type T } from "@/i18n/core";
 import { formatDate, formatDateTime, formatINR as formatINRPlain } from "@/lib/format";
@@ -197,6 +200,29 @@ function Entries() {
   const query = sp.toString();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => entryList(book, entries, filter, page, 50), [book, entries, query]);
+  // pick several entries and delete them together (Mandal and udhar entries can't be picked)
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [confirm, setConfirm] = useState(false);
+  const pickable = (e: PEntry) => !e.mandal && !e.udhar;
+  const toggle = (id: string) =>
+    setSel((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSel(new Set());
+  };
+  const deleteSelected = () => {
+    const ids = [...sel];
+    for (const id of ids) deleteEntry(id);
+    toast.success(t("ph.sel.deleted", { n: ids.length }));
+    setConfirm(false);
+    stopSelecting();
+  };
 
   // group by day, newest first
   const days: { date: string; items: PEntry[]; in: number; out: number }[] = [];
@@ -224,7 +250,22 @@ function Entries() {
 
   return (
     <>
-      <PageHeader title={t("ph.list.title")} description={t("ph.list.desc")} actions={<LocalCsvButton name={`personal-hisab-${today}.csv`} build={() => entriesCsv(book, entries, filter)}>{t("common.downloadCsv")}</LocalCsvButton>} />
+      <PageHeader title={t("ph.list.title")} description={t("ph.list.desc")} actions={
+          <>
+            {list.items.some(pickable) &&
+              (selecting ? (
+                <Button variant="outline" onClick={stopSelecting}>
+                  <X /> {t("ph.sel.done")}
+                </Button>
+              ) : (
+                <Button variant="outline" onClick={() => setSelecting(true)}>
+                  <CheckSquare /> {t("ph.sel.select")}
+                </Button>
+              ))}
+            <LocalCsvButton name={`personal-hisab-${today}.csv`} build={() => entriesCsv(book, entries, filter)}>{t("common.downloadCsv")}</LocalCsvButton>
+          </>
+        }
+      />
       <AddEntryTiles book={forms} compact className="hidden lg:grid" />
       <div className="lg:mt-4">
         <FilterBar resetHref="/personal/entries" local>
@@ -290,14 +331,60 @@ function Entries() {
                 <h2 className="text-sm font-bold">{formatDate(d.date)}</h2>
                 <p className="text-xs text-muted-foreground">{t("ph.list.dayTotal", { out: formatINRPlain(d.out), in: formatINRPlain(d.in) })}</p>
               </header>
-              {d.items.map((e) => (
-                <EntryRow key={e._id} entry={e} book={forms} />
-              ))}
+              {d.items.map((e) =>
+                selecting ? (
+                  <div
+                    key={e._id}
+                    role="checkbox"
+                    aria-checked={sel.has(e._id)}
+                    aria-disabled={!pickable(e)}
+                    tabIndex={pickable(e) ? 0 : -1}
+                    onClick={() => pickable(e) && toggle(e._id)}
+                    onKeyDown={(ev) => (ev.key === " " || ev.key === "Enter") && pickable(e) && (ev.preventDefault(), toggle(e._id))}
+                    className={cn("flex items-center gap-1 rounded-xl pl-2", pickable(e) ? "cursor-pointer" : "opacity-50", sel.has(e._id) && "bg-primary/8")}
+                    title={pickable(e) ? undefined : t("ph.sel.notHere")}
+                  >
+                    <Checkbox checked={sel.has(e._id)} disabled={!pickable(e)} tabIndex={-1} className="pointer-events-none size-5" />
+                    <div className="pointer-events-none min-w-0 flex-1">
+                      <EntryRow entry={e} book={forms} />
+                    </div>
+                  </div>
+                ) : (
+                  <EntryRow key={e._id} entry={e} book={forms} />
+                ),
+              )}
             </section>
           ))}
         </div>
       )}
       <LocalPagination page={list.page} pageSize={list.pageSize} total={list.total} />
+      {selecting && (
+        <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 mx-auto mt-3 flex w-full max-w-md items-center gap-2 rounded-2xl bg-foreground px-3 py-2 text-background shadow-lg md:bottom-4">
+          <span className="flex-1 text-sm font-semibold">{t("ph.sel.selected", { n: sel.size })}</span>
+          <Button size="sm" variant="ghost" className="text-background hover:bg-background/15 hover:text-background" onClick={() => setSel(new Set(list.items.filter(pickable).map((e) => e._id)))}>
+            {t("ph.sel.all")}
+          </Button>
+          <Button size="sm" variant="destructive" disabled={sel.size === 0} onClick={() => setConfirm(true)}>
+            <Trash2 /> {t("ph.sel.delete")}
+          </Button>
+        </div>
+      )}
+      <Dialog open={confirm} onOpenChange={setConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("ph.sel.title", { n: sel.size })}</DialogTitle>
+            <DialogDescription>{t("ph.sel.desc")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirm(false)}>
+              {t("ph.sel.keep")}
+            </Button>
+            <Button variant="destructive" onClick={deleteSelected}>
+              <Trash2 /> {t("ph.sel.delete")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

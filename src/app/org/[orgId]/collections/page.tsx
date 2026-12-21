@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowDownToLine, CalendarDays, HandCoins, Receipt, Sparkles, Ticket } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
-import { getAccounts, getActiveMembers, getOrg, getSchemes, can } from "@/lib/server/data";
+import { getAccounts, getActiveMembers, getOrg, getSchemes, can, getMoney } from "@/lib/server/data";
 import type { Paged, Payment } from "@/lib/types";
 import { PageHeader } from "@/components/app/page-header";
 import { FilterBar, FilterField } from "@/components/app/filter-bar";
@@ -12,6 +12,7 @@ import { Money } from "@/components/app/money";
 import { EmptyState } from "@/components/app/empty-state";
 import { TableWrap } from "@/components/app/table-wrap";
 import { ActionButton } from "@/components/app/action-button";
+import { EraseButton } from "@/features/transactions/erase";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/format";
@@ -57,6 +58,8 @@ export default async function CollectionsPage({ params, searchParams }: PageProp
   const activeAccounts = accounts.filter((a) => a.isActive).map((a) => ({ _id: a._id, name: a.name }));
   const canVerify = can(org, "payments.verify");
   const canReverse = can(org, "payments.reverse");
+  const canErase = can(org, "transactions.adjust") && org.status === "active";
+  const money = await getMoney(orgId);
   const href = (over: Record<string, string>) => `/org/${orgId}/collections${qs({ ...f, ...over })}`;
   const payer = (p: Payment) =>
     p.memberId ? (
@@ -85,6 +88,9 @@ export default async function CollectionsPage({ params, searchParams }: PageProp
         <ActionButton path={`/orgs/${orgId}/payments/${p._id}/reverse`} size="xs" variant="ghost" successMessage={t("ap.col.reversed")} confirm={{ title: t("ap.col.reverseQ"), description: t("ap.col.reverseD"), reason: "required", destructive: true, confirmLabel: t("ap.reverse") }}>
           {t("ap.reverse")}
         </ActionButton>
+      )}
+      {(p.status === "verified" || p.status === "reversed") && p.transactionId && canErase && (
+        <EraseButton transactionId={p.transactionId} size="xs" title={t("er.titlePayment", { amount: money.fmt(p.amountPaise), name: p.payerName ?? "" })} />
       )}
     </>
   );

@@ -27,6 +27,7 @@ import { Money } from "@/components/app/money";
 import { EmptyState } from "@/components/app/empty-state";
 import { TableWrap } from "@/components/app/table-wrap";
 import { ActionButton } from "@/components/app/action-button";
+import { EraseCheck, EraseSelection } from "@/features/transactions/erase";
 import { IconChip } from "@/components/app/bits";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -38,6 +39,9 @@ import { getT } from "@/i18n/server";
 import type { Key, T } from "@/i18n/core";
 
 export const metadata = { title: "Transactions" };
+
+/** Entries that can be deleted when made by mistake (the rest are made by the Mandal itself). */
+const ERASABLE = new Set(["hapta_collection", "other_income", "donation", "expense", "expense_reimbursement", "withdrawal", "fund_loan_given", "fund_loan_payment", "loan_repayment", "transfer", "adjustment", "opening_balance", "reversal"]);
 
 /** Every transaction type the backend posts: label, icon and colour. */
 const TYPES: Record<string, { label: Key; tone: Tone; icon: React.ReactNode }> = {
@@ -152,6 +156,7 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
   for (const a of accounts) names[`fa:${a._id}`] = a.name;
   for (const c of org.settings.expenseCategories) names[`expense:${c.key}`] = tr("txn.expenseX", { name: c.name });
   const canAdjust = can(org, "transactions.adjust") && org.status === "active";
+  const erasable = (t: Txn) => canAdjust && ERASABLE.has(t.type);
   const reversible = (t: Txn) => canAdjust && !t.reversedBy && ["transfer", "adjustment", "opening_balance"].includes(t.type);
   const reverse = (t: Txn) => (
     <ActionButton path={`/orgs/${orgId}/transactions/${t._id}/reverse`} size="xs" variant="ghost" successMessage={tr("txn.posted")} confirm={{ title: tr("txn.reverseQ", { number: t.number }), description: tr("txn.reverseD"), reason: "required", destructive: true, confirmLabel: tr("ap.reverse") }}>
@@ -198,7 +203,8 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
       {data.items.length === 0 ? (
         <EmptyState icon={<BookText />} title={tr("txn.none")} description={tr("txn.noneD")} />
       ) : (
-        <>
+        <EraseSelection>
+          {canAdjust && <p className="mb-2 text-xs text-muted-foreground">{tr("er.hint")}</p>}
           {/* phones: cards */}
           <ul className="flex flex-col gap-2 md:hidden" aria-label={tr("txn.title")}>
             {data.items.map((t) => {
@@ -206,6 +212,11 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
               return (
                 <li key={t._id} className={cn("rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06]", t.reversedBy && "opacity-60")}>
                   <div className="flex items-start gap-3">
+                    {erasable(t) && (
+                      <span className="pt-1.5">
+                        <EraseCheck id={t._id} label={tr("er.pick", { number: t.number })} />
+                      </span>
+                    )}
                     <IconChip tone={ty.tone} size="sm">
                       {ty.icon}
                     </IconChip>
@@ -235,6 +246,7 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
               <Table>
                 <TableHeader>
                   <TableRow>
+                    {canAdjust && <TableHead className="w-8" />}
                     <TableHead>{tr("txn.dateNo")}</TableHead>
                     <TableHead>{tr("ap.description")}</TableHead>
                     <TableHead className="min-w-72">{tr("txn.entries")}</TableHead>
@@ -247,6 +259,7 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
                     const ty = typeOf(t.type);
                     return (
                       <TableRow key={t._id} className={cn("align-top", t.reversedBy && "text-muted-foreground")}>
+                        {canAdjust && <TableCell className="pt-3">{erasable(t) && <EraseCheck id={t._id} label={tr("er.pick", { number: t.number })} />}</TableCell>}
                         <TableCell className="whitespace-nowrap">
                           {formatDate(t.date)}
                           <div className="font-mono text-xs text-muted-foreground">{t.number}</div>
@@ -280,7 +293,7 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
               </Table>
             </TableWrap>
           </div>
-        </>
+        </EraseSelection>
       )}
       <Pagination page={data.page} pageSize={data.pageSize} total={data.total} baseHref={`/org/${orgId}/transactions`} params={f} />
     </>

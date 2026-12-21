@@ -308,6 +308,8 @@ export interface Payment {
   receiptId?: string;
   rejectedReason?: string;
   reversalReason?: string;
+  /** the Mandal entry it made (verified / reversed payments) */
+  transactionId?: string | null;
   createdAt: string;
 }
 
@@ -524,6 +526,8 @@ export interface FundLoan {
   number: string;
   memberId: string;
   member: { _id: string; name: string; membershipNumber: string } | null;
+  /** the "upad given" entry */
+  transactionId?: string;
   principalPaise: number;
   outstandingPaise: number;
   monthlyRate: string;
