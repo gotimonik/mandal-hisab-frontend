@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { CalendarDays, CalendarRange, HandCoins, Receipt } from "lucide-react";
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { StartInstallmentsDialog } from "@/features/fund-loans/start-installments-dialog";
+import { EditLoanDialog } from "@/features/fund-loans/edit-loan-dialog";
 
 export const metadata = { title: "Upad" };
 
@@ -112,6 +113,9 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
             )}
             {staffView && l.status === "active" && !inst && l.outstandingPaise > 0 && can(org, "withdrawals.record") && live && (
               <StartInstallmentsDialog loanId={l._id} number={l.number} outstandingPaise={l.outstandingPaise} monthlyRate={l.monthlyRate} defaultCount={org.settings.fundLoans.installments?.count ?? 10} />
+            )}
+            {staffView && l.status === "active" && can(org, "transactions.adjust") && live && (
+              <EditLoanDialog loanId={l._id} number={l.number} principalPaise={l.principalPaise} outstandingPaise={l.outstandingPaise} monthlyRate={l.monthlyRate} paidMonths={dues.filter((d) => d.paidPaise > 0).length} />
             )}
             {staffView && l.status === "active" && payments.every((p) => p.status === "reversed") && can(org, "transactions.adjust") && live && (
               <ActionButton path={`/orgs/${orgId}/fund-loans/${l._id}/cancel`} variant="ghost" successMessage={t("upd.cancelled")} confirm={{ title: t("upd.cancelQ", { number: l.number }), description: t("upd.cancelD"), reason: "required", destructive: true, confirmLabel: t("upd.cancel") }}>
