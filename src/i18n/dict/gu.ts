@@ -1275,6 +1275,8 @@ export const gu: Dict = {
     tabClosed: "બંધ",
     none: "હાલ કોઈ ઉપાડ આપેલ નથી",
     noneAll: "કોઈ ઉપાડ નથી",
+    noneDue: "કોઈ વ્યાજ બાકી નથી",
+    noneDueDesc: "જે ઉપાડનું વ્યાજ બાકી હશે તે અહીં દેખાશે.",
     noneDesc: "કોઈ સભ્ય મંડળની રોકડમાંથી ઉપાડ લે ત્યારે 'ઉપાડ આપો'થી નોંધો.",
     since: "{rate}% · {date}થી",
     monthsUnpaid: "{n} મહિના બાકી",

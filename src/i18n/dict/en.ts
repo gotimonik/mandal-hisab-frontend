@@ -1273,6 +1273,8 @@ export const en = {
     tabClosed: "Closed",
     none: "No upad given out right now",
     noneAll: "No upad",
+    noneDue: "No interest due",
+    noneDueDesc: "Upads show here when their interest is due.",
     noneDesc: "When a member takes upad from the Mandal's cash, record it with Give upad.",
     since: "{rate}% · since {date}",
     monthsUnpaid: "{n} months unpaid",

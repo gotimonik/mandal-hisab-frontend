@@ -24,6 +24,7 @@ export const metadata = { title: "Upad" };
 
 const TABS = [
   ["active", "upad.tabActive"],
+  ["due", "upad.interestDue"],
   ["closed", "upad.tabClosed"],
   ["all", "common.all"],
 ] as const;
@@ -31,17 +32,21 @@ const TABS = [
 export default async function FundLoansPage({ params, searchParams }: PageProps<"/org/[orgId]/fund-loans">) {
   const { orgId } = await params;
   const sp = await searchParams;
-  const status = typeof sp.status === "string" && ["active", "closed", "all"].includes(sp.status) ? sp.status : "active";
-  const [org, data] = await Promise.all([getOrg(orgId), api<FundLoanList>(`/orgs/${orgId}/fund-loans${qs({ status })}`)]);
+  const status = typeof sp.status === "string" && ["active", "due", "closed", "all"].includes(sp.status) ? sp.status : "active";
+  const [org, data] = await Promise.all([getOrg(orgId), api<FundLoanList>(`/orgs/${orgId}/fund-loans${qs({ status: status === "due" ? "active" : status })}`)]);
   // getOrg is already in flight above (and cached), so this resolves without a second wait
   const money = await getMoney(orgId);
   const live = org.status === "active";
   const canGive = can(org, "withdrawals.record") && live;
   const canCollect = can(org, "payments.record") && live;
-  /** members with more than one active upad get "Receive interest" for all of them at once */
+  /** members with more than one active upad get "Receive interest" for all of them at once, while any is due */
   const activeCount = new Map<string, number>();
   for (const l of data.items) if (l.status === "active") activeCount.set(l.memberId, (activeCount.get(l.memberId) ?? 0) + 1);
-  const several = (l: { memberId: string; status: string }) => l.status === "active" && (activeCount.get(l.memberId) ?? 0) > 1;
+  const dueOf = new Map<string, number>();
+  for (const l of data.items) if (l.status === "active") dueOf.set(l.memberId, (dueOf.get(l.memberId) ?? 0) + l.interestDuePaise);
+  const several = (l: { memberId: string; status: string }) => l.status === "active" && (activeCount.get(l.memberId) ?? 0) > 1 && (dueOf.get(l.memberId) ?? 0) > 0;
+  /** "Interest due": running upads with interest still to collect */
+  const shown = status === "due" ? data.items.filter((l) => l.interestDuePaise > 0) : data.items;
   // everything else in one parallel batch
   const [members, accounts, requests, claims] = await Promise.all([
     canGive ? getActiveMembers(orgId) : Promise.resolve([]),
@@ -191,19 +196,19 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
           </Card>
         </section>
       )}
-      <div className="mb-3 flex gap-2 text-sm">
+      <div className="mb-3 flex flex-wrap gap-2 text-sm">
         {TABS.map(([k, l]) => (
           <Link key={k} href={`/org/${orgId}/fund-loans${qs({ status: k })}`} aria-current={status === k ? "page" : undefined} className={`rounded-full px-3.5 py-2 font-semibold ${status === k ? "bg-primary text-primary-foreground shadow-sm shadow-primary/30" : "bg-card text-muted-foreground ring-1 ring-foreground/10 hover:text-foreground"}`}>
             {tr(l)}
           </Link>
         ))}
       </div>
-      {data.items.length === 0 ? (
-        <EmptyState icon={<HandCoins />} title={status === "active" ? tr("upad.none") : tr("upad.noneAll")} description={tr("upad.noneDesc")} />
+      {shown.length === 0 ? (
+        <EmptyState icon={<HandCoins />} title={status === "due" ? tr("upad.noneDue") : status === "active" ? tr("upad.none") : tr("upad.noneAll")} description={status === "due" ? tr("upad.noneDueDesc") : tr("upad.noneDesc")} />
       ) : (
         <>
         <ul className="flex flex-col gap-2 md:hidden" aria-label={tr("upad.title")}>
-          {data.items.map((l) => (
+          {shown.map((l) => (
             <li key={l._id} className="rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06]">
               <Link href={`/org/${orgId}/fund-loans/${l._id}`} className="flex items-center gap-3">
                 <MemberAvatar name={l.member?.name ?? "?"} />
@@ -252,7 +257,7 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.items.map((l) => (
+              {shown.map((l) => (
                 <TableRow key={l._id}>
                   <TableCell>
                     <Link href={`/org/${orgId}/fund-loans/${l._id}`} className="font-mono text-xs font-medium text-primary hover:underline">
