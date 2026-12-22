@@ -55,7 +55,7 @@ export default async function CollectionsPage({ params, searchParams }: PageProp
     canRecord ? getActiveMembers(orgId) : Promise.resolve([]),
     canRecord ? getSchemes(orgId) : Promise.resolve([]),
   ]);
-  const activeAccounts = accounts.filter((a) => a.isActive).map((a) => ({ _id: a._id, name: a.name }));
+  const activeAccounts = accounts.filter((a) => a.isActive).map((a) => ({ _id: a._id, name: a.name, type: a.type }));
   const canVerify = can(org, "payments.verify");
   const canReverse = can(org, "payments.reverse");
   const canErase = can(org, "transactions.adjust") && org.status === "active";
@@ -94,6 +94,22 @@ export default async function CollectionsPage({ params, searchParams }: PageProp
       )}
     </>
   );
+  // reported by a member, but that hapta is already entered: say so before it is verified twice
+  const paidNote = (p: Payment) =>
+    p.status === "pending" && (p.alreadyPaid || p.advance) ? (
+      <div className="mt-2 flex flex-col items-start gap-2 rounded-xl bg-amber-500/12 px-3 py-2 text-xs text-amber-950 dark:text-amber-100">
+        <p className="whitespace-normal">
+          {p.alreadyPaid && <b>{t("ap.col.paidAlready")} </b>}
+          {p.alreadyPaid?.payment && (p.alreadyPaid.payment.by ? t("ap.col.paidBy", { amount: money.fmt(p.alreadyPaid.payment.amountPaise), date: formatDate(p.alreadyPaid.payment.date), by: p.alreadyPaid.payment.by }) : t("ap.col.paidNoBy", { amount: money.fmt(p.alreadyPaid.payment.amountPaise), date: formatDate(p.alreadyPaid.payment.date) }))}{" "}
+          {p.advance && t("ap.col.memberAdvance")} {p.alreadyPaid?.advanceFor && t("ap.col.wouldAdvance", { label: p.alreadyPaid.advanceFor })}
+        </p>
+        {p.alreadyPaid && canVerify && (
+          <ActionButton path={`/orgs/${orgId}/payments/${p._id}/reject`} body={{ reason: t("ap.col.dropReason") }} size="xs" variant="outline" successMessage={t("ap.col.dropped")} confirm={{ title: t("ap.col.dropQ"), description: t("ap.col.dropD"), confirmLabel: t("ap.col.dropDup") }}>
+            {t("ap.col.dropDup")}
+          </ActionButton>
+        )}
+      </div>
+    ) : null;
   const methodLine = (p: Payment) => [methodLabel(t, p.method), p.reference, p.accountName && `→ ${p.accountName}`].filter(Boolean).join(" · ");
 
   return (
@@ -179,6 +195,7 @@ export default async function CollectionsPage({ params, searchParams }: PageProp
                   </div>
                   {(p.rejectedReason || p.reversalReason) && <p className="mt-2 rounded-lg bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">{p.rejectedReason ?? p.reversalReason}</p>}
                   {p.source === "member_request" && <p className="mt-1 text-xs text-muted-foreground">{t("ap.col.reportedByMember")}</p>}
+                  {paidNote(p)}
                   <div className="mt-2 flex flex-wrap items-center justify-end gap-1 empty:hidden">{actions(p)}</div>
                 </li>
               );
@@ -211,6 +228,7 @@ export default async function CollectionsPage({ params, searchParams }: PageProp
                                 {formatDate(p.date)}
                                 {p.source === "member_request" ? t("ap.col.reportedShort") : ""}
                               </div>
+                              {paidNote(p)}
                             </div>
                           </div>
                         </TableCell>

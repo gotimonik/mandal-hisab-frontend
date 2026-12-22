@@ -1,5 +1,6 @@
 "use client";
 
+import { useFromMenu } from "@/components/app/more-menu";
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -101,12 +102,17 @@ function EraseDialog({ ids, open, onOpenChange, title, onDone }: { ids: string[]
 export function EraseButton({ transactionId, title, redirectTo, size = "sm", variant = "ghost", children }: { transactionId: string; title: string; redirectTo?: string; size?: "xs" | "sm" | "default"; variant?: "ghost" | "outline"; children?: ReactNode }) {
   const t = useT();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const menu = useFromMenu();
+  const [openState, setOpenState] = useState(false);
+  const open = menu ? menu.open : openState;
+  const setOpen = menu ? menu.onOpenChange : setOpenState;
   return (
     <>
-      <Button type="button" variant={variant} size={size} className="text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
-        <Trash2 /> {children ?? t("er.delete")}
-      </Button>
+      {!menu && (
+        <Button type="button" variant={variant} size={size} className="text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
+          <Trash2 /> {children ?? t("er.delete")}
+        </Button>
+      )}
       <EraseDialog
         ids={[transactionId]}
         open={open}

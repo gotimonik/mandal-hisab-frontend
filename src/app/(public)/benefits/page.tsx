@@ -27,7 +27,7 @@ const AUDIENCES: Audience[] = [
     intro: "The treasurer does the most work in a Mandal, usually for free. MandalHisab takes the arithmetic, the reminders and the questions off their shoulders.",
     points: [
       { title: "No more adding up", text: "Every total — collected, due, interest, cash in hand, each member's balance — is calculated the moment you record a payment." },
-      { title: "Interest done for you", text: "Upad interest is worked out every month, carried forward when unpaid, and shared with members in proportion to their savings." },
+      { title: "Interest done for you", text: "Upad interest is worked out every month, carried forward when unpaid, and shared among members equally for every hapta share." },
       { title: "One tap per payment", text: "On the monthly screen, tap Collect next to a name and confirm. A numbered receipt is created automatically." },
       { title: "Fewer phone calls", text: "Members check their own balance in the app instead of calling you to ask." },
       { title: "Mistakes caught early", text: "A possible double entry is flagged before saving, and the cash book shows at once if the cash box doesn't match." },

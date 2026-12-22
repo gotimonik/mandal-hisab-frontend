@@ -177,10 +177,10 @@ function Form({ members, accounts, allowException, defaultMemberId }: Props) {
   );
 }
 
-export function WithdrawalDialog(props: Props & { triggerLabel?: string; triggerSize?: "default" | "sm"; defaultOpen?: boolean }) {
+export function WithdrawalDialog(props: Props & { triggerLabel?: string; triggerSize?: "default" | "sm"; triggerVariant?: "default" | "outline"; defaultOpen?: boolean }) {
   const t = useT();
   return (
-    <FormDialog defaultOpen={props.defaultOpen} trigger={<><ArrowUpFromLine /> {props.triggerLabel ?? t("wd.f.trigger")}</>} triggerSize={props.triggerSize} title={t("wd.f.title")} icon={<ArrowUpFromLine />} tone="rose" description={t("wd.f.desc")}>
+    <FormDialog defaultOpen={props.defaultOpen} trigger={<><ArrowUpFromLine /> {props.triggerLabel ?? t("wd.f.trigger")}</>} triggerSize={props.triggerSize} triggerVariant={props.triggerVariant} title={t("wd.f.title")} icon={<ArrowUpFromLine />} tone="rose" description={t("wd.f.desc")}>
       <Form {...props} />
     </FormDialog>
   );

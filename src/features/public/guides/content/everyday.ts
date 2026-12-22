@@ -100,7 +100,7 @@ export const EVERYDAY_GUIDES: Guide[] = [
       {
         type: "tip",
         title: "Where the interest goes",
-        text: "Interest received on upad is added to every member's savings in proportion to their savings. The Mandal's earnings go back to the people whose money was lent — automatically, to the paisa.",
+        text: "Interest received on upad is added to members' savings by their hapta shares: every share earns the same. The Mandal's earnings go back to the people whose money was lent — automatically, to the paisa.",
       },
       { type: "h2", text: "Upad requests from members" },
       {
@@ -208,6 +208,11 @@ export const EVERYDAY_GUIDES: Guide[] = [
       {
         type: "p",
         text: "When a member leaves, use **Leaving the Mandal** on their membership. MandalHisab works out their savings balance and their part of the Mandal's own money, takes off any upad they still owe, pays out the share and stops their hapta.",
+      },
+      { type: "h2", text: "Removing a member added by mistake" },
+      {
+        type: "p",
+        text: "Accepted a join request and now the same person is listed twice? An admin can open the extra record and tap **More → Remove member**. If they already sign in with it, link their login to the correct record in the same step. Only a record with no money on it can be removed.",
       },
     ],
   },

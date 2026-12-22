@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowDownToLine,
   ArrowLeftRight,
@@ -149,9 +150,15 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
   const { t: tr } = await getT();
   const sp = await searchParams;
   const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
-  const f = { type: str("type"), accountId: str("accountId"), from: str("from"), to: str("to") };
+  const f = { type: str("type"), accountId: str("accountId"), from: str("from"), to: str("to"), memberId: /^[a-f0-9]{24}$/.test(str("memberId")) ? str("memberId") : "" };
   const page = Number(sp.page ?? 1) || 1;
-  const [org, data, accounts] = await Promise.all([getOrg(orgId), api<Paged<Txn>>(`/orgs/${orgId}/transactions${qs({ ...f, page })}`), getAccounts(orgId)]);
+  const [org, data, accounts, only] = await Promise.all([
+    getOrg(orgId),
+    api<Paged<Txn>>(`/orgs/${orgId}/transactions${qs({ ...f, page })}`),
+    getAccounts(orgId),
+    // one member's entries (opened from their page)
+    f.memberId ? api<{ member: { name: string; membershipNumber: string } }>(`/orgs/${orgId}/members/${f.memberId}`).catch(() => null) : null,
+  ]);
   const names: Record<string, string> = Object.fromEntries(Object.entries(SYSTEM).map(([k, v]) => [k, tr(v)]));
   for (const a of accounts) names[`fa:${a._id}`] = a.name;
   for (const c of org.settings.expenseCategories) names[`expense:${c.key}`] = tr("txn.expenseX", { name: c.name });
@@ -171,7 +178,16 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
   return (
     <>
       <PageHeader title={tr("txn.title")} description={tr("txn.desc")} />
+      {f.memberId && (
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-sky-500/10 px-3 py-2 text-sm">
+          {tr("txn.onlyMember", { name: only ? `${only.member.name} (${only.member.membershipNumber})` : "—" })}
+          <Link href={`/org/${orgId}/transactions`} className="font-semibold text-primary hover:underline">
+            {tr("txn.onlyShowAll")}
+          </Link>
+        </p>
+      )}
       <FilterBar resetHref={`/org/${orgId}/transactions`}>
+        {f.memberId && <input type="hidden" name="memberId" value={f.memberId} />}
         <FilterField label={tr("ap.type")}>
           <NativeSelect name="type" defaultValue={f.type}>
             <option value="">{tr("ap.all")}</option>

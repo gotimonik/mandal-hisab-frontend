@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/app/field";
+import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
+import { WaiveCheck } from "@/components/app/waive-check";
+import { waivedPaise } from "@/lib/round-off";
 import { apiMutate } from "@/lib/api-client";
 import { formatDate, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { rupeesOrZero } from "@/lib/schemas";
@@ -61,6 +64,8 @@ export function LoanPaymentDialog({
   const [method, setMethod] = useState("cash");
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey("flp"));
+  const [waive, setWaive] = useState(false);
+  const [dup, setDup] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   // paid beyond what's due → kept as the member's advance for the next interest
@@ -68,6 +73,7 @@ export function LoanPaymentDialog({
     const v = rupeesOrZero.safeParse(interest);
     return v.success ? Math.round(Number(v.data) * 100) : 0;
   })();
+  const waived = waivedPaise(waive, interestDuePaise, interestPaise);
   const extraPaise = Math.max(0, interestPaise - interestDuePaise);
 
   const reset = () => {
@@ -77,10 +83,12 @@ export function LoanPaymentDialog({
     setNote("");
     setMethod("cash");
     setError(null);
+    setDup(null);
+    setWaive(false);
     setKey(newIdempotencyKey("flp"));
   };
 
-  const save = () => {
+  const save = (confirmDuplicate = false) => {
     const i = rupeesOrZero.safeParse(interest);
     const p = rupeesOrZero.safeParse(principal);
     if (!i.success) return setError(t("upad.vInterest", { msg: i.error.issues[0].message }));
@@ -88,7 +96,9 @@ export function LoanPaymentDialog({
     if (Number(i.data) <= 0 && Number(p.data) <= 0) return setError(t("upad.vEnterAny"));
     start(async () => {
       setError(null);
-      const res = await apiMutate<{ settledClaimId: string | null }>({ path: `/orgs/${orgId}/fund-loans/${loanId}/payments`, body: { interestAmount: i.data, principalAmount: p.data, date, method, note: note || undefined, idempotencyKey: key } });
+      const res = await apiMutate<{ settledClaimId: string | null }>({ path: `/orgs/${orgId}/fund-loans/${loanId}/payments`, body: { interestAmount: i.data, principalAmount: p.data, waive: waived ? paiseToRupeeInput(waived) : undefined, date, method, note: note || undefined, idempotencyKey: key, confirmDuplicate: confirmDuplicate || undefined } });
+      if (!res.ok && isRepeat(res)) return setDup(res.error);
+      setDup(null);
       if (!res.ok) return setError(res.fieldErrors?.interestAmount ?? res.error);
       toast.success(t("upad.paymentRecorded", { name: memberName }), res.data.settledClaimId ? { description: t("upad.matchedClaim") } : undefined);
       setOpen(false);
@@ -99,7 +109,14 @@ export function LoanPaymentDialog({
 
   return (
     <>
-      <Button size={size} variant={variant} onClick={() => setOpen(true)} aria-label={`${label} — ${memberName} ${number}`}>
+      <Button
+        size={size}
+        variant={variant}
+        onClick={() => {
+          reset(); // what is due now, not when this row was first shown
+          setOpen(true);
+        }}
+        aria-label={`${label} — ${memberName} ${number}`}>
         {label}
       </Button>
       <Dialog
@@ -156,6 +173,14 @@ export function LoanPaymentDialog({
                 ]}
               />
             )}
+            <WaiveCheck
+              duePaise={interestDuePaise}
+              checked={waived > 0}
+              onChange={(on, collect) => {
+                setWaive(on);
+                setInterest(paiseToRupeeInput(collect));
+              }}
+            />
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("upad.returnedRs")} htmlFor="lp-pr" hint={t("common.optional")}>
                 <Input id="lp-pr" inputMode="decimal" placeholder="0" value={principal} onChange={(e) => setPrincipal(e.target.value)} />
@@ -183,9 +208,13 @@ export function LoanPaymentDialog({
               </Field>
             </MoreOptions>
             {extraPaise > 0 ? <FormNote tone="good">{t("upad.keptAsAdvance", { amount: money.fmt(extraPaise) })}</FormNote> : <FormNote>{t("upad.payNote")}</FormNote>}
-            <SubmitButton pending={pending} icon={<CheckCircle2 />}>
-              {t("upad.recordPaid")}
-            </SubmitButton>
+            {dup ? (
+              <DuplicateNotice message={dup} pending={pending} onBack={() => setDup(null)} onConfirm={() => save(true)} />
+            ) : (
+              <SubmitButton pending={pending} icon={<CheckCircle2 />}>
+                {t("upad.recordPaid")}
+              </SubmitButton>
+            )}
           </form>
         </DialogContent>
       </Dialog>

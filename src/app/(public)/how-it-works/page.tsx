@@ -49,7 +49,7 @@ const STAGES: Stage[] = [
     icon: <HandCoins />,
     title: "Give upad and collect interest",
     when: "Whenever a member needs it",
-    text: "Lend from the Mandal's cash at a monthly rate. Interest is due every month on what's outstanding and is shared with every member in proportion to their savings when it's received.",
+    text: "Lend from the Mandal's cash at a monthly rate. Interest is due every month on what's outstanding and is shared among members by their hapta shares when it's received.",
     points: ["Upad requests from members, approved by the admin", "Unpaid interest carried forward", "Part repayments lower next month's interest"],
     guide: { href: "/guides/give-upad-and-collect-interest", label: "Give upad" },
   },

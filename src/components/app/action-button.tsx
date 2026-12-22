@@ -1,9 +1,11 @@
 "use client";
 
+import { useFromMenu, useRunFromMenu } from "@/components/app/more-menu";
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,15 +31,26 @@ export interface ActionButtonProps {
 export function ActionButton({ path, method = "POST", body, children, variant = "outline", size = "sm", successMessage = "Done", redirectTo, confirm, className, mutate = apiMutate }: ActionButtonProps) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [open, setOpen] = useState(false);
+  const menu = useFromMenu();
+  const [openState, setOpenState] = useState(false);
+  const open = menu && confirm ? menu.open : openState;
+  const setOpen = (o: boolean) => {
+    setOpenState(o);
+    if (confirm) menu?.onOpenChange(o);
+  };
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const run = () =>
+  /** it looks already recorded (money verified twice): ask before going on */
+  const [dup, setDup] = useState<string | null>(null);
+
+  const run = (confirmDuplicate = false) =>
     start(async () => {
       setError(null);
-      const payload = { ...(body ?? {}), ...(confirm?.reason ? { reason: reason.trim() || undefined } : {}) };
+      const payload = { ...(body ?? {}), ...(confirm?.reason ? { reason: reason.trim() || undefined } : {}), ...(confirmDuplicate ? { confirmDuplicate: true } : {}) };
       const res = await mutate({ path, method, body: payload });
+      if (!res.ok && open && isRepeat(res)) return setDup(res.error);
+      setDup(null);
       if (!res.ok) {
         const msg = res.fieldErrors?.reason ?? res.error;
         if (open) setError(msg);
@@ -56,9 +69,15 @@ export function ActionButton({ path, method = "POST", body, children, variant = 
       if (mutate === apiMutate) router.refresh();
     });
 
+  // in a More menu, an action without a question runs when it is picked
+  useRunFromMenu(() => {
+    if (!confirm) run();
+  }, !confirm);
+
   if (!confirm) {
+    if (menu) return null;
     return (
-      <Button type="button" variant={variant} size={size} disabled={pending} onClick={run} className={className}>
+      <Button type="button" variant={variant} size={size} disabled={pending} onClick={() => run()} className={className}>
         {pending && <Loader2 className="animate-spin" />}
         {children}
       </Button>
@@ -67,9 +86,11 @@ export function ActionButton({ path, method = "POST", body, children, variant = 
   const needReason = confirm.reason === "required";
   return (
     <>
-      <Button type="button" variant={variant} size={size} disabled={pending} onClick={() => setOpen(true)} className={className}>
-        {children}
-      </Button>
+      {!menu && (
+        <Button type="button" variant={variant} size={size} disabled={pending} onClick={() => { setDup(null); setOpen(true); }} className={className}>
+          {children}
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
@@ -87,11 +108,12 @@ export function ActionButton({ path, method = "POST", body, children, variant = 
               {error}
             </p>
           )}
-          <DialogFooter>
+          {dup && <DuplicateNotice message={dup} pending={pending} onBack={() => setOpen(false)} onConfirm={() => run(true)} />}
+          <DialogFooter className={dup ? "hidden" : undefined}>
             <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
               Cancel
             </Button>
-            <Button variant={confirm.destructive ? "destructive" : "default"} onClick={run} disabled={pending || (needReason && reason.trim().length < 3)}>
+            <Button variant={confirm.destructive ? "destructive" : "default"} onClick={() => run()} disabled={pending || (needReason && reason.trim().length < 3)}>
               {pending && <Loader2 className="animate-spin" />}
               {confirm.confirmLabel ?? "Confirm"}
             </Button>

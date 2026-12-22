@@ -77,7 +77,7 @@ export const LEARN_GUIDES: Guide[] = [
           { title: "Hapta every month", text: "Each member pays the **hapta** — say ₹500 or ₹1,000 — usually in cash at a monthly meeting. Some families pay two or three haptas under one name." },
           { title: "The fund grows", text: "With 30 members paying ₹1,000, the Mandal collects ₹30,000 a month and ₹3,60,000 in a year." },
           { title: "Members take upad", text: "A member who needs money takes **upad** — a loan from the pooled cash — and pays interest every month on what's outstanding, typically 1–2% a month." },
-          { title: "Interest is shared", text: "The interest belongs to all the savers, so it's added to members' savings, usually in proportion to what each has saved." },
+          { title: "Interest is shared", text: "The interest belongs to all the savers, so it's added to members' savings. In MandalHisab every hapta share earns the same." },
           { title: "Settlement", text: "At the end of the term each member gets back their savings plus their share of earnings, minus any upad they still owe." },
         ],
       },
@@ -160,7 +160,7 @@ export const LEARN_GUIDES: Guide[] = [
       { type: "h2", text: "Where the interest goes" },
       {
         type: "p",
-        text: "Interest paid on upad is income for the whole Mandal. MandalHisab adds it to every member's savings **in proportion to their savings**. If the Mandal receives ₹3,000 interest in a month and Asha holds 10% of all members' savings, ₹300 is added to her balance.",
+        text: "Interest paid on upad is income for the whole Mandal. MandalHisab adds it to members' savings **by their hapta shares**, so every share earns the same. If the Mandal receives ₹3,000 interest in a month and Asha has 2 of its 20 shares, ₹300 is added to her balance.",
       },
       {
         type: "tip",

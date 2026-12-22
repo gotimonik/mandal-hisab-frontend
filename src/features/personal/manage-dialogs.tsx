@@ -1,5 +1,6 @@
 "use client";
 
+import { useRunFromMenu } from "@/components/app/more-menu";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, ChevronDown, Loader2, Pencil, Plus, Sparkles, Star, Tags, Wallet } from "lucide-react";
@@ -45,6 +46,8 @@ export function useSetDefault() {
 export function DefaultButton({ field, id, isDefault }: { field: DefaultField; id: string; isDefault: boolean }) {
   const t = useT();
   const { set, pending } = useSetDefault();
+  const menu = useRunFromMenu(() => set(field, isDefault ? null : id));
+  if (menu) return null;
   return (
     <Button variant="outline" size="sm" disabled={pending} aria-pressed={isDefault} onClick={() => set(field, isDefault ? null : id)} className={cn(isDefault && "text-amber-700 dark:text-amber-300")}>
       {pending ? <Loader2 className="animate-spin" /> : <Star className={cn(isDefault && "fill-current")} />}

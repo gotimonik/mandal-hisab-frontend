@@ -1,6 +1,7 @@
 import { apiMutate as serverMutate } from "@/app/actions/api";
 import { trackApiResult } from "@/lib/analytics";
 import type { ActionResult } from "@/lib/action-result";
+import { dataChanged } from "@/lib/data-changed";
 import { hapticSuccess } from "@/lib/native-plugins";
 
 // background calls that shouldn't buzz the phone
@@ -14,6 +15,9 @@ export async function apiMutate<T = unknown>(input: { path: string; method?: "PO
   const res = await serverMutate<T>(input);
   trackApiResult(input, res);
   // in the app: a light tap when something is saved
-  if (res.ok && !QUIET.includes(input.path)) hapticSuccess();
+  if (res.ok && !QUIET.includes(input.path)) {
+    hapticSuccess();
+    dataChanged();
+  }
   return res;
 }

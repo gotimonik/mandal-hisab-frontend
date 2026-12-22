@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/app/field";
 import { NativeSelect } from "@/components/app/native-select";
+import { DuplicateNotice } from "@/components/app/duplicate-notice";
 import { useApiSubmit } from "@/components/app/use-api-form";
 import { apiRead } from "@/app/actions/api";
 import { formatDate, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
@@ -26,6 +27,8 @@ interface Opt {
   _id: string;
   name: string;
 }
+/** type: so UPI money goes to the UPI account and cash to the cash box */
+type AccountOpt = Opt & { type?: string };
 
 const Schema = z
   .object({
@@ -68,7 +71,7 @@ export function RecordPaymentDialog({
   trigger,
 }: {
   members: (Opt & { membershipNumber: string })[];
-  accounts: Opt[];
+  accounts: AccountOpt[];
   schemes: Opt[];
   methods: string[];
   defaultOpen?: boolean;
@@ -118,10 +121,11 @@ export function RecordPaymentDialog({
   );
 }
 
-function RecordForm({ members, accounts, schemes, methods, defaultMemberId, defaultSchemeId, defaultAmountPaise, onDone }: { members: (Opt & { membershipNumber: string })[]; accounts: Opt[]; schemes: Opt[]; methods: string[]; defaultMemberId?: string; defaultSchemeId?: string; defaultAmountPaise?: number; onDone: () => void }) {
+function RecordForm({ members, accounts, schemes, methods, defaultMemberId, defaultSchemeId, defaultAmountPaise, onDone }: { members: (Opt & { membershipNumber: string })[]; accounts: AccountOpt[]; schemes: Opt[]; methods: string[]; defaultMemberId?: string; defaultSchemeId?: string; defaultAmountPaise?: number; onDone: () => void }) {
   const tr = useT();
   const { orgId } = useParams<{ orgId: string }>();
   const [key, setKey] = useState(() => newIdempotencyKey("pay"));
+  const [dup, setDup] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [preview, setPreview] = useState<({ key: string } & ({ allocs: Alloc[] } | { error: string })) | null>(null);
   const [previewing, startPreview] = useTransition();
@@ -130,7 +134,14 @@ function RecordForm({ members, accounts, schemes, methods, defaultMemberId, defa
     defaultValues: { kind: "hapta", memberId: defaultMemberId ?? "", payerName: "", amount: defaultAmountPaise ? paiseToRupeeInput(defaultAmountPaise) : "", date: todayISO(), method: methods[0], reference: "", accountId: accounts[0]?._id ?? "", schemeId: defaultSchemeId ?? "", eventName: "", notes: "" },
   });
   const { submit, pending, error } = useApiSubmit(form);
-  const [kind, memberId, amount, schemeId, accountId] = useWatch({ control: form.control, name: ["kind", "memberId", "amount", "schemeId", "accountId"] });
+  const [kind, memberId, amount, schemeId, accountId, method] = useWatch({ control: form.control, name: ["kind", "memberId", "amount", "schemeId", "accountId", "method"] });
+  // the account follows the way of paying (it can still be changed under "More")
+  useEffect(() => {
+    const want = method === "upi" ? "upi" : "cash";
+    const now = accounts.find((a) => a._id === form.getValues("accountId"));
+    const other = accounts.find((a) => a.type === want);
+    if (other && now && now.type !== want && (now.type === "upi" || now.type === "cash")) form.setValue("accountId", other._id);
+  }, [method, accounts, form]);
   const shown = useMemo(() => members.filter((m) => !search || `${m.name} ${m.membershipNumber}`.toLowerCase().includes(search.toLowerCase())).slice(0, 200), [members, search]);
   const e = form.formState.errors;
 
@@ -150,25 +161,27 @@ function RecordForm({ members, accounts, schemes, methods, defaultMemberId, defa
   }, [previewKey, orgId]);
   const shownPreview = preview && preview.key === previewKey ? preview : null;
 
+  const save = (v: V, confirmDuplicate = false) =>
+    submit<{ duplicate: boolean }>(
+      {
+        path: `/orgs/${orgId}/payments`,
+        body: { ...v, memberId: v.memberId || null, payerName: v.payerName || undefined, schemeId: v.schemeId || null, eventName: v.eventName || undefined, reference: v.reference || undefined, notes: v.notes || undefined, idempotencyKey: key, confirmDuplicate: confirmDuplicate || undefined },
+      },
+      {
+        success: tr("rp.saved"),
+        onRepeat: setDup,
+        onSuccess: () => {
+          setKey(newIdempotencyKey("pay"));
+          onDone();
+        },
+      },
+    );
+
   return (
     <form
       noValidate
       className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-      onSubmit={form.handleSubmit((v) =>
-        submit<{ duplicate: boolean }>(
-          {
-            path: `/orgs/${orgId}/payments`,
-            body: { ...v, memberId: v.memberId || null, payerName: v.payerName || undefined, schemeId: v.schemeId || null, eventName: v.eventName || undefined, reference: v.reference || undefined, notes: v.notes || undefined, idempotencyKey: key },
-          },
-          {
-            success: tr("rp.saved"),
-            onSuccess: () => {
-              setKey(newIdempotencyKey("pay"));
-              onDone();
-            },
-          },
-        ),
-      )}
+      onSubmit={form.handleSubmit((v) => save(v))}
     >
       <div className="sm:col-span-2">
         <FormError message={error} />
@@ -255,9 +268,15 @@ function RecordForm({ members, accounts, schemes, methods, defaultMemberId, defa
           <Textarea id="rp-notes" rows={2} {...form.register("notes")} />
         </Field>
       </MoreOptions>
-      <SubmitButton pending={pending} icon={<CheckCircle2 />} className="sm:col-span-2">
-        {tr("rp.save")}
-      </SubmitButton>
+      {dup ? (
+        <div className="sm:col-span-2">
+          <DuplicateNotice message={dup} pending={pending} onBack={() => setDup(null)} onConfirm={form.handleSubmit((v) => save(v, true))} />
+        </div>
+      ) : (
+        <SubmitButton pending={pending} icon={<CheckCircle2 />} className="sm:col-span-2">
+          {tr("rp.save")}
+        </SubmitButton>
+      )}
     </form>
   );
 }

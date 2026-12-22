@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, BookText, ChevronRight, Info, Target, Wallet } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { ArrowLeft, BookText, ChevronRight, Info, Target, Wallet, Star, Eye, EyeOff, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { SummaryBand } from "@/components/app/summary-band";
 import { Money } from "@/components/app/money";
 import { EmptyState } from "@/components/app/empty-state";
 import { IconChip, ProgressBar, SectionTitle } from "@/components/app/bits";
+import { MoreMenu } from "@/components/app/more-menu";
 import { ActionButton } from "@/components/app/action-button";
 import { useLang, useT } from "@/i18n/client";
 import { monthName, type T } from "@/i18n/core";
@@ -144,16 +144,30 @@ function WalletOne() {
         </div>
         <div className="flex w-full flex-wrap gap-1.5 sm:w-auto">
           <WalletDialog wallet={w} label={t("ph.edit")} />
-          <Link href={`/personal/passbook?wallet=${w._id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-            <BookText /> {t("ph.passbook.title")}
-          </Link>
-          {!w.isArchived && <DefaultButton field="defaultWalletId" id={w._id} isDefault={!!w.isDefault} />}
-          <ActionButton mutate={localMutate} path={`/me/personal/wallets/${w._id}`} method="PATCH" body={{ isArchived: !w.isArchived }} successMessage={t("ph.settings.saved")}>
+          <MoreMenu
+            size="sm"
+            items={[
+                { key: "passbook", label: t("ph.passbook.title"), icon: <BookText />, href: `/personal/passbook?wallet=${w._id}` },
+              !w.isArchived && { key: "default", label: w.isDefault ? t("ph.def.isDefault") : t("ph.def.make"), icon: <Star className={cn(w.isDefault && "fill-current")} />, action: <DefaultButton field="defaultWalletId" id={w._id} isDefault={!!w.isDefault} /> },
+              {
+                key: "hide",
+                label: w.isArchived ? t("ph.settings.show") : t("ph.settings.hide"),
+                icon: w.isArchived ? <Eye /> : <EyeOff />,
+                action: (<ActionButton mutate={localMutate} path={`/me/personal/wallets/${w._id}`} method="PATCH" body={{ isArchived: !w.isArchived }} successMessage={t("ph.settings.saved")}>
             {w.isArchived ? t("ph.settings.show") : t("ph.settings.hide")}
-          </ActionButton>
-          <ActionButton mutate={localMutate} path={`/me/personal/wallets/${w._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/wallets" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.settings.removeWalletTitle"), description: t("ph.settings.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
+          </ActionButton>),
+              },
+              {
+                key: "remove",
+                label: t("ph.settings.remove"),
+                icon: <Trash2 />,
+                destructive: true,
+                action: (<ActionButton mutate={localMutate} path={`/me/personal/wallets/${w._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/wallets" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.settings.removeWalletTitle"), description: t("ph.settings.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
             {t("ph.settings.remove")}
-          </ActionButton>
+          </ActionButton>),
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -297,13 +311,29 @@ function CategoryOne() {
         </div>
         <div className="flex w-full flex-wrap gap-1.5 sm:w-auto">
           <CategoryDialog category={c} label={t("ph.edit")} />
-          {!c.isArchived && <DefaultButton field={c.kind === "expense" ? "defaultExpenseCategoryId" : "defaultIncomeCategoryId"} id={c._id} isDefault={!!c.isDefault} />}
-          <ActionButton mutate={localMutate} path={`/me/personal/categories/${c._id}`} method="PATCH" body={{ isArchived: !c.isArchived }} successMessage={t("ph.settings.saved")}>
+          <MoreMenu
+            size="sm"
+            items={[
+              !c.isArchived && { key: "default", label: c.isDefault ? t("ph.def.isDefault") : t("ph.def.make"), icon: <Star className={cn(c.isDefault && "fill-current")} />, action: <DefaultButton field={c.kind === "expense" ? "defaultExpenseCategoryId" : "defaultIncomeCategoryId"} id={c._id} isDefault={!!c.isDefault} /> },
+              {
+                key: "hide",
+                label: c.isArchived ? t("ph.settings.show") : t("ph.settings.hide"),
+                icon: c.isArchived ? <Eye /> : <EyeOff />,
+                action: (<ActionButton mutate={localMutate} path={`/me/personal/categories/${c._id}`} method="PATCH" body={{ isArchived: !c.isArchived }} successMessage={t("ph.settings.saved")}>
             {c.isArchived ? t("ph.settings.show") : t("ph.settings.hide")}
-          </ActionButton>
-          <ActionButton mutate={localMutate} path={`/me/personal/categories/${c._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/categories" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.settings.removeCategoryTitle"), description: t("ph.settings.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
+          </ActionButton>),
+              },
+              {
+                key: "remove",
+                label: t("ph.settings.remove"),
+                icon: <Trash2 />,
+                destructive: true,
+                action: (<ActionButton mutate={localMutate} path={`/me/personal/categories/${c._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/categories" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.settings.removeCategoryTitle"), description: t("ph.settings.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
             {t("ph.settings.remove")}
-          </ActionButton>
+          </ActionButton>),
+              },
+            ]}
+          />
         </div>
       </div>
 

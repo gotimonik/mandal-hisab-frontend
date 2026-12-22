@@ -1,3 +1,4 @@
+import { LiveRefresh } from "@/components/app/live-refresh";
 import { NO_INDEX } from "@/lib/seo";
 import { Suspense } from "react";
 import { cache } from "react";
@@ -68,6 +69,7 @@ export default function OrgLayout({ children, params }: LayoutProps<"/org/[orgId
         <NativePush />
         <AppLock />
         <PullToRefresh />
+        <LiveRefresh />
         <Suspense fallback={<PageSkeleton />}>
           <WithCurrency params={params}>{children}</WithCurrency>
         </Suspense>

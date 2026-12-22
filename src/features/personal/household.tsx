@@ -1,10 +1,11 @@
 "use client";
 
+import { MoreMenu } from "@/components/app/more-menu";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, Brush, Check, CheckCircle2, ChevronLeft, ChevronRight, Droplets, House, IndianRupee, Milk, Minus, Newspaper, Pencil, Plus, RotateCcw, X } from "lucide-react";
+import { ArrowLeft, Brush, Check, CheckCircle2, ChevronLeft, ChevronRight, Droplets, House, IndianRupee, Milk, Minus, Newspaper, Pencil, Plus, RotateCcw, X, Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/app/empty-state";
 import { Money } from "@/components/app/money";
@@ -205,12 +206,27 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
         <HouseholdDialog book={book} today={today} item={h} />
-        <ActionButton mutate={localMutate} path={`/me/personal/household/${h._id}`} method="PATCH" body={{ isArchived: !h.isArchived }} successMessage={t("ph.settings.saved")}>
+        <MoreMenu
+          items={[
+            {
+              key: "archive",
+              label: h.isArchived ? t("ph.hh.restart") : t("ph.hh.stop"),
+              icon: h.isArchived ? <ArchiveRestore /> : <Archive />,
+              action: (<ActionButton mutate={localMutate} path={`/me/personal/household/${h._id}`} method="PATCH" body={{ isArchived: !h.isArchived }} successMessage={t("ph.settings.saved")}>
           {h.isArchived ? t("ph.hh.restart") : t("ph.hh.stop")}
-        </ActionButton>
-        <ActionButton mutate={localMutate} path={`/me/personal/household/${h._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/household" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.hh.removeTitle"), description: t("ph.hh.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
+        </ActionButton>),
+            },
+            {
+              key: "remove",
+              label: t("ph.settings.remove"),
+              icon: <Trash2 />,
+              destructive: true,
+              action: (<ActionButton mutate={localMutate} path={`/me/personal/household/${h._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/household" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.hh.removeTitle"), description: t("ph.hh.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
           {t("ph.settings.remove")}
-        </ActionButton>
+        </ActionButton>),
+            },
+          ]}
+        />
       </div>
 
       {/* the month fits on one screen: a compact calendar, with the bill beside it on a computer */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CheckCircle2, CloudOff, Loader2, Mic, MicOff, RefreshCw, Search, X } from "lucide-react";
@@ -10,12 +10,16 @@ import { AmountInput } from "@/components/app/form-bits";
 import { MemberAvatar } from "@/components/app/bits";
 import { WhatsAppButton } from "@/components/app/whatsapp-button";
 import { useMoney } from "@/components/app/currency";
-import { apiMutate, apiRead } from "@/app/actions/api";
+import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
+import { WaiveCheck } from "@/components/app/waive-check";
+import { roundOff } from "@/lib/round-off";
+import { apiRead } from "@/app/actions/api";
+import { apiMutate } from "@/lib/api-client";
 import { formatDate, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/i18n/client";
 import { methodLabel } from "@/i18n/labels";
-import { readQueue, splitPayment, spokenAmount, writeQueue, type QueuedEntry } from "./queue";
+import { addParts, entryParts, isTemporary, NO_PARTS, partsLeft, partsTotal, readQueue, splitPayment, spokenAmount, stillToCount, writeQueue, type JustPaid, type Parts, type QueuedEntry } from "./queue";
 import { useVoice, voiceErrorKey } from "./use-voice";
 import { toPaise } from "@/features/opening-import/sheet";
 
@@ -30,6 +34,8 @@ export interface DayRow {
   haptaEarlierPaise: number;
   interestEarlierPaise: number;
   installmentEarlierPaise: number;
+  /** interest already due (the rest is worked out for days still to come and can't be rounded off) */
+  interestDuePaise?: number;
   totalPaise: number;
 }
 
@@ -40,6 +46,11 @@ export interface DaySummary {
   members: number;
   byMethod: { method: string; amountPaise: number }[];
 }
+
+const dueParts = (r: DayRow): Parts => ({ hapta: r.haptaPaise + r.haptaEarlierPaise, interest: r.interestPaise + r.interestEarlierPaise, installment: r.installmentPaise + r.installmentEarlierPaise });
+
+/** ok · saved on the phone · looks already recorded (ask) · refused */
+type Recorded = { state: "ok" } | { state: "queued" } | { state: "repeat"; message: string } | { state: "error"; message: string };
 
 /**
  * Collection day: one screen for the meeting. Tap a member (or say "Ramesh 500"), check the
@@ -55,7 +66,10 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
   const [showAll, setShowAll] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [preset, setPreset] = useState<number | null>(null);
+  /** collected on this screen today (shown on the row, and for the WhatsApp receipt) */
   const [paid, setPaid] = useState<Record<string, number>>({});
+  /** recorded, but not yet in the amounts due shown on the page */
+  const [just, setJust] = useState<Record<string, JustPaid>>({});
   const [queue, setQueue] = useState<QueuedEntry[]>([]);
   const [heard, setHeard] = useState<string | null>(null);
   const [sending, startSend] = useTransition();
@@ -66,36 +80,55 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setQueue(readQueue(orgId));
   }, [orgId]);
-  const saveQueue = useCallback(
-    (next: QueuedEntry[]) => {
+  /** change what is waiting, starting from what is saved now (an entry may have been added meanwhile) */
+  const changeQueue = useCallback(
+    (fn: (q: QueuedEntry[]) => QueuedEntry[]) => {
+      const next = fn(readQueue(orgId));
       setQueue(next);
       writeQueue(orgId, next);
     },
     [orgId],
   );
+  const rowsRef = useRef(rows);
+  useEffect(() => {
+    rowsRef.current = rows;
+  }, [rows]);
+  const markPaid = useCallback((memberId: string, amountPaise: number, parts: Parts) => {
+    const due = rowsRef.current.find((x) => x.memberId === memberId)?.totalPaise ?? 0;
+    setPaid((p) => ({ ...p, [memberId]: (p[memberId] ?? 0) + amountPaise }));
+    setJust((j) => ({ ...j, [memberId]: { due, parts: addParts(stillToCount(j[memberId], due), parts) } }));
+  }, []);
 
-  /** send what is waiting; stops at the first network failure (still offline) */
+  /** send what is waiting, one at a time; stops when the server can't be reached (still offline) */
+  const flushing = useRef(false);
   const flush = useCallback(() => {
-    const waiting = readQueue(orgId);
-    if (!waiting.some((e) => !e.error)) return;
+    if (flushing.current) return;
+    const waiting = readQueue(orgId).filter((e) => !e.error);
+    if (!waiting.length) return;
+    flushing.current = true;
     startSend(async () => {
-      let left = [...waiting];
-      for (const e of waiting) {
-        if (e.error) continue;
-        try {
+      let sent = 0;
+      try {
+        for (const e of waiting) {
           const r = await apiMutate({ path: `/orgs/${orgId}/members/${e.memberId}/collect`, body: e.body });
-          left = r.ok ? left.filter((x) => x.key !== e.key) : left.map((x) => (x.key === e.key ? { ...x, error: r.error } : x));
-        } catch {
-          break; // still no network
+          if (r.ok) {
+            sent++;
+            markPaid(e.memberId, e.amountPaise, entryParts(e));
+            changeQueue((q) => q.filter((x) => x.key !== e.key));
+          } else if (isTemporary(r.code)) break;
+          else changeQueue((q) => q.map((x) => (x.key === e.key ? { ...x, error: r.error, repeat: isRepeat(r) } : x)));
         }
+      } catch {
+        /* still no network */
+      } finally {
+        flushing.current = false;
       }
-      saveQueue(left);
-      if (left.length < waiting.length) {
-        toast.success(t("cday.sent", { n: waiting.length - left.length }));
+      if (sent) {
+        toast.success(t("cday.sent", { n: sent }));
         router.refresh();
       }
     });
-  }, [orgId, router, saveQueue, t]);
+  }, [orgId, router, changeQueue, markPaid, t]);
 
   useEffect(() => {
     flush();
@@ -107,21 +140,28 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
     };
   }, [flush]);
 
-  const queuedFor = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const e of queue) if (!e.error) m.set(e.memberId, (m.get(e.memberId) ?? 0) + e.amountPaise);
+  const waitingFor = useMemo(() => {
+    const m = new Map<string, { amount: number; parts: Parts }>();
+    for (const e of queue) {
+      if (e.error) continue;
+      const w = m.get(e.memberId) ?? { amount: 0, parts: NO_PARTS };
+      m.set(e.memberId, { amount: w.amount + e.amountPaise, parts: addParts(w.parts, entryParts(e)) });
+    }
     return m;
   }, [queue]);
+  const queuedFor = (id: string) => waitingFor.get(id)?.amount ?? 0;
 
-  const owing = (r: DayRow) => Math.max(0, r.totalPaise - (paid[r.memberId] ?? 0) - (queuedFor.get(r.memberId) ?? 0));
+  /** what is left to pay, part by part, counting each payment once */
+  const left = (r: DayRow): Parts => partsLeft(dueParts(r), addParts(stillToCount(just[r.memberId], r.totalPaise), waitingFor.get(r.memberId)?.parts ?? NO_PARTS));
+  const owing = (r: DayRow) => partsTotal(left(r));
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return rows
-      .filter((r) => showAll || owing(r) > 0 || paid[r.memberId] || queuedFor.has(r.memberId))
+      .filter((r) => showAll || owing(r) > 0 || paid[r.memberId] || waitingFor.has(r.memberId))
       .filter((r) => !needle || `${r.name} ${r.membershipNumber} ${r.phone ?? ""}`.toLowerCase().includes(needle))
       .sort((a, b) => Number(owing(b) > 0) - Number(owing(a) > 0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, q, showAll, paid, queuedFor]);
+  }, [rows, q, showAll, paid, just, waitingFor]);
   const leftCount = rows.filter((r) => owing(r) > 0).length;
   const leftPaise = rows.reduce((s, r) => s + owing(r), 0);
 
@@ -148,34 +188,51 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
   );
   const voice = useVoice(lang, onHeard);
 
-  const record = (r: DayRow, amountPaise: number, method: string, reference: string) => {
-    const due = { hapta: r.haptaPaise + r.haptaEarlierPaise, interest: r.interestPaise + r.interestEarlierPaise, installment: r.installmentPaise + r.installmentEarlierPaise };
-    const s = splitPayment(amountPaise, due);
+  /** the key of an entry not finished yet: pressing Paid again after a failure is the same entry */
+  const keys = useRef(new Map<string, { sig: string; key: string }>());
+  const record = (r: DayRow, amountPaise: number, method: string, reference: string, confirmDuplicate = false, waive = 0) => {
+    const sig = `${waive}|${amountPaise}|${method}|${reference.trim()}`;
+    const open = keys.current.get(r.memberId);
+    const key = open?.sig === sig ? open.key : newIdempotencyKey("cday");
+    keys.current.set(r.memberId, { sig, key });
+    const done = () => keys.current.delete(r.memberId);
+    // only what is still left: a second entry never pays the same dues again
+    const due = left(r);
+    const parts = splitPayment(amountPaise, { ...due, interest: due.interest - waive });
     const body = {
-      hapta: paiseToRupeeInput(s.hapta) || "0",
-      interest: paiseToRupeeInput(s.interest) || "0",
-      installment: paiseToRupeeInput(s.installment) || "0",
+      hapta: paiseToRupeeInput(parts.hapta) || "0",
+      interest: paiseToRupeeInput(parts.interest) || "0",
+      interestWaive: waive ? paiseToRupeeInput(waive) : undefined,
+      installment: paiseToRupeeInput(parts.installment) || "0",
       date: todayISO(),
       method,
       reference: reference.trim() || undefined,
-      idempotencyKey: newIdempotencyKey("cday"),
+      idempotencyKey: key,
+      confirmDuplicate: confirmDuplicate || undefined,
     };
-    const entry: QueuedEntry = { key: body.idempotencyKey, memberId: r.memberId, name: r.name, amountPaise, method, body, at: new Date().toISOString() };
-    return new Promise<"ok" | "queued" | string>((resolve) => {
+    const entry: QueuedEntry = { key, memberId: r.memberId, name: r.name, amountPaise, method, body, at: new Date().toISOString() };
+    return new Promise<Recorded>((resolve) => {
+      const keep = () => {
+        changeQueue((q) => [...q.filter((x) => x.key !== key), entry]);
+        done();
+        resolve({ state: "queued" });
+      };
       startSend(async () => {
-        if (typeof navigator !== "undefined" && !navigator.onLine) {
-          saveQueue([...readQueue(orgId), entry]);
-          return resolve("queued");
-        }
+        if (typeof navigator !== "undefined" && !navigator.onLine) return keep();
         try {
           const res = await apiMutate({ path: `/orgs/${orgId}/members/${r.memberId}/collect`, body });
-          if (!res.ok) return resolve(res.error);
-          setPaid((p) => ({ ...p, [r.memberId]: (p[r.memberId] ?? 0) + amountPaise }));
+          if (!res.ok) {
+            if (isRepeat(res)) return resolve({ state: "repeat", message: res.error });
+            // no proper answer: it may be recorded already, so it is sent again with the same key
+            if (isTemporary(res.code) && res.code !== "UNAUTHORIZED") return keep();
+            return resolve({ state: "error", message: res.error });
+          }
+          done();
+          markPaid(r.memberId, amountPaise, { ...parts, interest: parts.interest + waive });
           router.refresh();
-          resolve("ok");
+          resolve({ state: "ok" });
         } catch {
-          saveQueue([...readQueue(orgId), entry]);
-          resolve("queued");
+          keep();
         }
       });
     });
@@ -217,10 +274,22 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
             </div>
           )}
           {refused.map((e) => (
-            <div key={e.key} className="flex items-center gap-2 text-rose-800 dark:text-rose-200">
-              <span className="min-w-0 flex-1">{t("cday.refused", { name: e.name, amount: money.fmt(e.amountPaise), error: e.error ?? "" })}</span>
-              <Button size="xs" variant="ghost" aria-label={t("cday.dismiss")} onClick={() => saveQueue(queue.filter((x) => x.key !== e.key))}>
-                <X />
+            <div key={e.key} className="flex flex-wrap items-center gap-2 text-rose-800 dark:text-rose-200">
+              <span className="min-w-0 flex-1 basis-56">{t("cday.refused", { name: e.name, amount: money.fmt(e.amountPaise), error: e.error ?? "" })}</span>
+              {e.repeat && (
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    changeQueue((q) => q.map((x) => (x.key === e.key ? { ...x, error: undefined, repeat: undefined, body: { ...x.body, confirmDuplicate: true } } : x)));
+                    flush();
+                  }}
+                >
+                  {t("collect.recordSecond")}
+                </Button>
+              )}
+              <Button size="xs" variant="ghost" aria-label={t("cday.dismiss")} onClick={() => changeQueue((q) => q.filter((x) => x.key !== e.key))}>
+                <X /> {e.repeat && t("cday.dismiss")}
               </Button>
             </div>
           ))}
@@ -257,8 +326,9 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
             key={r.memberId}
             r={r}
             owing={owing(r)}
+            left={left(r)}
             paidNow={paid[r.memberId] ?? 0}
-            queued={queuedFor.get(r.memberId) ?? 0}
+            queued={queuedFor(r.memberId)}
             open={openId === r.memberId}
             preset={openId === r.memberId ? preset : null}
             onToggle={() => {
@@ -279,6 +349,7 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
 function DayRowItem({
   r,
   owing,
+  left,
   paidNow,
   queued,
   open,
@@ -291,6 +362,7 @@ function DayRowItem({
 }: {
   r: DayRow;
   owing: number;
+  left: Parts;
   paidNow: number;
   queued: number;
   open: boolean;
@@ -298,7 +370,7 @@ function DayRowItem({
   onToggle: () => void;
   methods: string[];
   mandalName: string;
-  onRecord: (r: DayRow, amountPaise: number, method: string, reference: string) => Promise<"ok" | "queued" | string>;
+  onRecord: (r: DayRow, amountPaise: number, method: string, reference: string, confirmDuplicate?: boolean, waive?: number) => Promise<Recorded>;
   onDone: () => void;
 }) {
   const t = useT();
@@ -307,30 +379,42 @@ function DayRowItem({
   const [method, setMethod] = useState(methods[0] ?? "cash");
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [waiveOn, setWaiveOn] = useState(false);
+  const [repeat, setRepeat] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     // a spoken amount opens the row with it filled in
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (open) setAmount(paiseToRupeeInput(preset ?? owing));
+    if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAmount(paiseToRupeeInput(preset ?? owing));
+      setReference("");
+      setWaiveOn(false);
+      setRepeat(null);
+      setError(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, preset]);
   const p = toPaise(amount);
+  // the odd rupees of the interest can be let off when all that is due is collected
+  const round = left.interest > 0 && left.interest === r.interestDuePaise ? roundOff(left.interest) : null;
+  const waive = waiveOn && round && p === owing - round.waivePaise ? round.waivePaise : 0;
   const earlier = r.haptaEarlierPaise + r.interestEarlierPaise + r.installmentEarlierPaise;
   const received = paidNow + queued;
 
-  const submit = async () => {
+  const submit = async (confirmDuplicate = false) => {
     if (!p || p <= 0) return setError(t("cday.enterAmount"));
     setBusy(true);
     setError(null);
-    const res = await onRecord(r, p, method, reference);
+    const res = await onRecord(r, p, method, reference, confirmDuplicate, waive);
     setBusy(false);
-    if (res === "ok") {
+    setRepeat(res.state === "repeat" ? res.message : null);
+    if (res.state === "ok") {
       toast.success(t("cday.recorded", { name: r.name, amount: money.fmt(p) }));
       onDone();
-    } else if (res === "queued") {
+    } else if (res.state === "queued") {
       toast(t("cday.queued", { name: r.name }));
       onDone();
-    } else setError(res);
+    } else if (res.state === "error") setError(res.message);
   };
 
   return (
@@ -368,11 +452,21 @@ function DayRowItem({
       {open && (
         <div className="flex flex-col gap-3 border-t px-3 pt-3 pb-3">
           <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground sm:grid-cols-3">
-            {r.haptaPaise + r.haptaEarlierPaise > 0 && <li>{t("cday.partHapta", { amount: money.fmt(r.haptaPaise + r.haptaEarlierPaise) })}</li>}
-            {r.interestPaise + r.interestEarlierPaise > 0 && <li>{t("cday.partInterest", { amount: money.fmt(r.interestPaise + r.interestEarlierPaise) })}</li>}
-            {r.installmentPaise + r.installmentEarlierPaise > 0 && <li>{t("cday.partInstallment", { amount: money.fmt(r.installmentPaise + r.installmentEarlierPaise) })}</li>}
+            {left.hapta > 0 && <li>{t("cday.partHapta", { amount: money.fmt(left.hapta) })}</li>}
+            {left.interest > 0 && <li>{t("cday.partInterest", { amount: money.fmt(left.interest) })}</li>}
+            {left.installment > 0 && <li>{t("cday.partInstallment", { amount: money.fmt(left.installment) })}</li>}
           </ul>
           <AmountInput aria-label={t("cday.amount")} value={amount} onChange={(e) => setAmount(e.target.value)} className="h-12 text-lg font-bold" autoFocus />
+          {round && (
+            <WaiveCheck
+              duePaise={left.interest}
+              checked={waive > 0}
+              onChange={(on) => {
+                setWaiveOn(on);
+                setAmount(paiseToRupeeInput(on ? owing - round.waivePaise : owing));
+              }}
+            />
+          )}
           {methods.length > 1 && (
             <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("cday.method")}>
               {methods.map((m) => (
@@ -388,9 +482,13 @@ function DayRowItem({
               {error}
             </p>
           )}
-          <Button size="lg" className="h-12 rounded-2xl text-base" disabled={busy} onClick={submit}>
-            {busy ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {t("cday.paid", { amount: p ? money.fmt(p) : "" })}
-          </Button>
+          {repeat ? (
+            <DuplicateNotice message={repeat} pending={busy} onBack={() => setRepeat(null)} onConfirm={() => submit(true)} />
+          ) : (
+            <Button size="lg" className="h-12 rounded-2xl text-base" disabled={busy} onClick={() => submit()}>
+              {busy ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {t("cday.paid", { amount: p ? money.fmt(p) : "" })}
+            </Button>
+          )}
         </div>
       )}
     </li>

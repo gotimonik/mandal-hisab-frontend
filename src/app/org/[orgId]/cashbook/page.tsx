@@ -1,8 +1,7 @@
-import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, BookOpenCheck, BookText, HandCoins, Heart, Landmark, Lock, LogOut, Percent, Receipt, RotateCcw, Scale, UserPlus, Wallet } from "lucide-react";
+import { MoreMenu } from "@/components/app/more-menu";
+import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, BookOpenCheck, BookText, HandCoins, Heart, Landmark, Lock, LogOut, Percent, Receipt, RotateCcw, Scale, UserPlus, Wallet, Download } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
 import { can, getAccounts, getOrg } from "@/lib/server/data";
-import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/app/page-header";
 import { FilterBar, FilterField } from "@/components/app/filter-bar";
 import { NativeSelect } from "@/components/app/native-select";
@@ -110,10 +109,6 @@ export default async function CashBookPage({ params, searchParams }: PageProps<"
         description={t("cb.desc")}
         actions={
           <>
-            <Link href={`/org/${orgId}/tools/cash-count`} className={buttonVariants({ variant: "outline" })}>
-              <Wallet /> {t("ccount.button")}
-            </Link>
-            <ExportCsvButton href={`/api/export${qs({ path: `/orgs/${orgId}/cashbook`, ...f })}`}>{t("cb.csv")}</ExportCsvButton>
             {can(org, "accounts.manage") && org.status === "active" && (
               <CashEntryDialog
                 defaultOpen={sp.new === "1"}
@@ -121,6 +116,12 @@ export default async function CashBookPage({ params, searchParams }: PageProps<"
                 categories={org.settings.expenseCategories.filter((c) => c.isActive).map((c) => ({ key: c.key, name: c.name }))}
               />
             )}
+            <MoreMenu
+              items={[
+                { key: "count", label: t("ccount.button"), icon: <Wallet />, href: `/org/${orgId}/tools/cash-count` },
+                { key: "csv", label: t("common.downloadCsv"), icon: <Download />, action: <ExportCsvButton href={`/api/export${qs({ path: `/orgs/${orgId}/cashbook`, ...f })}`}>{t("cb.csv")}</ExportCsvButton> },
+              ]}
+            />
           </>
         }
       />

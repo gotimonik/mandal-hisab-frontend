@@ -10,6 +10,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Field, FormError } from "@/components/app/field";
 import { IconChip } from "@/components/app/bits";
 import { AmountInput, FormNote, MethodField, MoreOptions, SubmitButton } from "@/components/app/form-bits";
+import { WaiveCheck } from "@/components/app/waive-check";
+import { waivedPaise } from "@/lib/round-off";
+import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
 import { apiRead } from "@/app/actions/api";
 import { apiMutate } from "@/lib/api-client";
 import { newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
@@ -58,6 +61,8 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm" 
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey("mc"));
+  const [waive, setWaive] = useState(false);
+  const [dup, setDup] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   useEffect(() => {
@@ -79,6 +84,7 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm" 
   const h = toPaise(hapta);
   const i = toPaise(interest);
   const k = toPaise(inst);
+  const waived = d?.interest ? waivedPaise(waive, d.interest.toPayPaise, i ?? 0) : 0;
   const total = (h ?? 0) + (i ?? 0) + (k ?? 0);
   const haptaAhead = d && h ? Math.max(0, h - d.hapta.duePaise) : 0;
   const interestExtra = d?.interest && i ? Math.max(0, i - d.interest.toPayPaise) : 0;
@@ -101,17 +107,21 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm" 
     setMethod("cash");
     setNote("");
     setError(null);
+    setDup(null);
+    setWaive(false);
     setKey(newIdempotencyKey("mc"));
   };
 
-  const save = () => {
+  const save = (confirmDuplicate = false) => {
     if (badHapta || badInterest || badInst || total <= 0) return;
     start(async () => {
       setError(null);
       const res = await apiMutate({
         path: `/orgs/${orgId}/members/${memberId}/collect`,
-        body: { hapta: paiseToRupeeInput(h ?? 0) || "0", interest: paiseToRupeeInput(i ?? 0) || "0", installment: paiseToRupeeInput(k ?? 0) || "0", date, method, note: note.trim() || undefined, idempotencyKey: key },
+        body: { hapta: paiseToRupeeInput(h ?? 0) || "0", interest: paiseToRupeeInput(i ?? 0) || "0", interestWaive: waived ? paiseToRupeeInput(waived) : undefined, installment: paiseToRupeeInput(k ?? 0) || "0", date, method, note: note.trim() || undefined, idempotencyKey: key, confirmDuplicate: confirmDuplicate || undefined },
       });
+      if (!res.ok && isRepeat(res)) return setDup(res.error);
+      setDup(null);
       if (!res.ok) return setError(res.fieldErrors?.hapta ?? res.error);
       toast.success(t("collect.receivedAll", { name: memberName, amount: money.fmt(total) }));
       setOpen(false);
@@ -220,6 +230,16 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm" 
                   </Field>
                 )}
               </div>
+              {d.interest && (
+                <WaiveCheck
+                  duePaise={d.interest.toPayPaise}
+                  checked={waived > 0}
+                  onChange={(on, collect) => {
+                    setWaive(on);
+                    setInterest(paiseToRupeeInput(collect));
+                  }}
+                />
+              )}
               {canInstallment && (
                 <Field label={t("collect.installmentRs")} htmlFor="md-inst" error={badInst ? t("collect.badAmount") : tooMuchInst ? t("collect.installmentMax", { amount: money.fmt(d.installment!.maxPaise) }) : undefined}>
                   <AmountInput id="md-inst" value={inst} onChange={(e) => setInst(e.target.value)} placeholder="0" />
@@ -252,9 +272,13 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm" 
                 </span>
                 <span className="text-lg font-bold tabular-nums">{money.fmt(total)}</span>
               </div>
-              <SubmitButton pending={pending} icon={<CheckCircle2 />} disabled={total <= 0 || badHapta || badInterest || tooMuchInterest || badInst || tooMuchInst}>
-                {t("collect.recordAll")}
-              </SubmitButton>
+              {dup ? (
+                <DuplicateNotice message={dup} pending={pending} onBack={() => setDup(null)} onConfirm={() => save(true)} />
+              ) : (
+                <SubmitButton pending={pending} icon={<CheckCircle2 />} disabled={total <= 0 || badHapta || badInterest || tooMuchInterest || badInst || tooMuchInst}>
+                  {t("collect.recordAll")}
+                </SubmitButton>
+              )}
             </form>
           )}
         </DialogContent>

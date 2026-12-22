@@ -305,6 +305,10 @@ export interface Payment {
   notes?: string;
   status: "pending" | "verified" | "rejected" | "reversed";
   source: "staff" | "member_request";
+  /** a member's report they said is hapta for the coming months (nothing was due) */
+  advance?: boolean;
+  /** waiting to be verified, but that hapta seems already paid; advanceFor: the month it would pay ahead */
+  alreadyPaid?: { payment: { amountPaise: number; date: string; by: string | null } | null; advanceFor: string | null } | null;
   receiptId?: string;
   rejectedReason?: string;
   reversalReason?: string;

@@ -22,11 +22,12 @@ export function useApiSubmit<TForm extends FieldValues>(form: UseFormReturn<TFor
     if (message) announceFormError();
   };
 
-  function submit<T>(req: { path: string; method?: "POST" | "PATCH"; body: unknown }, opts: { success?: string; onSuccess?: (data: T) => void; refresh?: boolean } = {}) {
+  function submit<T>(req: { path: string; method?: "POST" | "PATCH"; body: unknown }, opts: { success?: string; onSuccess?: (data: T) => void; refresh?: boolean; /** it looks already recorded: ask, then submit again with confirmDuplicate */ onRepeat?: (message: string) => void } = {}) {
     start(async () => {
       setError(null);
       const res = (await apiMutate<T>(req)) as ActionResult<T>;
       if (!res.ok) {
+        if (opts.onRepeat && res.code === "DUPLICATE_SUSPECTED") return opts.onRepeat(res.error);
         if (res.fieldErrors) {
           for (const [k, v] of Object.entries(res.fieldErrors)) form.setError(k as Path<TForm>, { message: v });
         }

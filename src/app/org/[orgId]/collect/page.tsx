@@ -8,6 +8,7 @@ import { FormNote } from "@/components/app/form-bits";
 import { requestMonth } from "@/lib/server/today";
 import { getT } from "@/i18n/server";
 import { monthName } from "@/i18n/core";
+import { LiveRefresh } from "@/components/app/live-refresh";
 import { CollectDay, type DayRow, type DaySummary } from "@/features/collect-day/collect-day";
 
 export const metadata = { title: "Collection day" };
@@ -36,6 +37,8 @@ export default async function CollectDayPage({ params }: PageProps<"/org/[orgId]
           </Link>
         }
       />
+      {/* several people collect at the meeting: show each other's entries */}
+      <LiveRefresh everyMs={30_000} />
       <CollectDay orgId={orgId} mandalName={org.name} monthLabel={monthName(lang, month)} rows={sheet.rows} summary={summary} methods={org.settings.paymentMethods?.length ? org.settings.paymentMethods : ["cash"]} />
     </div>
   );

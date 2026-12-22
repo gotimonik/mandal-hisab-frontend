@@ -1,3 +1,4 @@
+import { MoreMenu } from "@/components/app/more-menu";
 import Link from "next/link";
 import { api } from "@/lib/server/api";
 import { can, getOrg, getMoney } from "@/lib/server/data";
@@ -13,7 +14,7 @@ import { EmptyState } from "@/components/app/empty-state";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CalendarDays, CalendarRange, HandCoins, Receipt } from "lucide-react";
+import { CalendarDays, CalendarRange, HandCoins, Receipt, PencilLine, Ban, Trash2 } from "lucide-react";
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { StartInstallmentsDialog } from "@/features/fund-loans/start-installments-dialog";
 import { EditLoanDialog } from "@/features/fund-loans/edit-loan-dialog";
@@ -30,6 +31,8 @@ interface Due {
   interestPaise: number;
   paidPaise: number;
   unpaidPaise: number;
+  /** let off when it was collected as a round amount */
+  waivedPaise?: number;
   status: string;
   /** by-days upads: a part cycle charged for these days of the cycle */
   days?: number;
@@ -40,6 +43,7 @@ interface Payment {
   date: string;
   interestPaise: number;
   principalPaise: number;
+  waivedPaise?: number;
   allocations: { period: string; amountPaise: number }[];
   status: "valid" | "reversed";
   reversalReason?: string;
@@ -114,24 +118,46 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
         actions={
           <>
             {staffView && l.status === "active" && can(org, "payments.record") && live && (
-              <LoanPaymentDialog methods={org.settings.paymentMethods} loanId={l._id} number={l.number} memberName={l.member?.name ?? "member"} interestDuePaise={l.interestDuePaise} outstandingPaise={l.outstandingPaise} installmentDuePaise={inst?.duePaise ?? 0} />
+              <LoanPaymentDialog size="default" methods={org.settings.paymentMethods} loanId={l._id} number={l.number} memberName={l.member?.name ?? "member"} interestDuePaise={l.interestDuePaise} outstandingPaise={l.outstandingPaise} installmentDuePaise={inst?.duePaise ?? 0} />
             )}
-            {staffView && l.status === "active" && !inst && l.outstandingPaise > 0 && can(org, "withdrawals.record") && live && (
-              <StartInstallmentsDialog loanId={l._id} number={l.number} outstandingPaise={l.outstandingPaise} monthlyRate={l.monthlyRate} defaultCount={org.settings.fundLoans.installments?.count ?? 10} />
-            )}
-            {staffView && l.status === "active" && can(org, "transactions.adjust") && live && (
-              <EditLoanDialog loanId={l._id} number={l.number} principalPaise={l.principalPaise} outstandingPaise={l.outstandingPaise} monthlyRate={l.monthlyRate} paidMonths={dues.filter((d) => d.paidPaise > 0).length} />
-            )}
-            {staffView && l.status === "active" && payments.every((p) => p.status === "reversed") && can(org, "transactions.adjust") && live && (
-              <ActionButton path={`/orgs/${orgId}/fund-loans/${l._id}/cancel`} variant="ghost" successMessage={t("upd.cancelled")} confirm={{ title: t("upd.cancelQ", { number: l.number }), description: t("upd.cancelD"), reason: "required", destructive: true, confirmLabel: t("upd.cancel") }}>
+            <MoreMenu
+              items={[
+                staffView && l.status === "active" && !inst && l.outstandingPaise > 0 && can(org, "withdrawals.record") && live && {
+                  key: "installments",
+                  label: t("sch.si.start"),
+                  icon: <CalendarRange />,
+                  action: <StartInstallmentsDialog loanId={l._id} number={l.number} outstandingPaise={l.outstandingPaise} monthlyRate={l.monthlyRate} defaultCount={org.settings.fundLoans.installments?.count ?? 10} />,
+                },
+                staffView && l.status === "active" && can(org, "transactions.adjust") && live && {
+                  key: "edit",
+                  label: t("upd.edit"),
+                  icon: <PencilLine />,
+                  action: <EditLoanDialog loanId={l._id} number={l.number} principalPaise={l.principalPaise} outstandingPaise={l.outstandingPaise} monthlyRate={l.monthlyRate} paidMonths={dues.filter((d) => d.paidPaise > 0).length} />,
+                },
+                staffView && l.status === "active" && payments.every((p) => p.status === "reversed") && can(org, "transactions.adjust") && live && {
+                  key: "cancel",
+                  label: t("upd.cancel"),
+                  icon: <Ban />,
+                  destructive: true,
+                  action: (
+                    <ActionButton path={`/orgs/${orgId}/fund-loans/${l._id}/cancel`} variant="ghost" successMessage={t("upd.cancelled")} confirm={{ title: t("upd.cancelQ", { number: l.number }), description: t("upd.cancelD"), reason: "required", destructive: true, confirmLabel: t("upd.cancel") }}>
                 {t("upd.cancel")}
               </ActionButton>
-            )}
-            {canErase && l.transactionId && (
-              <EraseButton transactionId={l.transactionId} variant="ghost" redirectTo={`/org/${orgId}/fund-loans`} title={t("er.titleUpad", { number: l.number })}>
+                  ),
+                },
+                canErase && !!l.transactionId && {
+                  key: "delete",
+                  label: t("er.deleteUpad"),
+                  icon: <Trash2 />,
+                  destructive: true,
+                  action: (
+                    <EraseButton transactionId={l.transactionId} variant="ghost" redirectTo={`/org/${orgId}/fund-loans`} title={t("er.titleUpad", { number: l.number })}>
                 {t("er.deleteUpad")}
               </EraseButton>
-            )}
+                  ),
+                },
+              ]}
+            />
           </>
         }
       />
@@ -280,6 +306,7 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <Money paise={d.interestPaise} className="font-bold" />
+                  {(d.waivedPaise ?? 0) > 0 && <span className="block text-xs font-normal text-muted-foreground">{t("upd.waived", { amount: money.fmt(d.waivedPaise!) })}</span>}
                   <StatusBadge status={d.status} />
                 </div>
               </li>
@@ -316,6 +343,7 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
                       </TableCell>
                       <TableCell className="text-right">
                         <Money paise={d.interestPaise} className="font-semibold" />
+                        {(d.waivedPaise ?? 0) > 0 && <span className="block text-xs font-normal text-muted-foreground">{t("upd.waived", { amount: money.fmt(d.waivedPaise!) })}</span>}
                       </TableCell>
                       <TableCell className="text-right">
                         <Money paise={d.paidPaise} />
@@ -349,6 +377,7 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
                       {p.interestPaise ? (
                         <>
                           {t("upd.interest")} <Money paise={p.interestPaise} />
+                          {(p.waivedPaise ?? 0) > 0 && ` (${t("upd.waived", { amount: money.fmt(p.waivedPaise!) })})`}
                         </>
                       ) : null}
                       {p.interestPaise && p.principalPaise ? " · " : null}
@@ -389,7 +418,9 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
                         <div className="text-xs text-muted-foreground">{months(p)}</div>
                         {p.reversalReason && <div className="text-xs text-destructive">{t("upd.reversedX", { reason: p.reversalReason })}</div>}
                       </TableCell>
-                      <TableCell className="text-right">{p.interestPaise ? <Money paise={p.interestPaise} className="font-semibold" /> : ""}</TableCell>
+                      <TableCell className="text-right">{p.interestPaise ? <Money paise={p.interestPaise} className="font-semibold" /> : ""}
+                        {(p.waivedPaise ?? 0) > 0 && <span className="block text-xs font-normal text-muted-foreground">{t("upd.waived", { amount: money.fmt(p.waivedPaise!) })}</span>}
+                      </TableCell>
                       <TableCell className="text-right">{p.principalPaise ? <Money paise={p.principalPaise} className="font-semibold" /> : ""}</TableCell>
                       <TableCell>
                         <StatusBadge status={p.status === "valid" ? "paid" : "reversed"} />

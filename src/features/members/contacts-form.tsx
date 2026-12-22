@@ -169,7 +169,7 @@ export function ContactsForm({ orgId, rows }: { orgId: string; rows: ContactRow[
     });
 
   return (
-    <div className="flex flex-col gap-4 pb-24">
+    <div className="flex flex-col gap-4">
       <section className="flex flex-wrap items-center gap-2 rounded-2xl bg-card p-3 shadow-card ring-1 ring-foreground/[0.06]">
         <p className="min-w-0 flex-1 text-sm">
           <b>{missing ? t("contacts.missingN", { n: missing, total: rows.length }) : t("contacts.allHave")}</b>
@@ -265,10 +265,10 @@ export function ContactsForm({ orgId, rows }: { orgId: string; rows: ContactRow[
         })}
       </ul>
 
-      {/* always reachable: save sits at the bottom of the screen */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur md:sticky md:rounded-2xl md:border md:shadow-card">
-        <div className="mx-auto flex max-w-3xl items-center gap-3">
-          <FormError message={error} />
+      {/* always reachable: save stays in sight, above the app's bottom menu (shown below lg) */}
+      <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur lg:bottom-4">
+        <FormError message={error} />
+        <div className={cn("flex items-center gap-3", error && "mt-2")}>
           <span className="min-w-0 flex-1 text-sm text-muted-foreground">{changed.length ? t("contacts.changedN", { n: changed.length }) : t("contacts.nothingChanged")}</span>
           <Button size="lg" disabled={pending || !changed.length} onClick={save}>
             {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {t("contacts.save")}

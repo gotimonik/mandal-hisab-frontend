@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Copy, Link2, Loader2, Power, RefreshCw } from "lucide-react";
+import { Copy, Loader2, Power, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormError } from "@/components/app/field";
@@ -15,10 +15,9 @@ import { useLang, useT } from "@/i18n/client";
  * The member's private, read-only hisab link: send it on WhatsApp, copy it, make a new one
  * (the old one stops working) or turn it off. The link opens in the language the admin uses.
  */
-export function MemberLinkDialog({ orgId, memberId, memberName, phone, mandalName }: { orgId: string; memberId: string; memberName: string; phone?: string | null; mandalName: string }) {
+export function MemberLinkDialog({ orgId, memberId, memberName, phone, mandalName, open, onOpenChange }: { orgId: string; memberId: string; memberName: string; phone?: string | null; mandalName: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useT();
   const lang = useLang();
-  const [open, setOpen] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -31,27 +30,24 @@ export function MemberLinkDialog({ orgId, memberId, memberName, phone, mandalNam
       setUrl(`${site.url}${r.data.path}?l=${lang}`);
     });
 
+  useEffect(() => {
+    if (open && !url) load();
+    // only when it is opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   const turnOff = () =>
     start(async () => {
       const r = await apiMutate({ path: `/orgs/${orgId}/members/${memberId}/link`, method: "DELETE" });
       if (!r.ok) return setError(r.error);
       toast.success(t("mlink.offDone"));
       setUrl(null);
-      setOpen(false);
+      onOpenChange(false);
     });
 
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={() => {
-          setOpen(true);
-          if (!url) load();
-        }}
-      >
-        <Link2 /> {t("mlink.button")}
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("mlink.title")}</DialogTitle>

@@ -1,6 +1,6 @@
+import { MoreMenu } from "@/components/app/more-menu";
 import Link from "next/link";
 import { Calculator, CalendarDays, HandCoins } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
 import { IconChip } from "@/components/app/bits";
 import { api, qs } from "@/lib/server/api";
 import { getOrg, getMoney } from "@/lib/server/data";
@@ -96,13 +96,13 @@ export default async function MyPage({ params, searchParams }: PageProps<"/org/[
     <>
       <PageHeader title={me.member!.name} description={t("my.memberNo", { no: me.member!.membershipNumber })} actions={
           <>
-            <Link href={`/org/${orgId}/my/year`} className={buttonVariants({ variant: "outline" })}>
-              <CalendarDays /> {t("ystmt.button")}
-            </Link>
-            <Link href={`/org/${orgId}/tools/upad-calculator`} className={buttonVariants({ variant: "outline" })}>
-              <Calculator /> {t("ucalc.button")}
-            </Link>
             <PaymentRequestDialog methods={org.settings.paymentMethods} defaultOpen={sp.pay === "1"} />
+            <MoreMenu
+              items={[
+                { key: "year", label: t("ystmt.button"), icon: <CalendarDays />, href: `/org/${orgId}/my/year` },
+                { key: "calc", label: t("ucalc.button"), icon: <Calculator />, href: `/org/${orgId}/tools/upad-calculator` },
+              ]}
+            />
           </>
         } />
       <div className="mb-4">

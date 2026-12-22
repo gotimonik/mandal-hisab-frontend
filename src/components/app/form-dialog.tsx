@@ -1,5 +1,6 @@
 "use client";
 
+import { OutOfMenu, useFromMenu } from "@/components/app/more-menu";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -56,15 +57,18 @@ export function FormDialog({
   onOpenChange?: (open: boolean) => void;
 }) {
   const [openState, setOpen] = useState(defaultOpen);
-  const open = openProp ?? openState;
+  /** in a page's More menu: opened from there, with no button of its own */
+  const menu = useFromMenu();
+  const open = openProp ?? menu?.open ?? openState;
   const change = (o: boolean) => {
     setOpen(o);
     onOpenChange?.(o);
+    menu?.onOpenChange(o);
     if (!o && defaultOpen) dropQueryParam(openParam);
   };
   return (
     <Dialog open={open} onOpenChange={change}>
-      {trigger != null && <DialogTrigger render={<Button type="button" variant={triggerVariant} size={triggerSize} className={triggerClassName} />}>{trigger}</DialogTrigger>}
+      {trigger != null && !menu && <DialogTrigger render={<Button type="button" variant={triggerVariant} size={triggerSize} className={triggerClassName} />}>{trigger}</DialogTrigger>}
       <DialogContent className={cn(wide ? "sm:max-w-2xl" : "sm:max-w-lg")}>
         <DialogHeader className={cn(icon && "flex-row items-start gap-3")}>
           {icon && (
@@ -77,7 +81,7 @@ export function FormDialog({
             {description && <DialogDescription>{description}</DialogDescription>}
           </div>
         </DialogHeader>
-        <CloseCtx.Provider value={() => change(false)}>{open && children}</CloseCtx.Provider>
+        <CloseCtx.Provider value={() => change(false)}><OutOfMenu>{open && children}</OutOfMenu></CloseCtx.Provider>
       </DialogContent>
     </Dialog>
   );

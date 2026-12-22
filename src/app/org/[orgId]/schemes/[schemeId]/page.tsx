@@ -1,3 +1,4 @@
+import { MoreMenu } from "@/components/app/more-menu";
 import Link from "next/link";
 import { api } from "@/lib/server/api";
 import { getOrg, getActiveMembers, getAccounts, can, getMoney } from "@/lib/server/data";
@@ -15,7 +16,7 @@ import { formatDate } from "@/lib/format";
 import { EnrollDialog, OverrideDialog, RevisionDialog } from "@/features/schemes/scheme-dialogs";
 import { SummaryBand } from "@/components/app/summary-band";
 import { IconChip, MemberAvatar } from "@/components/app/bits";
-import { AlarmClock, CalendarRange, Coins, HandCoins, Repeat } from "lucide-react";
+import { AlarmClock, CalendarRange, Coins, HandCoins, Repeat, Pause, Lock } from "lucide-react";
 import { MemberProgress } from "@/features/schemes/member-progress";
 import { RecordPaymentDialog } from "@/features/collections/record-payment";
 import type { Tone } from "@/lib/tones";
@@ -38,7 +39,7 @@ export default async function SchemePage({ params }: PageProps<"/org/[orgId]/sch
   const totals = data.enrollments.reduce((t, e) => ({ due: t.due + (e.duePaise ?? 0), paid: t.paid + (e.paidPaise ?? 0), ahead: t.ahead + (e.paidAheadPaise ?? 0) }), { due: 0, paid: 0, ahead: 0 });
   // "Collect" on each member: record a payment for this scheme, amount pre-filled.
   const canCollect = can(org, "payments.record") && org.status === "active" && s.status === "active";
-  const accounts = canCollect ? (await getAccounts(orgId)).filter((a) => a.isActive).map((a) => ({ _id: a._id, name: a.name })) : [];
+  const accounts = canCollect ? (await getAccounts(orgId)).filter((a) => a.isActive).map((a) => ({ _id: a._id, name: a.name, type: a.type })) : [];
   const enrolledMembers = data.enrollments.map((e) => ({ _id: e.member._id, name: e.member.name, membershipNumber: e.member.membershipNumber ?? "" }));
   const collectBtn = (e: any) => {
     if (!canCollect || e.status !== "active") return null;
@@ -83,23 +84,38 @@ export default async function SchemePage({ params }: PageProps<"/org/[orgId]/sch
                   {t("schd.activate")}
                 </ActionButton>
               )}
-              {s.status === "active" && (
-                <ActionButton path={path} body={{ action: "pause" }} successMessage={t("schd.paused")} confirm={{ title: t("schd.pauseQ"), description: t("schd.pauseD"), reason: "optional", confirmLabel: t("schd.pause") }}>
-                  {t("schd.pause")}
-                </ActionButton>
-              )}
               {s.status === "paused" && (
                 <ActionButton path={path} body={{ action: "resume" }} variant="default" successMessage={t("schd.resumed")} confirm={{ title: t("schd.resumeQ"), description: t("schd.resumeD") }}>
                   {t("schd.resume")}
                 </ActionButton>
               )}
-              {s.status !== "closed" && (
-                <ActionButton path={path} body={{ action: "close" }} variant="ghost" successMessage={t("schd.closed")} confirm={{ title: t("schd.closeQ"), description: t("schd.closeD"), reason: "required", destructive: true, confirmLabel: t("schd.closeBtn") }}>
+              {s.status !== "closed" && <EnrollDialog schemeId={schemeId} members={candidates} memberSpecific={s.amountMode === "member_specific"} startDate={s.startDate} />}
+              <MoreMenu
+                items={[
+                  s.status !== "closed" && { key: "amount", label: t("schg.changeFuture"), icon: <Coins />, action: <RevisionDialog schemeId={schemeId} /> },
+                  s.status === "active" && {
+                    key: "pause",
+                    label: t("schd.pause"),
+                    icon: <Pause />,
+                    action: (
+                      <ActionButton path={path} body={{ action: "pause" }} successMessage={t("schd.paused")} confirm={{ title: t("schd.pauseQ"), description: t("schd.pauseD"), reason: "optional", confirmLabel: t("schd.pause") }}>
+                  {t("schd.pause")}
+                </ActionButton>
+                    ),
+                  },
+                  s.status !== "closed" && {
+                    key: "close",
+                    label: t("schd.close"),
+                    icon: <Lock />,
+                    destructive: true,
+                    action: (
+                      <ActionButton path={path} body={{ action: "close" }} variant="ghost" successMessage={t("schd.closed")} confirm={{ title: t("schd.closeQ"), description: t("schd.closeD"), reason: "required", destructive: true, confirmLabel: t("schd.closeBtn") }}>
                   {t("schd.close")}
                 </ActionButton>
-              )}
-              {s.status !== "closed" && <RevisionDialog schemeId={schemeId} />}
-              {s.status !== "closed" && <EnrollDialog schemeId={schemeId} members={candidates} memberSpecific={s.amountMode === "member_specific"} startDate={s.startDate} />}
+                    ),
+                  },
+                ]}
+              />
             </>
           ) : null
         }

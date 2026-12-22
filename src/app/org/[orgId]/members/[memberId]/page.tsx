@@ -20,9 +20,9 @@ import { getT } from "@/i18n/server";
 import { SavingsLedgerTable } from "@/features/savings/savings-ledger";
 import { AdjustBalanceDialog, OpeningBalanceDialog } from "@/features/savings/balance-dialogs";
 import { WithdrawalDialog } from "@/features/withdrawals/withdrawal-form";
-import { JoiningDueCard, LeaveMandalDialog } from "@/features/members/membership-dialogs";
+import { JoiningDueCard } from "@/features/members/membership-dialogs";
+import { MemberMoreMenu } from "@/features/members/member-more-menu";
 import { WhatsAppButton } from "@/components/app/whatsapp-button";
-import { MemberLinkDialog } from "@/features/members/member-link-dialog";
 import { memberReminder, type ReminderRow } from "@/lib/reminder-text";
 
 /** A small card: coloured icon chip + title, then its content. */
@@ -107,29 +107,32 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/o
           </div>
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
-          <>
-            {can(org, "members.manage") && <MemberDialog orgId={orgId} member={m} />}
-            <Link href={`/org/${orgId}/members/${m._id}/year`} className={buttonVariants({ variant: "outline" })}>
-              <CalendarDays /> {tr("ystmt.button")}
+          {can(org, "payments.record") && (
+            <Link href={`/org/${orgId}/collections?new=1&memberId=${m._id}`} className={buttonVariants()}>
+              <HandCoins /> {tr("mem.recordPay")}
             </Link>
-            {remind && <WhatsAppButton phone={m.phone} text={remind} label={tr("wa.remind")} size="default" />}
-            {can(org, "members.manage") && live && m.status !== "left" && <MemberLinkDialog orgId={orgId} memberId={m._id} memberName={m.name} phone={m.phone} mandalName={org.name} />}
-            {can(org, "payments.record") && (
-              <Link href={`/org/${orgId}/collections?new=1&memberId=${m._id}`} className={buttonVariants({ variant: "outline" })}>
-                <HandCoins /> {tr("mem.recordPay")}
-              </Link>
-            )}
-            {canWithdraw && accounts.length > 0 && m.status !== "left" && (
-              <WithdrawalDialog
-                members={[{ _id: m._id, name: m.name, membershipNumber: m.membershipNumber, balancePaise: ledger.currentBalancePaise }]}
-                defaultMemberId={m._id}
-                accounts={accounts.map((a) => ({ _id: a._id, name: a.name, balancePaise: a.balancePaise }))}
-                allowException={org.myRole === "admin" && org.settings.withdrawals.allowExceptions}
-                triggerLabel={tr("mem.withdrawal")}
-              />
-            )}
-            {canWithdraw && can(org, "members.manage") && m.status !== "left" && <LeaveMandalDialog memberId={m._id} memberName={m.name} accounts={accountOptions} />}
-          </>
+          )}
+          {canWithdraw && accounts.length > 0 && m.status !== "left" && (
+            <WithdrawalDialog
+              members={[{ _id: m._id, name: m.name, membershipNumber: m.membershipNumber, balancePaise: ledger.currentBalancePaise }]}
+              defaultMemberId={m._id}
+              accounts={accountOptions}
+              allowException={org.myRole === "admin" && org.settings.withdrawals.allowExceptions}
+              triggerLabel={tr("mem.withdrawal")}
+              triggerVariant="outline"
+            />
+          )}
+          {remind && <WhatsAppButton phone={m.phone} text={remind} label={tr("wa.remind")} size="default" />}
+          {can(org, "members.manage") && <MemberDialog orgId={orgId} member={m} />}
+          <MemberMoreMenu
+            orgId={orgId}
+            member={{ _id: m._id, name: m.name, phone: m.phone }}
+            mandalName={org.name}
+            accounts={accountOptions}
+            canLink={can(org, "members.manage") && live && m.status !== "left"}
+            canLeave={canWithdraw && can(org, "members.manage") && m.status !== "left"}
+            canRemove={can(org, "memberships.manage") && live}
+          />
         </div>
       </div>
       {joiningQuote?.due && <JoiningDueCard memberId={m._id} quote={joiningQuote} accounts={accountOptions} canCollect={canAdjust} />}

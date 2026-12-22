@@ -349,10 +349,11 @@ function LeaveForm({ memberId, memberName, accounts }: { memberId: string; membe
   );
 }
 
-export function LeaveMandalDialog({ memberId, memberName, accounts }: { memberId: string; memberName: string; accounts: Account[] }) {
+/** Opened from the member page's More menu. */
+export function LeaveMandalDialog({ memberId, memberName, accounts, open, onOpenChange }: { memberId: string; memberName: string; accounts: Account[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useT();
   return (
-    <FormDialog trigger={<><LogOut /> {t("mship.leave")}</>} triggerVariant="outline" title={t("mship.leavesTitle", { name: memberName })} description={t("mship.leavesDesc")} icon={<LogOut />} tone="rose">
+    <FormDialog trigger={null} open={open} onOpenChange={onOpenChange} title={t("mship.leavesTitle", { name: memberName })} description={t("mship.leavesDesc")} icon={<LogOut />} tone="rose">
       <LeaveForm memberId={memberId} memberName={memberName} accounts={accounts} />
     </FormDialog>
   );

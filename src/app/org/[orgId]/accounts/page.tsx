@@ -1,5 +1,6 @@
+import { MoreMenu } from "@/components/app/more-menu";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CircleDollarSign, Landmark, Smartphone, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, CircleDollarSign, Landmark, Smartphone, Wallet, ArrowLeftRight, Scale } from "lucide-react";
 import { getAccounts, getOrg, can } from "@/lib/server/data";
 import { PageHeader } from "@/components/app/page-header";
 import { Money } from "@/components/app/money";
@@ -46,9 +47,13 @@ export default async function AccountsPage({ params }: PageProps<"/org/[orgId]/a
         actions={
           writable ? (
             <>
-              {can(org, "transactions.adjust") && active.length > 0 && <AdjustDialog accounts={active} />}
-              {manage && active.length > 1 && <TransferDialog accounts={active} />}
               {manage && <NewAccountDialog />}
+              <MoreMenu
+                items={[
+                  manage && active.length > 1 && { key: "transfer", label: t("acc.transfer"), icon: <ArrowLeftRight />, action: <TransferDialog accounts={active} /> },
+                  can(org, "transactions.adjust") && active.length > 0 && { key: "adjust", label: t("acc.adj"), icon: <Scale />, action: <AdjustDialog accounts={active} /> },
+                ]}
+              />
             </>
           ) : null
         }

@@ -11,6 +11,9 @@ import { Field, FormError } from "@/components/app/field";
 import { IconChip } from "@/components/app/bits";
 import { AmountInput, ChoicePills, FormNote, MethodField, MoreOptions, SubmitButton } from "@/components/app/form-bits";
 import { apiRead } from "@/app/actions/api";
+import { WaiveCheck } from "@/components/app/waive-check";
+import { waivedPaise } from "@/lib/round-off";
+import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
 import { apiMutate } from "@/lib/api-client";
 import { newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { rupees } from "@/lib/schemas";
@@ -48,6 +51,8 @@ export function ReceiveInterestDialog({ memberId, memberName, size = "sm", varia
   const [method, setMethod] = useState("cash");
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey("ui"));
+  const [waive, setWaive] = useState(false);
+  const [dup, setDup] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   useEffect(() => {
@@ -68,6 +73,7 @@ export function ReceiveInterestDialog({ memberId, memberName, size = "sm", varia
     const p = rupees.safeParse(amount);
     return p.success ? Math.round(Number(p.data) * 100) : 0;
   }, [amount]);
+  const waived = data ? waivedPaise(waive, data.toPayPaise, paise) : 0;
   const extra = data ? Math.max(0, paise - data.toPayPaise) : 0;
   const chips = useMemo(() => {
     if (!data || data.toPayPaise <= 0) return [];
@@ -83,15 +89,19 @@ export function ReceiveInterestDialog({ memberId, memberName, size = "sm", varia
     setNote("");
     setMethod("cash");
     setError(null);
+    setDup(null);
+    setWaive(false);
     setKey(newIdempotencyKey("ui"));
   };
 
-  const save = () => {
+  const save = (confirmDuplicate = false) => {
     const a = rupees.safeParse(amount);
     if (!a.success) return setError(a.error.issues[0].message);
     start(async () => {
       setError(null);
-      const res = await apiMutate({ path: `/orgs/${orgId}/members/${memberId}/upad-interest`, body: { amount: a.data, date, method, note: note || undefined, idempotencyKey: key } });
+      const res = await apiMutate({ path: `/orgs/${orgId}/members/${memberId}/upad-interest`, body: { amount: a.data, waive: waived ? paiseToRupeeInput(waived) : undefined, date, method, note: note || undefined, idempotencyKey: key, confirmDuplicate: confirmDuplicate || undefined } });
+      if (!res.ok && isRepeat(res)) return setDup(res.error);
+      setDup(null);
       if (!res.ok) return setError(res.fieldErrors?.amount ?? res.error);
       toast.success(t("upad.interestRecorded", { name: memberName }));
       setOpen(false);
@@ -166,6 +176,14 @@ export function ReceiveInterestDialog({ memberId, memberName, size = "sm", varia
                 <AmountInput id="ri-amt" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </Field>
               {chips.length > 1 && <ChoicePills label={t("collect.shortcuts")} value={amount} onChange={setAmount} options={chips} />}
+              <WaiveCheck
+                duePaise={data.toPayPaise}
+                checked={waived > 0}
+                onChange={(on, collect) => {
+                  setWaive(on);
+                  setAmount(paiseToRupeeInput(collect));
+                }}
+              />
               {extra > 0 ? (
                 <FormNote tone="good">
                   <Sparkles className="mr-1 inline size-3.5 align-text-bottom" />
@@ -183,9 +201,13 @@ export function ReceiveInterestDialog({ memberId, memberName, size = "sm", varia
                   <Input id="ri-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
                 </Field>
               </MoreOptions>
-              <SubmitButton pending={pending} icon={<CheckCircle2 />}>
-                {t("upad.recordPaid")}
-              </SubmitButton>
+              {dup ? (
+                <DuplicateNotice message={dup} pending={pending} onBack={() => setDup(null)} onConfirm={() => save(true)} />
+              ) : (
+                <SubmitButton pending={pending} icon={<CheckCircle2 />}>
+                  {t("upad.recordPaid")}
+                </SubmitButton>
+              )}
             </form>
           )}
         </DialogContent>

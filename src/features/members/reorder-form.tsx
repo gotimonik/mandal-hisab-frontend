@@ -125,7 +125,7 @@ export function ReorderForm({ orgId, rows }: { orgId: string; rows: OrderRow[] }
       <FormError message={error} />
       <Button
         size="lg"
-        className="sticky bottom-3 h-12 rounded-2xl text-base shadow-lg sm:self-start sm:px-6"
+        className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 h-12 rounded-2xl text-base shadow-lg sm:self-start sm:px-6 lg:bottom-4"
         disabled={pending || !changed}
         onClick={() =>
           start(async () => {

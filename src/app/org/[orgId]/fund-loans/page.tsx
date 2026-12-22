@@ -1,6 +1,6 @@
+import { MoreMenu } from "@/components/app/more-menu";
 import Link from "next/link";
-import { Calculator, HandCoins, Link2 } from "lucide-react";
-import { buttonVariants } from "@/components/ui/button";
+import { Calculator, HandCoins, Link2, Scale } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
 import { can, getAccounts, getActiveMembers, getOrg, getMoney } from "@/lib/server/data";
 import type { FundLoanList, UpadPaymentClaim, UpadRequest } from "@/lib/types";
@@ -59,19 +59,22 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
         description={tr("upad.desc")}
         actions={
           <>
-          <Link href={`/org/${orgId}/tools/upad-calculator`} className={buttonVariants({ variant: "outline" })}>
-            <Calculator /> {tr("ucalc.button")}
-          </Link>
-          {canGive ? (
-            <GiveLoanDialog
-              members={members.map((m) => ({ _id: m._id, name: m.name, membershipNumber: m.membershipNumber }))}
-              accounts={accounts.filter((a) => a.isActive).sort((a, b) => (a.type === "cash" ? -1 : 0) - (b.type === "cash" ? -1 : 0)).map((a) => ({ _id: a._id, name: a.name, balancePaise: a.balancePaise }))}
-              defaultRate={data.defaultMonthlyRate}
-              installments={data.installments}
-              interestCycle={data.interestCycle}
-              defaultOpen={sp.new === "1"}
+            {canGive ? (
+              <GiveLoanDialog
+                members={members.map((m) => ({ _id: m._id, name: m.name, membershipNumber: m.membershipNumber }))}
+                accounts={accounts.filter((a) => a.isActive).sort((a, b) => (a.type === "cash" ? -1 : 0) - (b.type === "cash" ? -1 : 0)).map((a) => ({ _id: a._id, name: a.name, balancePaise: a.balancePaise }))}
+                defaultRate={data.defaultMonthlyRate}
+                installments={data.installments}
+                interestCycle={data.interestCycle}
+                defaultOpen={sp.new === "1"}
+              />
+            ) : null}
+            <MoreMenu
+              items={[
+                { key: "calc", label: tr("ucalc.button"), icon: <Calculator />, href: `/org/${orgId}/tools/upad-calculator` },
+                can(org, "org.settings.manage") && { key: "reshare", label: tr("reshare.menu"), icon: <Scale />, href: `/org/${orgId}/fund-loans/reshare` },
+              ]}
             />
-          ) : null}
           </>
         }
       />

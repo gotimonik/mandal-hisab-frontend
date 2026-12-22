@@ -78,7 +78,7 @@ export function CopyMembersForm({ orgId, sources, initial }: { orgId: string; so
   const fresh = items?.filter((m) => !m.already) ?? [];
 
   return (
-    <div className="flex flex-col gap-4 pb-24">
+    <div className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5 text-sm font-medium">
         {t("across.copy.from")}
         <NativeSelect value={from} onChange={(e) => void load(e.target.value)}>
@@ -136,7 +136,7 @@ export function CopyMembersForm({ orgId, sources, initial }: { orgId: string; so
             <input type="checkbox" className="size-4 accent-primary" checked={enroll} onChange={(e) => setEnroll(e.target.checked)} />
             {t("across.copy.enroll")}
           </label>
-          <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 p-3 backdrop-blur pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 rounded-2xl border bg-background/95 p-3 shadow-lg backdrop-blur lg:bottom-4">
             <div className="mx-auto flex max-w-3xl justify-end">
               <Button onClick={copy} disabled={pending || picked.size === 0} className="w-full sm:w-auto">
                 {pending ? <Loader2 className="animate-spin" /> : <Copy />} {t("across.copy.copyN", { n: picked.size })}

@@ -4,13 +4,15 @@ import { useEffect, useState, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { CalendarDays, Check, HandCoins, Heart, Loader2, Send } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
 import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/app/field";
 import { NativeSelect } from "@/components/app/native-select";
 import { FormDialog, useDialogClose } from "@/components/app/form-dialog";
 import { apiRead } from "@/app/actions/api";
 import { apiMutate } from "@/lib/api-client";
-import { METHOD_LABEL, label, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
+import { METHOD_LABEL, formatDate, label, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { rupees, rupeesOrZero } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/i18n/client";
@@ -23,11 +25,12 @@ import type { Tone } from "@/lib/tones";
 
 type Purpose = "hapta" | "upad" | "other";
 
-type SchemeOpt = { _id: string; name: string; frequency: string; duePaise: number; months: number; remainingPaise: number; nextPaise: number; nextLabel: string | null };
+type LastPaid = { amountPaise: number; date: string };
+type SchemeOpt = { _id: string; name: string; frequency: string; duePaise: number; months: number; remainingPaise: number; nextPaise: number; nextLabel: string | null; lastPaid?: LastPaid | null };
 
 interface Options {
   schemes: SchemeOpt[];
-  hapta: { duePaise: number; months: number; pendingPaise: number };
+  hapta: { duePaise: number; months: number; pendingPaise: number; lastPaid?: LastPaid | null };
   upads: { _id: string; number: string; interestDuePaise: number; outstandingPaise: number; monthlyRate: string; unpaidMonths: string[] }[];
   /** interest paid ahead; used first for the next interest */
   upadAdvancePaise?: number;
@@ -62,6 +65,10 @@ function Form(_props: { methods: string[] }) {
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  /** nothing is due for this scheme, and the member said they paid ahead (its id, "" without schemes) */
+  const [aheadFor, setAheadFor] = useState<string | null>(null);
+  /** already reported / recorded: the server's question */
+  const [dup, setDup] = useState<string | null>(null);
   const [key] = useState(() => newIdempotencyKey("req"));
   const [pending, start] = useTransition();
 
@@ -93,7 +100,13 @@ function Form(_props: { methods: string[] }) {
     setSchemeId(x._id);
     setAmount(paiseToRupeeInput(x.duePaise || x.nextPaise));
     setError(null);
+    setDup(null);
   };
+  // this month's hapta is already paid (often entered by the admin): say so instead of offering next month's
+  const lastPaid = scheme ? scheme.lastPaid : opts?.hapta.lastPaid;
+  const settled = purpose === "hapta" && !!opts && !!lastPaid && (scheme ? scheme.duePaise : opts.hapta.duePaise) === 0;
+  const advance = settled && aheadFor === schemeId;
+  const alreadyPaid = settled && !advance;
   const allDuePaise = Math.max(0, (opts?.upads ?? []).reduce((t, u) => t + u.interestDuePaise, 0) - (opts?.upadAdvancePaise ?? 0));
   const pickUpad = (id: string) => {
     setLoanId(id);
@@ -103,7 +116,7 @@ function Form(_props: { methods: string[] }) {
     setPrincipal("");
   };
 
-  const save = () => {
+  const save = (confirmDuplicate = false) => {
     setError(null);
     if (method === "upi" && !/^\d{12}$/.test(cleanUtr(reference))) return setError(t("pay.vUtr"));
     const ref = method === "upi" ? cleanUtr(reference) : reference.trim();
@@ -121,10 +134,12 @@ function Form(_props: { methods: string[] }) {
       if (!a.success) return setError(a.error.issues[0].message);
       if (purpose === "other" && notes.trim().length < 2) return setError(t("pay.vOther"));
       if (purpose === "hapta" && scheme && Math.round(Number(a.data) * 100) > scheme.remainingPaise) return setError(t("pay.vTooMuch", { amount: money.fmt(scheme.remainingPaise), name: scheme.name }));
-      req = { path: `/orgs/${orgId}/me/payment-requests`, body: { purpose, amount: a.data, schemeId: purpose === "hapta" && scheme ? scheme._id : undefined, date, method, reference: ref || undefined, notes: notes || undefined, idempotencyKey: key } };
+      req = { path: `/orgs/${orgId}/me/payment-requests`, body: { purpose, amount: a.data, schemeId: purpose === "hapta" && scheme ? scheme._id : undefined, date, method, reference: ref || undefined, notes: notes || undefined, idempotencyKey: key, advance: advance || undefined, confirmDuplicate: confirmDuplicate || undefined } };
     }
     start(async () => {
       const res = await apiMutate(req);
+      if (!res.ok && isRepeat(res)) return setDup(res.error);
+      setDup(null);
       if (!res.ok) return setError(res.fieldErrors?.interestAmount ?? res.fieldErrors?.amount ?? res.error);
       toast.success(t("pay.sent"));
       close();
@@ -180,6 +195,7 @@ function Form(_props: { methods: string[] }) {
                 onClick={() => {
                   setPurpose(c.key);
                   setError(null);
+                  setDup(null);
                 }}
                 className={cn(
                   "relative flex flex-col items-start gap-1.5 rounded-2xl p-2.5 text-left text-sm ring-1 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -232,7 +248,25 @@ function Form(_props: { methods: string[] }) {
           </div>
         </fieldset>
       )}
-      {purpose === "hapta" && (
+      {alreadyPaid && (
+        <div role="status" className="flex flex-col gap-3 rounded-2xl bg-emerald-500/10 p-4 text-sm ring-1 ring-emerald-500/25">
+          <p className="flex items-center gap-2 text-base font-bold text-emerald-800 dark:text-emerald-200">
+            <Check className="size-5 shrink-0" /> {t("pay.paidTitle")}
+          </p>
+          <p>{t("pay.paidOn", { amount: money.fmt(lastPaid!.amountPaise), date: formatDate(lastPaid!.date) })}</p>
+          <p className="text-muted-foreground">{scheme?.nextLabel ? t("pay.paidAdvance", { label: scheme.nextLabel }) : t("pay.paidAdvanceNoLabel")}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={close}>
+              {t("pay.paidClose")}
+            </Button>
+            <Button type="button" variant="outline" onClick={() => setAheadFor(schemeId)}>
+              {t("pay.paidSend")}
+            </Button>
+          </div>
+        </div>
+      )}
+      {advance && scheme?.nextLabel && <FormNote>{t("pay.advanceNote", { label: scheme.nextLabel })}</FormNote>}
+      {purpose === "hapta" && !alreadyPaid && (
         <Field
           label={t("pay.amountPaid")}
           htmlFor="pr-amount"
@@ -241,7 +275,7 @@ function Form(_props: { methods: string[] }) {
           <AmountInput id="pr-amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
       )}
-      {purpose === "hapta" && scheme && (
+      {purpose === "hapta" && scheme && !alreadyPaid && (
         <ChoicePills
           label={t("pay.amountPaid")}
           value={amount}
@@ -311,38 +345,46 @@ function Form(_props: { methods: string[] }) {
         </>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("pay.datePaid")} htmlFor="pr-date">
-          <Input id="pr-date" type="date" max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        <MethodField
-          methods={methods}
-          value={method}
-          onChange={(m) => {
-            setMethod(m);
-            setError(null);
-          }}
-          label={t("pay.paidBy")}
-          cashLabel={methodLabel("cash")}
-          upiLabel={methodLabel("upi")}
-        />
-      </div>
-      {method === "upi" && opts.upi && (
+      {!alreadyPaid && (
         <>
-          <UpiPayPanel upi={opts.upi} amountPaise={payPaise} note={payNote} />
-          <Field label={t("pay.utr")} htmlFor="pr-ref" hint={t("pay.utrHint")}>
-            <Input id="pr-ref" inputMode="numeric" autoComplete="off" maxLength={20} placeholder="412345678901" value={reference} onChange={(e) => setReference(e.target.value)} />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("pay.datePaid")} htmlFor="pr-date">
+              <Input id="pr-date" type="date" max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
+            <MethodField
+              methods={methods}
+              value={method}
+              onChange={(m) => {
+                setMethod(m);
+                setError(null);
+              }}
+              label={t("pay.paidBy")}
+              cashLabel={methodLabel("cash")}
+              upiLabel={methodLabel("upi")}
+            />
+          </div>
+          {method === "upi" && opts.upi && (
+            <>
+              <UpiPayPanel upi={opts.upi} amountPaise={payPaise} note={payNote} />
+              <Field label={t("pay.utr")} htmlFor="pr-ref" hint={t("pay.utrHint")}>
+                <Input id="pr-ref" inputMode="numeric" autoComplete="off" maxLength={20} placeholder="412345678901" value={reference} onChange={(e) => setReference(e.target.value)} />
+              </Field>
+            </>
+          )}
+          {purpose !== "other" && (
+            <Field label={t("pay.note")} htmlFor="pr-notes">
+              <Input id="pr-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </Field>
+          )}
+          {dup ? (
+            <DuplicateNotice message={dup} pending={pending} onBack={() => setDup(null)} onConfirm={() => save(true)} />
+          ) : (
+            <SubmitButton pending={pending} icon={<Send />}>
+              {advance ? t("pay.sendAdvance") : t("pay.submit")}
+            </SubmitButton>
+          )}
         </>
       )}
-      {purpose !== "other" && (
-        <Field label={t("pay.note")} htmlFor="pr-notes">
-          <Input id="pr-notes" maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </Field>
-      )}
-      <SubmitButton pending={pending} icon={<Send />}>
-        {t("pay.submit")}
-      </SubmitButton>
     </form>
   );
 }

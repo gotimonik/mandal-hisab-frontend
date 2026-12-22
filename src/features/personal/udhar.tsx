@@ -1,10 +1,11 @@
 "use client";
 
+import { MoreMenu } from "@/components/app/more-menu";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowDownLeft, ArrowLeft, ArrowUpRight, BellRing, CheckCircle2, ChevronRight, HandCoins, Pencil, Phone, Plus, Search, Trash2, UserPlus } from "lucide-react";
+import { ArrowDownLeft, ArrowLeft, ArrowUpRight, BellRing, CheckCircle2, ChevronRight, HandCoins, Pencil, Phone, Plus, Search, Trash2, UserPlus, Archive, ArchiveRestore } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState } from "@/components/app/empty-state";
 import { Money } from "@/components/app/money";
@@ -253,12 +254,27 @@ function PersonView({ u, today }: { u: RawUdhar; today: string }) {
 
       <div className="mt-5 flex flex-wrap gap-2">
         <PersonDialog item={u} />
-        <ActionButton mutate={localMutate} path={`/me/personal/udhar/${u._id}`} method="PATCH" body={{ isArchived: !u.isArchived }} successMessage={t("ph.settings.saved")}>
+        <MoreMenu
+          items={[
+            {
+              key: "archive",
+              label: u.isArchived ? t("ph.ud.unarchive") : t("ph.ud.archive"),
+              icon: u.isArchived ? <ArchiveRestore /> : <Archive />,
+              action: (<ActionButton mutate={localMutate} path={`/me/personal/udhar/${u._id}`} method="PATCH" body={{ isArchived: !u.isArchived }} successMessage={t("ph.settings.saved")}>
           {u.isArchived ? t("ph.ud.unarchive") : t("ph.ud.archive")}
-        </ActionButton>
-        <ActionButton mutate={localMutate} path={`/me/personal/udhar/${u._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/udhar" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.ud.removeTitle", { name: u.name }), description: t("ph.ud.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
+        </ActionButton>),
+            },
+            {
+              key: "remove",
+              label: t("ph.settings.remove"),
+              icon: <Trash2 />,
+              destructive: true,
+              action: (<ActionButton mutate={localMutate} path={`/me/personal/udhar/${u._id}`} method="DELETE" className="text-destructive" redirectTo="/personal/udhar" successMessage={t("ph.settings.removed")} confirm={{ title: t("ph.ud.removeTitle", { name: u.name }), description: t("ph.ud.removeDesc"), destructive: true, confirmLabel: t("ph.settings.remove") }}>
           {t("ph.settings.remove")}
-        </ActionButton>
+        </ActionButton>),
+            },
+          ]}
+        />
       </div>
     </>
   );

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/app/field";
 import { Money } from "@/components/app/money";
+import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
 import { apiMutate } from "@/lib/api-client";
 import { newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { rupees } from "@/lib/schemas";
@@ -51,7 +52,7 @@ export function CollectDialog({ installmentId, memberName, period, outstandingPa
       setError(null);
       const res = await apiMutate({ path: `/orgs/${orgId}/monthly/collect`, body: { installmentId, amount: parsed.data, date, note: note || undefined, idempotencyKey: key, confirmDuplicate } });
       if (!res.ok) {
-        if (res.code === "DUPLICATE_SUSPECTED") return setDupWarning(res.error);
+        if (isRepeat(res)) return setDupWarning(res.error);
         return setError(res.fieldErrors?.amount ?? res.error);
       }
       toast.success(t("collect.received", { name: memberName }));
@@ -63,7 +64,13 @@ export function CollectDialog({ installmentId, memberName, period, outstandingPa
 
   return (
     <>
-      <Button size={size} onClick={() => setOpen(true)} aria-label={t("collect.collectFrom", { name: memberName })} className={cn(showAmount && "h-10 rounded-xl px-3.5 text-sm md:h-9")}>
+      <Button
+        size={size}
+        onClick={() => {
+          reset(); // what is due now, not when this row was first shown
+          setOpen(true);
+        }}
+        aria-label={t("collect.collectFrom", { name: memberName })} className={cn(showAmount && "h-10 rounded-xl px-3.5 text-sm md:h-9")}>
         <HandCoins /> {showAmount ? money.short(outstandingPaise) : t("collect.collect")}
       </Button>
       <Dialog
@@ -116,17 +123,7 @@ export function CollectDialog({ installmentId, memberName, period, outstandingPa
               <Input id="col-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
             {dupWarning ? (
-              <div role="alert" className="flex flex-col gap-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
-                <p>{dupWarning}</p>
-                <div className="flex gap-2">
-                  <Button type="button" size="sm" variant="outline" onClick={() => setDupWarning(null)} disabled={pending}>
-                    {t("collect.goBack")}
-                  </Button>
-                  <Button type="button" size="sm" onClick={() => save(true)} disabled={pending}>
-                    {pending && <Loader2 className="animate-spin" />} {t("collect.recordSecond")}
-                  </Button>
-                </div>
-              </div>
+              <DuplicateNotice message={dupWarning} pending={pending} onBack={() => setDupWarning(null)} onConfirm={() => save(true)} />
             ) : (
               <Button type="submit" size="lg" disabled={pending} className="w-full">
                 {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {t("collect.record")}

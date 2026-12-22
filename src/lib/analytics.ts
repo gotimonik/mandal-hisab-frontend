@@ -78,6 +78,7 @@ const NAMES: Record<string, string> = {
   members: "member_added",
   members_update: "member_updated",
   members_import: "members_imported",
+  members_remove: "member_removed",
   members_opening: "opening_balance_set",
   members_adjustments: "member_balance_adjusted",
   invitations: "invitation_sent",
