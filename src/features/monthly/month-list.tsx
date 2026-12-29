@@ -27,6 +27,8 @@ type Filter = "" | "due" | "paid" | "earlier";
 /** what the member still owes from the months before the one shown */
 const earlierOf = (r: MonthRow) => (r.earlier?.haptaPaise ?? 0) + (r.earlier?.interestPaise ?? 0);
 
+const receiptOf = (r: MonthRow) => r.payments.at(-1)?.receiptId;
+
 /** "×3" — this member pays 3 haptas a month */
 export function SharesChip({ n, className }: { n: number; className?: string }) {
   const t = useT();
@@ -154,7 +156,7 @@ export function MonthList({
           {shown.map((r) => {
             const name = r.member?.name ?? "—";
             const due = r.outstandingPaise > 0;
-            const receipt = r.payments.at(-1)?.receiptId;
+            const receipt = receiptOf(r);
             const earlier = earlierOf(r);
             const months = (r.earlier?.haptaMonths ?? []).map((m) => monthName(lang, m, "short")).join(", ");
             const owed = (r.state === "active" ? r.outstandingPaise : 0) + earlier;
@@ -195,7 +197,10 @@ export function MonthList({
                     <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{r.member?.membershipNumber}</span>
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    <StatusBadge status={r.status} />
+                    {/* phones: the green receipt button already says it is paid */}
+                    <span className={cn("contents", r.status === "paid" && receiptOf(r) && "max-sm:hidden")}>
+                      <StatusBadge status={r.status} />
+                    </span>
                     {r.collectedPaise > 0 && due && (
                       <span>
                         {t("monthly.paidOf", { a: money.fmt(r.collectedPaise), b: money.fmt(r.expectedPaise) })}

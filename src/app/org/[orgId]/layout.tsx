@@ -18,6 +18,7 @@ import { CurrencyProvider } from "@/components/app/currency";
 import { PageSkeleton } from "@/components/app/page-skeleton";
 import { AnalyticsRole } from "@/components/app/analytics-clicks";
 import { NativePush } from "@/components/app/native-push";
+import { QueueSender } from "@/features/collect-day/queue-sender";
 import { AppLock } from "@/components/app/app-lock";
 import { PullToRefresh } from "@/components/app/pull-to-refresh";
 
@@ -53,11 +54,6 @@ export default function OrgLayout({ children, params }: LayoutProps<"/org/[orgId
           <BottomNav params={params} />
         </Suspense>
       }
-      mobileSheet={
-        <Suspense fallback={<SidebarSkeleton />}>
-          <Sidebar params={params} />
-        </Suspense>
-      }
     >
       <Suspense fallback={null}>
         <StatusBanner params={params} />
@@ -70,6 +66,9 @@ export default function OrgLayout({ children, params }: LayoutProps<"/org/[orgId
         <AppLock />
         <PullToRefresh />
         <LiveRefresh />
+        <Suspense fallback={null}>
+          <QueueSender />
+        </Suspense>
         <Suspense fallback={<PageSkeleton />}>
           <WithCurrency params={params}>{children}</WithCurrency>
         </Suspense>
@@ -107,6 +106,7 @@ const loadShell = cache(async (orgId: string): Promise<ShellData> => {
     lang,
     user: { name: me.user.name, email: me.user.email, isPlatformAdmin: me.user.isPlatformAdmin },
     unread: notes.unread,
+    currency: org.settings.currency ?? null,
   };
 });
 

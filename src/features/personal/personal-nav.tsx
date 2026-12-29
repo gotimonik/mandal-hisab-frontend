@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar, type AccountUser } from "@/components/app/account-menu";
-import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, CalendarDays, CalendarRange, PiggyBank, ChevronDown, ChevronRight, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, UserRoundPlus, Wallet, X } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, CalendarDays, CalendarRange, PiggyBank, ChevronDown, ChevronRight, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, UserRoundPlus, Wallet } from "lucide-react";
+import { BottomSheet } from "@/components/app/bottom-sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { IconChip } from "@/components/app/bits";
+import { hapticTap } from "@/lib/native-plugins";
 import { cn } from "@/lib/utils";
 import type { Tone } from "@/lib/tones";
 import { useT } from "@/i18n/client";
@@ -96,24 +96,6 @@ function TopTabs() {
   );
 }
 
-function SheetFrame({ open, onOpenChange, title, children }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode }) {
-  const t = useT();
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" showCloseButton={false} className="rounded-t-3xl border-0 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <span aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-foreground/15" />
-        <SheetHeader className="flex-row items-center justify-between p-0">
-          <SheetTitle className="text-lg font-semibold">{title}</SheetTitle>
-          <Button variant="ghost" size="icon-sm" className="rounded-full bg-muted/70" aria-label={t("common.close")} onClick={() => onOpenChange(false)}>
-            <X />
-          </Button>
-        </SheetHeader>
-        {children}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
 /** A row in the More menu: icon, name, a few words, arrow. Big enough to tap easily. */
 function MoreRow({ href, icon, tone, title, hint, onPick, dark }: { href: string; icon: ReactNode; tone: Tone; title: string; hint?: string; onPick: () => void; dark?: boolean }) {
   return (
@@ -147,7 +129,15 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
   const tab = (href: string, label: string, Icon: typeof Wallet) => {
     const active = isActive(path, href);
     return (
-      <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn("group flex h-full flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted-foreground", active && "text-primary")}>
+      <Link
+        key={href}
+        href={href}
+        onClick={() => {
+          hapticTap();
+          if (path === href) window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        aria-current={active ? "page" : undefined}
+        className={cn("group flex h-full flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted-foreground", active && "text-primary")}>
         <span className={cn("flex h-8 w-14 items-center justify-center rounded-full transition-colors", active ? "bg-secondary" : "group-active:bg-muted")}>
           <Icon className="size-6" />
         </span>
@@ -158,7 +148,7 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
   const moreActive = !["/personal", "/personal/udhar", "/personal/household"].some((h) => isActive(path, h));
   return (
     <>
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div data-bottom-bar className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         <nav aria-label={t("ph.title")} className="mx-auto grid h-[72px] max-w-md grid-cols-5 items-end px-1 pb-1">
           {tab("/personal", t("ph.short.home"), Home)}
           {tab("/personal/udhar", t("ph.tabs.udhar"), UserRoundPlus)}
@@ -177,8 +167,8 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
         </nav>
       </div>
 
-      <SheetFrame open={moreOpen} onOpenChange={setMoreOpen} title={t("ph.short.more")}>
-        <div className="-mx-1 flex max-h-[75dvh] flex-col gap-4 overflow-y-auto px-1 pb-1">
+      <BottomSheet open={moreOpen} onOpenChange={setMoreOpen} title={t("ph.short.more")}>
+        <div className="-mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-1 pb-1">
           {/* who is signed in → their account, language and lock */}
           {user && (
             <Link href="/account" onClick={close} className="flex min-h-16 items-center gap-3 rounded-2xl bg-muted/60 p-3 hover:bg-muted active:bg-muted">
@@ -215,7 +205,7 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
             <SignOutRow />
           </div>
         </div>
-      </SheetFrame>
+      </BottomSheet>
 
       <NewEntryDialog book={book} type={entryType} onClose={() => setEntryType(null)} />
     </>
@@ -242,10 +232,11 @@ export function PersonalShell({ switcher, bottomBar, children }: { switcher?: Re
         {switcher}
         <TopTabs />
       </div>
-      <p className="no-print mb-4 flex items-center gap-1.5 px-1 text-xs text-muted-foreground">
+      {children}
+      {/* said once, at the end: the page starts with the money */}
+      <p className="no-print mt-6 flex justify-center items-center gap-1.5 px-1 text-xs text-muted-foreground">
         <Lock className="size-3.5 shrink-0" /> {t("ph.private")}
       </p>
-      {children}
       {bottomBar}
     </div>
   );

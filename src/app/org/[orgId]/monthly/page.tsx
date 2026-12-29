@@ -77,6 +77,7 @@ export default async function MonthlyPage({ params, searchParams }: PageProps<"/
     <>
       <PageHeader
         title={t("monthly.title")}
+        showOnPhone
         description={t("monthly.perMember", { amount: money.fmt(hapta.amountPaise), day: hapta.dueDay })}
         actions={
           <>

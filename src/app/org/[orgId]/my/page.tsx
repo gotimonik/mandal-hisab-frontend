@@ -94,7 +94,7 @@ export default async function MyPage({ params, searchParams }: PageProps<"/org/[
   const pager = (total: number) => <Pagination page={page} pageSize={PAGE_SIZE} total={total} baseHref={`/org/${orgId}/my`} params={{ tab }} />;
   return (
     <>
-      <PageHeader title={me.member!.name} description={t("my.memberNo", { no: me.member!.membershipNumber })} actions={
+      <PageHeader title={me.member!.name} showOnPhone description={t("my.memberNo", { no: me.member!.membershipNumber })} actions={
           <>
             <PaymentRequestDialog methods={org.settings.paymentMethods} defaultOpen={sp.pay === "1"} />
             <MoreMenu

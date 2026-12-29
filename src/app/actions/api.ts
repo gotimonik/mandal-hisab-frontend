@@ -11,7 +11,7 @@ import type { BillScan } from "@/features/personal/types";
  * call. Paths are restricted to the user-facing API surface; authorization is enforced
  * by the API itself for every request.
  */
-const ALLOWED = /^\/(orgs\/[a-f0-9]{24}(\/[A-Za-z0-9_\-/.]*)?|organizations(\/[a-z-]+)?|invitations\/(accept|mine|[a-f0-9]{24}\/(accept|decline))|notifications(\/read)?|auth\/(me|change-password|resend-verification|logout-all)|me\/push-devices|me\/personal\/[a-z-]+(\/[a-f0-9]{24}(\/(paid|skip|later|reset))?)?|me\/personal\/bills\/usage|platform\/[A-Za-z0-9_\-/]+)$/;
+const ALLOWED = /^\/(orgs\/[a-f0-9]{24}(\/[A-Za-z0-9_\-/.]*)?|organizations(\/[a-z-]+)?|invitations\/(accept|mine|[a-f0-9]{24}\/(accept|decline))|notifications(\/read)?|auth\/(me|change-password|resend-verification|logout-all)|me\/push-devices|me\/mandals\/[a-f0-9]{24}\/(pin|copy)|me\/personal\/[a-z-]+(\/[a-f0-9]{24}(\/(paid|skip|later|reset))?)?|me\/personal\/bills\/usage|platform\/[A-Za-z0-9_\-/]+)$/;
 
 export async function apiMutate<T = unknown>(input: { path: string; method?: "POST" | "PATCH" | "DELETE"; body?: unknown }): Promise<ActionResult<T>> {
   const pathOnly = input.path.split("?")[0];

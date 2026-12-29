@@ -398,6 +398,11 @@ input[type="time"]::-webkit-date-and-time-value {
   .voice-bar { animation: none; }
 }
 
+/* The keyboard is up (components/app/phone-feel.tsx): the bottom bar steps aside. */
+html.kb-open [data-bottom-bar] {
+  display: none;
+}
+
 /* No internet (components/app/offline-banner.tsx): the strip at the top takes its own room — the
    page and the sticky top bars move down by its height, so nothing (the back button, the menu)
    sits under it. Sheets and dialogs (z-50) open above it, so their close button stays in reach. */

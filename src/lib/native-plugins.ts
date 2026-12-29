@@ -48,6 +48,12 @@ export async function setPref(key: string, value: string | null) {
   else await Preferences.set({ key, value });
 }
 
+/** A very light tick, e.g. when a tab is chosen. No-op on the website. */
+export function hapticTap() {
+  if (!isNativeApp()) return;
+  void import("@capacitor/haptics").then(({ Haptics, ImpactStyle }) => Haptics.impact({ style: ImpactStyle.Light })).catch(() => {});
+}
+
 /** A light tap on the phone, e.g. after something was saved. No-op on the website. */
 export function hapticSuccess() {
   if (!isNativeApp()) return;

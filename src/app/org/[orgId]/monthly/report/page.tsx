@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { ArrowDownToLine, ArrowUpFromLine, ChevronLeft, ChevronRight, Landmark, Users, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Landmark, Users, Wallet } from "lucide-react";
 import { api, qs } from "@/lib/server/api";
 import { getMoney, getOrg } from "@/lib/server/data";
-import type { FundLoanMonthRow, MonthView } from "@/lib/types";
+import type { DueFigures, FundLoanMonthRow, MemberDues, MonthHistory, MonthView } from "@/lib/types";
 import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { Money } from "@/components/app/money";
 import { TableWrap } from "@/components/app/table-wrap";
+import { MonthSwitcher } from "@/features/monthly/month-list";
+import { DuesList } from "@/features/monthly/dues-list";
+import { MonthHistorySection } from "@/features/monthly/month-history";
 import { PrintButton } from "@/components/app/print-button";
 import { EmptyState } from "@/components/app/empty-state";
-import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { IconChip, SectionTitle } from "@/components/app/bits";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -64,6 +66,8 @@ interface Report {
   activity: { rows: ActivityRow[]; totals: ActivityTotals };
   fundLoans: { outstandingAtMonthEndPaise: number; rows: FundLoanMonthRow[] };
   mandalFundPaise: number;
+  /** missing from an API not updated yet */
+  dues?: { rows: MemberDues[]; totals: DueFigures };
   members: MemberRow[];
   memberTotals: Omit<MemberRow, "memberId" | "name" | "membershipNumber">;
   mandalSurplusPaise: number;
@@ -82,8 +86,16 @@ function Amt({ paise, className }: { paise: number; className?: string }) {
 export default async function MonthlyReportPage({ params, searchParams }: PageProps<"/org/[orgId]/monthly/report">) {
   const { orgId } = await params;
   const sp = await searchParams;
-  const m = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : await requestMonth();
-  const [r, org, { t, lang }] = await Promise.all([api<Report>(`/orgs/${orgId}/monthly-report${qs({ month: m })}`), getOrg(orgId), getT()]);
+  const thisMonth = await requestMonth();
+  const m = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : thisMonth;
+  const months = [3, 6, 12, 24].includes(Number(sp.months)) ? Number(sp.months) : 6;
+  // the months before always end at the month now (or a later one being looked at), so tapping one doesn't shorten the list
+  const [r, history, org, { t, lang }] = await Promise.all([
+    api<Report>(`/orgs/${orgId}/monthly-report${qs({ month: m })}`),
+    api<MonthHistory>(`/orgs/${orgId}/monthly-history${qs({ month: m > thisMonth ? m : thisMonth, months })}`).catch(() => null),
+    getOrg(orgId),
+    getT(),
+  ]);
   const money = await getMoney(orgId); // org already fetched above, so this is instant
   const fmtPlain = (p: number) => money.fmt(p);
   const base = `/org/${orgId}/monthly/report`;
@@ -95,7 +107,7 @@ export default async function MonthlyReportPage({ params, searchParams }: PagePr
   const showWithdrawn = a.totals.withdrawnPaise !== 0;
   // unpaid upad interest per member (this month and earlier), shown under the interest they paid
   const unpaidInterest = new Map<string, number>();
-  for (const x of r.fundLoans.rows) if (x.totalDuePaise > 0) unpaidInterest.set(x.memberId, (unpaidInterest.get(x.memberId) ?? 0) + x.totalDuePaise);
+  if (!r.dues) for (const x of r.fundLoans.rows) if (x.totalDuePaise > 0) unpaidInterest.set(x.memberId, (unpaidInterest.get(x.memberId) ?? 0) + x.totalDuePaise);
   const pendingMembers = a.rows.filter((x) => x.haptaPendingPaise > 0).length;
 
   const inLines: [string, number][] = [
@@ -123,22 +135,30 @@ export default async function MonthlyReportPage({ params, searchParams }: PagePr
       </div>
       <div className="print:hidden">
         <PageHeader
-          title={t("mreport.title", { month })}
+          // the month is on the switcher just below
+          title={t("rep.monthly")}
           description={t("mreport.desc")}
           actions={
             <>
-              <Link href={`${base}?month=${addMonths(m, -1)}`} aria-label={t("mreport.prev")} className={buttonVariants({ variant: "outline", size: "icon-sm" })}>
-                <ChevronLeft />
-              </Link>
-              <Link href={`${base}?month=${addMonths(m, 1)}`} aria-label={t("mreport.next")} className={buttonVariants({ variant: "outline", size: "icon-sm" })}>
-                <ChevronRight />
-              </Link>
               <ExportCsvButton href={`/api/export${qs({ path: `/orgs/${orgId}/monthly-report`, month: m })}`}>{t("mreport.csv")}</ExportCsvButton>
               <PrintButton label={t("mreport.print")} />
             </>
           }
         />
       </div>
+
+      <div className="no-print mb-4 sm:max-w-sm">
+        <MonthSwitcher month={m} label={month} base={base} prev={addMonths(m, -1)} next={addMonths(m, 1)} />
+      </div>
+
+      {r.dues && (
+        <>
+          <DuesCard d={r.dues.totals} current={m === thisMonth} t={t} fmt={money.short} />
+          <SectionTitle>{t("mreport.whoTitle")}</SectionTitle>
+          <div className="mb-6">{r.dues.rows.length ? <DuesList orgId={orgId} rows={r.dues.rows} current={m === thisMonth} /> : <EmptyState icon={<Users />} title={t("mreport.noActivity")} />}</div>
+        </>
+      )}
+      {history && history.months.length > 0 && <MonthHistorySection orgId={orgId} history={history} month={m} months={months} t={t} lang={lang} money={money} />}
 
       {/* 1 — the month in four numbers: start + in − out = end */}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4 print:grid-cols-4">
@@ -148,7 +168,7 @@ export default async function MonthlyReportPage({ params, searchParams }: PagePr
           value={<Money paise={totalIn} />}
           tone="good"
           icon={<ArrowDownToLine />}
-          hint={r.hapta.members > 0 ? t("mreport.haptaHint", { a: fmtPlain(r.hapta.collectedPaise), b: fmtPlain(r.hapta.expectedPaise) }) : undefined}
+          hint={!r.dues && r.hapta.members > 0 ? t("mreport.haptaHint", { a: fmtPlain(r.hapta.collectedPaise), b: fmtPlain(r.hapta.expectedPaise) }) : undefined}
         />
         <StatCard label={t("mreport.moneyOut")} value={<Money paise={totalOut} />} icon={<ArrowUpFromLine />} accent="rose" />
         <StatCard
@@ -209,8 +229,8 @@ export default async function MonthlyReportPage({ params, searchParams }: PagePr
       {/* 3 — one row per member: everything they paid or took this month */}
       <SectionTitle>{t("mreport.perMember")}</SectionTitle>
       <p className="-mt-1 mb-2 px-0.5 text-sm text-muted-foreground">
-        {t("mreport.perMemberDesc")}{" "}
-        {r.hapta.members > 0 && (
+        {t(r.dues ? "mreport.cashDesc" : "mreport.perMemberDesc")}{" "}
+        {!r.dues && r.hapta.members > 0 && (
           <span className={cn("font-medium", pendingMembers ? "text-warning-ink" : "text-success")}>
             {pendingMembers ? t("mreport.pendingNote", { n: pendingMembers, amount: fmtPlain(a.totals.haptaPendingPaise) }) : t("mreport.allPaidNote")}
           </span>
@@ -254,7 +274,7 @@ export default async function MonthlyReportPage({ params, searchParams }: PagePr
                         </div>
                       ))}
                   </dl>
-                  <Owing hapta={x.haptaPendingPaise} interest={unpaidInterest.get(x.memberId) ?? 0} t={t} fmt={fmtPlain} />
+                  <Owing hapta={r.dues ? 0 : x.haptaPendingPaise} interest={unpaidInterest.get(x.memberId) ?? 0} t={t} fmt={fmtPlain} />
                 </li>
               );
             })}
@@ -291,7 +311,7 @@ export default async function MonthlyReportPage({ params, searchParams }: PagePr
                       </TableCell>
                       <TableCell className="text-right">
                         <Amt paise={x.haptaPaise} />
-                        {x.haptaPendingPaise > 0 && <div className="text-xs text-warning-ink">{t("mreport.haptaDue", { amount: fmtPlain(x.haptaPendingPaise) })}</div>}
+                        {!r.dues && x.haptaPendingPaise > 0 && <div className="text-xs text-warning-ink">{t("mreport.haptaDue", { amount: fmtPlain(x.haptaPendingPaise) })}</div>}
                       </TableCell>
                       <TableCell className="text-right">
                         <Amt paise={x.upadInterestPaise} />
@@ -450,6 +470,50 @@ export default async function MonthlyReportPage({ params, searchParams }: PagePr
         </>
       )}
     </>
+  );
+}
+
+/** Pending from before + due this month − collected = pending when the month ended. */
+function DuesCard({ d, current, t, fmt }: { d: DueFigures; current: boolean; t: Awaited<ReturnType<typeof getT>>["t"]; fmt: (p: number) => string }) {
+  const later = d.pendingAtEndPaise - d.pendingNowPaise;
+  const split = (h: number, i: number) => (h > 0 && i > 0 ? t("mreport.pDueSplit", { h: fmt(h), i: fmt(i) }) : undefined);
+  const lines: { sign: string; label: string; value: number; hint?: string; tone?: string }[] = [
+    { sign: "", label: t("mreport.pBefore"), value: d.pendingBeforePaise },
+    { sign: "+", label: t("mreport.pDue"), value: d.duePaise, hint: split(d.haptaDuePaise, d.interestDuePaise) },
+    { sign: "−", label: t("mreport.pPaid"), value: d.paidForMonthPaise, tone: "text-success", hint: d.paidAheadBeforePaise > 0 ? t("mreport.paidBefore", { amount: fmt(d.paidAheadBeforePaise) }) : undefined },
+    { sign: "−", label: t("mreport.pOld"), value: d.oldCollectedPaise, tone: "text-success", hint: split(d.oldHaptaCollectedPaise, d.oldInterestCollectedPaise) },
+  ];
+  return (
+    <section aria-label={t("mreport.duesTitle")} className="mb-6 overflow-hidden rounded-3xl bg-card shadow-card ring-1 ring-foreground/[0.06] print:break-inside-avoid">
+      <div className="bg-hero flex items-end justify-between gap-3 p-5">
+        <div>
+          <p className="text-sm font-medium text-white/85">{t(current ? "mreport.pEndNow" : "mreport.pEnd")}</p>
+          <p className="text-4xl font-extrabold tracking-tight tabular-nums">{fmt(d.pendingAtEndPaise)}</p>
+        </div>
+        <Landmark className="size-8 opacity-70" />
+      </div>
+      <dl className="divide-y px-5 py-1.5">
+        {lines.map((l) => (
+          <div key={l.label} className="flex items-center justify-between gap-3 py-2.5">
+            <dt className="min-w-0 text-[15px]">
+              <span aria-hidden className="inline-block w-4 text-muted-foreground">
+                {l.sign}
+              </span>
+              {l.label}
+              {l.hint && <span className="block pl-4 text-xs text-muted-foreground">{l.hint}</span>}
+            </dt>
+            <dd className={cn("shrink-0 font-bold tabular-nums", l.value > 0 ? l.tone : "text-muted-foreground")}>{fmt(l.value)}</dd>
+          </div>
+        ))}
+        {d.advancePaise > 0 && (
+          <div className="flex items-center justify-between gap-3 py-2.5 pl-4 text-sm text-muted-foreground">
+            <dt>{t("mreport.pAdvance")}</dt>
+            <dd className="font-semibold tabular-nums">{fmt(d.advancePaise)}</dd>
+          </div>
+        )}
+      </dl>
+      {!current && later > 0 && <p className="border-t bg-muted/50 px-5 py-3 text-sm">{d.pendingNowPaise > 0 ? t("mreport.laterPaid", { amount: fmt(later), now: fmt(d.pendingNowPaise) }) : t("mreport.laterAll")}</p>}
+    </section>
   );
 }
 

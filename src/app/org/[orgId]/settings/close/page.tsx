@@ -81,7 +81,7 @@ export default async function ClosePage({ params }: PageProps<"/org/[orgId]/sett
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title={t("close.title")} description={p.endMonth ? t("close.runsUntil", { month: monthName(lang, p.endMonth) }) : t("close.desc")} actions={<PrintButton />} />
+      <PageHeader title={t("close.title")} showOnPhone={!!p.endMonth} description={p.endMonth ? t("close.runsUntil", { month: monthName(lang, p.endMonth) }) : t("close.desc")} actions={<PrintButton />} />
 
       {closed && (
         <div className="mb-4 flex items-center gap-3 rounded-2xl bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-200">

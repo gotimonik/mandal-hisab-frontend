@@ -50,7 +50,7 @@ describe("navigation", () => {
   it("puts the daily Mandal screens first and less-used tools under More", () => {
     const all = ["org.view", "members.view", "installments.view", "payments.view", "accounts.view", "reports.view", "loans.view", "self.view"];
     const nav = buildNav("a".repeat(24), all, "admin");
-    const main = nav.filter((n) => !n.more).map((n) => n.label);
+    const main = nav.filter((n) => !n.more && !n.phone).map((n) => n.label);
     const more = nav.filter((n) => n.more).map((n) => n.label);
     expect(main.slice(0, 7)).toEqual(["Dashboard", "My account", "Monthly hapta", "Members", "Upad", "Withdrawals", "Cash book"]);
     expect(more).toContain("EMI loans");
@@ -58,6 +58,8 @@ describe("navigation", () => {
     expect(more).toContain("All collections");
     // "More" items always come after the main ones
     expect(nav.findIndex((n) => n.more)).toBeGreaterThan(nav.findLastIndex((n) => !n.more));
-    expect(nav.filter((n) => n.primary).map((n) => n.label)).toEqual(["Dashboard", "Monthly hapta", "Members", "Upad"]);
+    expect(nav.filter((n) => n.primary).map((n) => n.label)).toEqual(["Dashboard", "Monthly hapta", "Members"]);
+    // Upad opens the phone's More sheet, first tile
+    expect(nav.filter((n) => !n.primary && n.label !== "My account")[0].label).toBe("Upad");
   });
 });

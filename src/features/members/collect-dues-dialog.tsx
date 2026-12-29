@@ -45,7 +45,7 @@ const toPaise = (v: string): number | null => {
  * installments) from one screen: the amounts start at what is due, one date and one way of paying;
  * saved as a hapta receipt, an interest receipt and an upad-returned receipt.
  */
-export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm" }: { memberId: string; memberName: string; duePaise: number; size?: "xs" | "sm" }) {
+export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm", onDone }: { memberId: string; memberName: string; duePaise: number; size?: "xs" | "sm"; /** saved (for lists the page refresh does not reach) */ onDone?: () => void }) {
   const money = useMoney();
   const { orgId } = useParams<{ orgId: string }>();
   const router = useRouter();
@@ -127,6 +127,7 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm" 
       setOpen(false);
       reset();
       router.refresh();
+      onDone?.();
     });
   };
 

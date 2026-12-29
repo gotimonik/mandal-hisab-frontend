@@ -481,3 +481,35 @@ export function checkEntry(b: BookData, v: EntryInput, existing?: RawEntry): "vW
   if (k.isArchived && existing?.categoryId !== k._id) return "vHidden";
   return null;
 }
+
+/** Something noted again and again (tea ₹20, auto ₹50): offered as a one-tap button. */
+export interface Frequent {
+  key: string;
+  last: RawEntry;
+  times: number;
+}
+
+/**
+ * Spending noted at least three times in the last 45 days with the same amount, category, wallet
+ * and note — most often first. Not what is already noted today, nor what comes from elsewhere
+ * (a Mandal, udhar).
+ */
+export function frequentEntries(entries: RawEntry[], today: string, live: { wallets: Set<string>; categories: Set<string> }, max = 6): Frequent[] {
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - 45 * 86_400_000).toISOString().slice(0, 10);
+  const by = new Map<string, Frequent & { today: boolean }>();
+  for (const e of entries) {
+    if (e.type !== "expense" || e.source || e.udhar || e.date < from || e.date > today) continue;
+    if (!e.walletId || !live.wallets.has(e.walletId) || !e.categoryId || !live.categories.has(e.categoryId)) continue;
+    const key = [e.amountPaise, e.categoryId, e.walletId, (e.note ?? "").trim().toLowerCase()].join("|");
+    const f = by.get(key) ?? { key, last: e, times: 0, today: false };
+    f.times++;
+    if (e.date === today) f.today = true;
+    if (e.date > f.last.date) f.last = e;
+    by.set(key, f);
+  }
+  return [...by.values()]
+    .filter((f) => f.times >= 3 && !f.today)
+    .sort((a, b) => b.times - a.times || b.last.date.localeCompare(a.last.date))
+    .slice(0, max)
+    .map(({ key, last, times }) => ({ key, last, times }));
+}

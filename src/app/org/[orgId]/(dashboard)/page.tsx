@@ -42,6 +42,7 @@ import { monthsBetween } from "@/lib/months";
 import { MemberDashboard } from "@/features/dashboard/member-dashboard";
 import { SchemesOverview } from "@/features/dashboard/schemes-overview";
 import { SetupChecklist, type SetupStep } from "@/features/dashboard/setup-checklist";
+import { FullHisab } from "@/features/dashboard/full-hisab";
 import { DemoVideo } from "@/components/app/demo-video";
 import { site } from "@/config/site";
 import { getT } from "@/i18n/server";
@@ -83,6 +84,8 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
   const collected = t.monthCollectedAgainstDuePaise ?? 0;
   const monthDue = t.monthPendingPaise ?? 0;
   const pct = expected > 0 ? Math.round((collected / expected) * 100) : 0;
+  /** everything that can be collected today: hapta due so far and upad interest */
+  const toCollect = (t.outstandingHaptaPaise ?? 0) + (t.fundLoanInterestDuePaise ?? 0);
   const olderDue = Math.max(0, (t.outstandingHaptaPaise ?? 0) - monthDue);
   const month = monthLabel(lang, d.asOf);
   const monthsLeft = org.settings.endMonth ? monthsBetween(String(d.asOf).slice(0, 7), org.settings.endMonth) : 0;
@@ -137,155 +140,24 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
   if ((t.fundLoanInterestDuePaise ?? 0) > 0) todos.push({ key: "ui", href: `${base}/fund-loans`, tone: "amber", icon: <Banknote />, title: tr("dash.upadInterest"), subtitle: tr("dash.activeUpad", { n: t.activeFundLoans ?? 0 }), trailing: <Money paise={t.fundLoanInterestDuePaise} className="text-sm font-bold text-warning-ink" /> });
   if (olderDue > 0) todos.push({ key: "od", href: `${base}/installments?status=overdue`, tone: "rose", icon: <AlertTriangle />, title: tr("dash.olderHapta"), subtitle: tr("dash.earlierMonths"), trailing: <Money paise={olderDue} className="text-sm font-bold text-destructive" /> });
 
-  return (
+  /** each figure with the line that explains it */
+  const glanceCards = (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
+          <StatCard label={tr("dash.cashOnHand")} value={money.compact(t.mandalCashPaise ?? 0)} icon={<Banknote />} accent="emerald" hint={tr("dash.cashOnHandHint")} href={can(org, "accounts.view") ? `${base}/cashbook` : undefined} />
+          <StatCard label={tr("dash.upadOut")} value={money.compact(t.fundLoansOutstandingPaise ?? 0)} icon={<HandCoins />} accent="orange" hint={tr("dash.activeUpad", { n: t.activeFundLoans ?? 0 })} href={`${base}/fund-loans`} />
+          <StatCard label={tr("dash.unpaidInterest")} value={money.compact(t.fundLoanInterestDuePaise ?? 0)} icon={<Percent />} tone={(t.fundLoanInterestDuePaise ?? 0) > 0 ? "warn" : "good"} hint={tr("dash.unpaidInterestHint", { n: t.activeFundLoans ?? 0 })} href={`${base}/fund-loans`} />
+          <StatCard label={tr("dash.mandalFund")} value={money.compact(t.mandalFundPaise ?? t.mandalCashPaise ?? 0)} icon={<Wallet />} accent="emerald" hint={tr("dash.mandalFundHint", { cash: money.fmt(t.mandalCashPaise ?? 0), upad: money.fmt(t.fundLoansOutstandingPaise ?? 0) })} href={can(org, "accounts.view") ? `${base}/cashbook` : undefined} />
+          <StatCard label={tr("dash.memberBalances")} value={money.compact(t.totalMemberBalancesPaise ?? 0)} icon={<PiggyBank />} accent="violet" hint={<BalanceParts parts={t.memberBalanceParts} tr={tr} money={money} />} />
+          <StatCard label={tr("dash.membersCard")} value={t.activeMembers} icon={<Users />} accent="sky" hint={t.totalMembers !== undefined && t.totalMembers !== t.activeMembers ? tr("dash.inTotal", { n: t.totalMembers }) : tr("dash.activeLower")} href={`${base}/members`} />
+          <StatCard label={tr("dash.yearHapta")} value={`${d.collectionPerformance.percent}%`} icon={<TrendingUp />} accent="indigo" hint={tr("dash.ofDue", { a: money.fmt(d.collectionPerformance.collectedPaise), b: money.fmt(d.collectionPerformance.duePaise) })} />
+          <StatCard label={tr("dash.interestCredited")} value={money.compact(t.interestThisMonthPaise ?? 0)} icon={<Percent />} accent="pink" hint={t.interestThisFyPaise !== undefined ? tr("dash.thisMonthFy", { amount: money.fmt(t.interestThisFyPaise) }) : tr("dash.thisMonth")} />
+          <StatCard label={tr("dash.cashReceived")} value={money.compact(t.monthHaptaCashPaise ?? 0)} icon={<ArrowDownToLine />} accent="emerald" hint={tr("dash.haptaAnyMonth")} />
+          <StatCard label={tr("dash.pendingHapta")} value={money.compact(t.outstandingHaptaPaise ?? 0)} icon={<CalendarClock />} tone={(t.outstandingHaptaPaise ?? 0) > 0 ? "warn" : "good"} hint={tr("dash.allMonths")} href={`${base}/monthly?show=due`} />
+        </div>
+  );
+
+  const details = (
     <>
-      <div className="mb-4">
-        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-          <OrgLogo logoUrl={org.logoUrl} className="size-6 rounded-md">
-            {null}
-          </OrgLogo>
-          <span className="min-w-0 truncate">
-            {org.name} · {tr("dash.fy", { fy: d.financialYear })}
-          </span>
-        </p>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-[1.7rem]">{tr("dash.namaste", { name: me.user.name.split(" ")[0] })}</h1>
-        {org.settings.endMonth && !org.settings.settlement && (
-          <p className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-700 dark:text-violet-300">
-            {tr("dash.runsUntil", { month: monthName(lang, org.settings.endMonth) })} · {monthsLeft > 0 ? (monthsLeft === 1 ? tr("dash.oneMonthLeft") : tr("dash.monthsLeft", { n: monthsLeft })) : tr("dash.ended")}
-          </p>
-        )}
-      </div>
-      {isAdmin && (org.settings.settlement || (org.settings.endMonth && monthsLeft <= 1)) && org.status === "active" && (
-        <Link href={`${base}/settings/close`} className="mb-4 flex items-center gap-3 rounded-2xl bg-amber-500/12 p-3.5 text-sm ring-1 ring-amber-500/30">
-          <Lock className="size-5 shrink-0 text-amber-700 dark:text-amber-300" />
-          <span className="min-w-0 flex-1">
-            <b>{org.settings.settlement ? tr("dash.closingProgress") : monthsLeft > 0 ? tr("dash.endsThisMonth") : tr("dash.endPassed")}</b>
-            <span className="block text-xs text-muted-foreground">{org.settings.settlement ? tr("dash.paidOutSoFar", { n: org.settings.settlement.payouts.length }) : tr("dash.settleWhenReady")}</span>
-          </span>
-          <ArrowRight className="size-4" />
-        </Link>
-      )}
-
-      {setupSteps && (
-        <SetupChecklist
-          orgId={orgId}
-          steps={setupSteps}
-          labels={{ title: tr("dash.setupTitle"), sub: tr("dash.setupSub"), hide: tr("dash.setupHide"), optional: tr("dash.setupOptional") }}
-          video={
-            site.demoVideo && (
-              <DemoVideo
-                variant="inline"
-                src={site.demoVideo.src}
-                poster={site.demoVideo.poster}
-                source="setup_checklist"
-                labels={{ title: tr("demo.title"), desc: tr("demo.desc", { min: site.demoVideo.minutes }), watch: tr("demo.title"), lang: tr("demo.lang") }}
-              />
-            )
-          }
-        />
-      )}
-      {/* a Mandal created as "already running": its setup comes first (also while it waits for approval) */}
-      {isAdmin && org.settings.runningSetup && !org.settings.openingImport && (org.status === "active" || org.status === "pending") ? (
-        <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-emerald-500/10 p-4 text-sm ring-2 ring-emerald-500/30">
-          <History className="size-6 shrink-0 text-emerald-700 dark:text-emerald-300" />
-          <span className="min-w-0 flex-1">
-            <b className="text-[15px]">{tr("dash.runningTitle")}</b>
-            <span className="block text-xs text-muted-foreground">{tr("dash.runningSub")}</span>
-          </span>
-          <span className={buttonVariants({ size: "sm" })}>
-            {tr("dash.runningGo")} <ArrowRight />
-          </span>
-        </Link>
-      ) : (
-        isAdmin && !setupOpen && org.status === "active" && !org.settings.openingImport && (t.mandalCashPaise ?? 0) === 0 && (t.totalMemberBalancesPaise ?? 0) === 0 && (t.fundLoansOutstandingPaise ?? 0) === 0 && (
-          <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-sky-500/10 p-3.5 text-sm ring-1 ring-sky-500/25">
-            <History className="size-5 shrink-0 text-sky-700 dark:text-sky-300" />
-            <span className="min-w-0 flex-1">
-              <b>{tr("dash.importTitle")}</b>
-              <span className="block text-xs text-muted-foreground">{tr("dash.importSub")}</span>
-            </span>
-            <ArrowRight className="size-4" />
-          </Link>
-        )
-      )}
-      <NextMeeting orgId={orgId} meeting={d.nextMeeting} />
-      <PushStatus variant="nudge" />
-      {backupTitle && (
-        <section aria-label={backupTitle} className="mb-3 flex flex-col gap-3 rounded-2xl bg-card p-3.5 shadow-card ring-2 ring-emerald-500/25 sm:flex-row sm:items-center">
-          <span className="flex min-w-0 flex-1 items-start gap-3">
-            <IconChip tone="emerald">
-              <DatabaseBackup />
-            </IconChip>
-            <span className="min-w-0 text-sm">
-              <b className="block">{backupTitle}</b>
-              <span className="text-xs text-muted-foreground">{tr("dash.backupWhy")}</span>
-            </span>
-          </span>
-          <ExportCsvButton href={`/api/backup?orgId=${orgId}`} className="h-10 shrink-0" refreshAfter>
-            <DatabaseBackup /> {tr("dash.backupNow")}
-          </ExportCsvButton>
-        </section>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
-        {/* ---- this month's hapta: the hero */}
-        <section aria-label={tr("ax.thisMonth")} className="bg-hero relative overflow-hidden rounded-3xl p-5 shadow-lg shadow-indigo-950/20 sm:p-6">
-          <div className="relative flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-white/80">{tr("dash.haptaCollected", { month })}</p>
-              <p className="font-display mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money.compact(collected)}</p>
-              <p className="mt-0.5 text-sm text-white/80">{tr("dash.ofExpected", { amount: money.short(expected) })}</p>
-            </div>
-            <span className="rounded-2xl bg-white/15 px-3 py-1.5 text-lg font-bold tabular-nums backdrop-blur">{pct}%</span>
-          </div>
-          <ProgressBar value={pct} className="relative mt-4 h-3 bg-white/20" barClassName="bg-gradient-to-r from-amber-300 to-yellow-200" label={`${month} collection`} />
-          <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-white/90">
-              {monthDue > 0 ? (
-                <span className="font-bold">{tr("dash.stillToCollect", { amount: money.short(monthDue) })}</span>
-              ) : expected > 0 ? (
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <CheckCircle2 className="size-4" /> {tr("dash.everyonePaid")}
-                </span>
-              ) : (
-                tr("dash.noHaptaThisMonth")
-              )}
-            </p>
-            {can(org, "payments.record") && (
-              <Link href={`${base}/monthly${monthDue > 0 ? "?show=due" : ""}`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-gold font-bold text-gold-foreground shadow-md shadow-black/20 hover:bg-gold/90 md:h-11")}>
-                <HandCoins /> {tr("dash.collectHapta")}
-              </Link>
-            )}
-          </div>
-        </section>
-
-        {/* ---- needs attention */}
-        <Card className="gap-2 py-3">
-          <CardHeader className="px-4">
-            <CardTitle className="text-base font-bold">{tr("dash.needsAttention")}</CardTitle>
-          </CardHeader>
-          <CardContent className="px-2">
-            {todos.length === 0 ? (
-              <div className="flex items-center gap-3 px-2 py-3">
-                <IconChip tone="emerald">
-                  <CheckCircle2 />
-                </IconChip>
-                <div>
-                  <p className="text-sm font-semibold">{tr("dash.allCaughtUp")}</p>
-                  <p className="text-xs text-muted-foreground">{tr("dash.nothingWaiting")}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col">
-                {todos.map(({ key, ...row }) => (
-                  <ActionRow key={key} {...row} />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
       {/* ---- insights: worked out from the hisab */}
       {insights.length > 0 && (
         <section aria-label={tr("dash.insights")} className="mt-4 rounded-2xl bg-card p-4 shadow-card ring-1 ring-border sm:p-5">
@@ -311,30 +183,13 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
         </section>
       )}
 
-      {quick.length > 0 && (
-        <section className="mt-5" aria-label={tr("ax.shortcuts")}>
-          <SectionTitle>{tr("dash.quickActions")}</SectionTitle>
-          <QuickGrid actions={quick} row />
-        </section>
-      )}
-
       <SchemesOverview schemes={d.schemes} orgId={orgId} money={money} />
 
       {!noMoneyYet && (
       <section className="mt-5" aria-label={tr("ax.fund")}>
-        <SectionTitle>{tr("dash.glance")}</SectionTitle>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
-          <StatCard label={tr("dash.cashOnHand")} value={money.compact(t.mandalCashPaise ?? 0)} icon={<Banknote />} accent="emerald" hint={tr("dash.cashOnHandHint")} href={can(org, "accounts.view") ? `${base}/cashbook` : undefined} />
-          <StatCard label={tr("dash.upadOut")} value={money.compact(t.fundLoansOutstandingPaise ?? 0)} icon={<HandCoins />} accent="orange" hint={tr("dash.activeUpad", { n: t.activeFundLoans ?? 0 })} href={`${base}/fund-loans`} />
-          <StatCard label={tr("dash.unpaidInterest")} value={money.compact(t.fundLoanInterestDuePaise ?? 0)} icon={<Percent />} tone={(t.fundLoanInterestDuePaise ?? 0) > 0 ? "warn" : "good"} hint={tr("dash.unpaidInterestHint", { n: t.activeFundLoans ?? 0 })} href={`${base}/fund-loans`} />
-          <StatCard label={tr("dash.mandalFund")} value={money.compact(t.mandalFundPaise ?? t.mandalCashPaise ?? 0)} icon={<Wallet />} accent="emerald" hint={tr("dash.mandalFundHint", { cash: money.fmt(t.mandalCashPaise ?? 0), upad: money.fmt(t.fundLoansOutstandingPaise ?? 0) })} href={can(org, "accounts.view") ? `${base}/cashbook` : undefined} />
-          <StatCard label={tr("dash.memberBalances")} value={money.compact(t.totalMemberBalancesPaise ?? 0)} icon={<PiggyBank />} accent="violet" hint={<BalanceParts parts={t.memberBalanceParts} tr={tr} money={money} />} />
-          <StatCard label={tr("dash.membersCard")} value={t.activeMembers} icon={<Users />} accent="sky" hint={t.totalMembers !== undefined && t.totalMembers !== t.activeMembers ? tr("dash.inTotal", { n: t.totalMembers }) : tr("dash.activeLower")} href={`${base}/members`} />
-          <StatCard label={tr("dash.yearHapta")} value={`${d.collectionPerformance.percent}%`} icon={<TrendingUp />} accent="indigo" hint={tr("dash.ofDue", { a: money.fmt(d.collectionPerformance.collectedPaise), b: money.fmt(d.collectionPerformance.duePaise) })} />
-          <StatCard label={tr("dash.interestCredited")} value={money.compact(t.interestThisMonthPaise ?? 0)} icon={<Percent />} accent="pink" hint={t.interestThisFyPaise !== undefined ? tr("dash.thisMonthFy", { amount: money.fmt(t.interestThisFyPaise) }) : tr("dash.thisMonth")} />
-          <StatCard label={tr("dash.cashReceived")} value={money.compact(t.monthHaptaCashPaise ?? 0)} icon={<ArrowDownToLine />} accent="emerald" hint={tr("dash.haptaAnyMonth")} />
-          <StatCard label={tr("dash.pendingHapta")} value={money.compact(t.outstandingHaptaPaise ?? 0)} icon={<CalendarClock />} tone={(t.outstandingHaptaPaise ?? 0) > 0 ? "warn" : "good"} hint={tr("dash.allMonths")} href={`${base}/monthly?show=due`} />
-        </div>
+        {/* on a computer these cards are at the top */}
+        <SectionTitle className="lg:hidden">{tr("dash.glance")}</SectionTitle>
+        <div className="lg:hidden">{glanceCards}</div>
         <MemberShare
           cashPaise={t.mandalCashPaise ?? 0}
           upadPaise={t.fundLoansOutstandingPaise ?? 0}
@@ -487,8 +342,220 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
           </CardContent>
         </Card>
       )}
+    </>
+  );
+
+  return (
+    <>
+      <div className="mb-3 lg:mb-4">
+        {/* phones: the bar above already names the Mandal */}
+        <p className="hidden items-center gap-2 text-sm font-medium text-muted-foreground lg:flex">
+          <OrgLogo logoUrl={org.logoUrl} className="size-6 rounded-md">
+            {null}
+          </OrgLogo>
+          <span className="min-w-0 truncate">
+            {org.name} · {tr("dash.fy", { fy: d.financialYear })}
+          </span>
+        </p>
+        <h1 className="text-xl font-bold tracking-tight lg:text-[1.7rem]">{tr("dash.namaste", { name: me.user.name.split(" ")[0] })}</h1>
+        {org.settings.endMonth && !org.settings.settlement && (
+          <p className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 rounded-full bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-700 dark:text-violet-300">
+            {tr("dash.runsUntil", { month: monthName(lang, org.settings.endMonth) })} · {monthsLeft > 0 ? (monthsLeft === 1 ? tr("dash.oneMonthLeft") : tr("dash.monthsLeft", { n: monthsLeft })) : tr("dash.ended")}
+          </p>
+        )}
+      </div>
+      {isAdmin && (org.settings.settlement || (org.settings.endMonth && monthsLeft <= 1)) && org.status === "active" && (
+        <Link href={`${base}/settings/close`} className="mb-4 flex items-center gap-3 rounded-2xl bg-amber-500/12 p-3.5 text-sm ring-1 ring-amber-500/30">
+          <Lock className="size-5 shrink-0 text-amber-700 dark:text-amber-300" />
+          <span className="min-w-0 flex-1">
+            <b>{org.settings.settlement ? tr("dash.closingProgress") : monthsLeft > 0 ? tr("dash.endsThisMonth") : tr("dash.endPassed")}</b>
+            <span className="block text-xs text-muted-foreground">{org.settings.settlement ? tr("dash.paidOutSoFar", { n: org.settings.settlement.payouts.length }) : tr("dash.settleWhenReady")}</span>
+          </span>
+          <ArrowRight className="size-4" />
+        </Link>
+      )}
+
+      {setupSteps && (
+        <SetupChecklist
+          orgId={orgId}
+          steps={setupSteps}
+          labels={{ title: tr("dash.setupTitle"), sub: tr("dash.setupSub"), hide: tr("dash.setupHide"), optional: tr("dash.setupOptional") }}
+          video={
+            site.demoVideo && (
+              <DemoVideo
+                variant="inline"
+                src={site.demoVideo.src}
+                poster={site.demoVideo.poster}
+                source="setup_checklist"
+                labels={{ title: tr("demo.title"), desc: tr("demo.desc", { min: site.demoVideo.minutes }), watch: tr("demo.title"), lang: tr("demo.lang") }}
+              />
+            )
+          }
+        />
+      )}
+      {/* a Mandal created as "already running": its setup comes first (also while it waits for approval) */}
+      {isAdmin && org.settings.runningSetup && !org.settings.openingImport && (org.status === "active" || org.status === "pending") ? (
+        <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-emerald-500/10 p-4 text-sm ring-2 ring-emerald-500/30">
+          <History className="size-6 shrink-0 text-emerald-700 dark:text-emerald-300" />
+          <span className="min-w-0 flex-1">
+            <b className="text-[15px]">{tr("dash.runningTitle")}</b>
+            <span className="block text-xs text-muted-foreground">{tr("dash.runningSub")}</span>
+          </span>
+          <span className={buttonVariants({ size: "sm" })}>
+            {tr("dash.runningGo")} <ArrowRight />
+          </span>
+        </Link>
+      ) : (
+        isAdmin && !setupOpen && org.status === "active" && !org.settings.openingImport && (t.mandalCashPaise ?? 0) === 0 && (t.totalMemberBalancesPaise ?? 0) === 0 && (t.fundLoansOutstandingPaise ?? 0) === 0 && (
+          <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-sky-500/10 p-3.5 text-sm ring-1 ring-sky-500/25">
+            <History className="size-5 shrink-0 text-sky-700 dark:text-sky-300" />
+            <span className="min-w-0 flex-1">
+              <b>{tr("dash.importTitle")}</b>
+              <span className="block text-xs text-muted-foreground">{tr("dash.importSub")}</span>
+            </span>
+            <ArrowRight className="size-4" />
+          </Link>
+        )
+      )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
+        {/* ---- this month's hapta: the hero */}
+        <section aria-label={tr("ax.thisMonth")} className="bg-hero relative overflow-hidden rounded-3xl p-5 shadow-lg shadow-indigo-950/20 sm:p-6">
+          <div className="relative flex items-start justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-white/80">{tr("dash.haptaCollected", { month })}</p>
+              <p className="font-display mt-1 text-4xl font-extrabold tracking-tight tabular-nums">{money.compact(collected)}</p>
+              <p className="mt-0.5 text-sm text-white/80">{tr("dash.ofExpected", { amount: money.short(expected) })}</p>
+            </div>
+            <span className="rounded-2xl bg-white/15 px-3 py-1.5 text-lg font-bold tabular-nums backdrop-blur">{pct}%</span>
+          </div>
+          <ProgressBar value={pct} className="relative mt-4 h-3 bg-white/20" barClassName="bg-gradient-to-r from-amber-300 to-yellow-200" label={`${month} collection`} />
+          <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-white/90">
+              {monthDue > 0 ? (
+                <span className="font-bold">{tr("dash.stillToCollect", { amount: money.short(monthDue) })}</span>
+              ) : toCollect > 0 ? (
+                // this month's hapta is in, but older hapta or upad interest is still owed
+                <span className="font-bold">{tr("go.toCollect", { amount: money.short(toCollect) })}</span>
+              ) : expected > 0 ? (
+                <span className="flex items-center gap-1.5 font-semibold">
+                  <CheckCircle2 className="size-4" /> {tr("dash.everyonePaid")}
+                </span>
+              ) : (
+                tr("dash.noHaptaThisMonth")
+              )}
+            </p>
+            {can(org, "payments.record") && (
+              <Link href={toCollect > 0 && org.status === "active" ? `${base}/collect` : `${base}/monthly`} className={cn(buttonVariants({ size: "lg" }), "h-11 bg-gold font-bold text-gold-foreground shadow-md shadow-black/20 hover:bg-gold/90 md:h-11")}>
+                <HandCoins /> {tr("dash.collectHapta")}
+              </Link>
+            )}
+          </div>
+        </section>
+
+        {/* ---- needs attention (phones: only when something does) */}
+        <Card className={cn("gap-2 py-3", todos.length === 0 && "max-lg:hidden")}>
+          <CardHeader className="px-4">
+            <CardTitle className="text-base font-bold">{tr("dash.needsAttention")}</CardTitle>
+          </CardHeader>
+          <CardContent className="px-2">
+            {todos.length === 0 ? (
+              <div className="flex items-center gap-3 px-2 py-3">
+                <IconChip tone="emerald">
+                  <CheckCircle2 />
+                </IconChip>
+                <div>
+                  <p className="text-sm font-semibold">{tr("dash.allCaughtUp")}</p>
+                  <p className="text-xs text-muted-foreground">{tr("dash.nothingWaiting")}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col">
+                {todos.map(({ key, ...row }) => (
+                  <ActionRow key={key} {...row} />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ---- the Mandal's figures first, then the tools. Phones: small tiles, so both are near the top
+              (the full cards, with what each is made of, are in "See full hisab") */}
+      {!noMoneyYet && (
+        <section className="mt-4" aria-label={tr("dash.glance")}>
+          <SectionTitle>{tr("dash.glance")}</SectionTitle>
+          <div className="grid grid-cols-2 gap-2 lg:hidden">
+            <KeyFigure href={can(org, "accounts.view") ? `${base}/cashbook` : undefined} tone="emerald" icon={<Banknote />} label={tr("dash.cashOnHand")} value={money.compact(t.mandalCashPaise ?? 0)} />
+            <KeyFigure href={`${base}/fund-loans`} tone="orange" icon={<HandCoins />} label={tr("dash.upadOut")} value={money.compact(t.fundLoansOutstandingPaise ?? 0)} />
+            <KeyFigure href={`${base}/monthly?show=due`} tone="amber" icon={<CalendarClock />} label={tr("dash.pendingHapta")} value={money.compact(t.outstandingHaptaPaise ?? 0)} warn={(t.outstandingHaptaPaise ?? 0) > 0} />
+            <KeyFigure href={`${base}/fund-loans?status=due`} tone="amber" icon={<Percent />} label={tr("dash.unpaidInterest")} value={money.compact(t.fundLoanInterestDuePaise ?? 0)} warn={(t.fundLoanInterestDuePaise ?? 0) > 0} />
+            <KeyFigure href={`${base}/members/sheet`} tone="violet" icon={<PiggyBank />} label={tr("dash.memberBalances")} value={money.compact(t.totalMemberBalancesPaise ?? 0)} />
+            <KeyFigure href={can(org, "accounts.view") ? `${base}/cashbook` : undefined} tone="emerald" icon={<Wallet />} label={tr("dash.mandalFund")} value={money.compact(t.mandalFundPaise ?? t.mandalCashPaise ?? 0)} />
+            <KeyFigure href={`${base}/members`} tone="sky" icon={<Users />} label={tr("dash.membersCard")} value={t.activeMembers} />
+            <KeyFigure tone="indigo" icon={<TrendingUp />} label={tr("dash.yearHapta")} value={`${d.collectionPerformance.percent}%`} />
+            <KeyFigure tone="emerald" icon={<ArrowDownToLine />} label={tr("dash.cashReceived")} value={money.compact(t.monthHaptaCashPaise ?? 0)} />
+            <KeyFigure tone="pink" icon={<Percent />} label={tr("dash.interestCredited")} value={money.compact(t.interestThisMonthPaise ?? 0)} />
+          </div>
+          <div className="hidden lg:block">{glanceCards}</div>
+        </section>
+      )}
+
+      {/* ---- what people come here to do, big and near the top */}
+      {quick.length > 0 && (
+        <section className="mt-4" aria-label={tr("ax.shortcuts")}>
+          <QuickGrid actions={quick.slice(0, 8)} compact />
+        </section>
+      )}
+
+      <div className="mt-4 empty:hidden [&>*]:mb-0">
+        <NextMeeting orgId={orgId} meeting={d.nextMeeting} />
+        <PushStatus variant="nudge" />
+      </div>
+      {backupTitle && (
+        <section aria-label={backupTitle} className="mt-4 flex flex-col gap-3 rounded-2xl bg-card p-3 shadow-card ring-2 ring-emerald-500/25 sm:flex-row sm:items-center">
+          <span className="flex min-w-0 flex-1 items-start gap-3">
+            <IconChip tone="emerald">
+              <DatabaseBackup />
+            </IconChip>
+            <span className="min-w-0 text-sm">
+              <b className="block">{backupTitle}</b>
+              <span className="hidden text-xs text-muted-foreground sm:inline">{tr("dash.backupWhy")}</span>
+            </span>
+          </span>
+          <ExportCsvButton href={`/api/backup?orgId=${orgId}`} className="h-10 shrink-0" refreshAfter>
+            <DatabaseBackup /> {tr("dash.backupNow")}
+          </ExportCsvButton>
+        </section>
+      )}
+
+      {!noMoneyYet && !setupOpen ? <FullHisab>{details}</FullHisab> : details}
       <PersonalHisabCard />
     </>
+  );
+}
+
+/** A figure on the phone's home: small, tappable. */
+function KeyFigure({ href, tone, icon, label, value, warn = false }: { href?: string; tone: Tone; icon: ReactNode; label: string; value: ReactNode; /** still to be collected */ warn?: boolean }) {
+  const inside = (
+    <>
+      <IconChip tone={tone} size="sm">
+        {icon}
+      </IconChip>
+      <span className="min-w-0">
+        <span className="block text-xs leading-tight text-muted-foreground">{label}</span>
+        <span data-slot="stat-value" className={cn("block text-lg leading-tight font-bold", warn && "text-warning-ink")}>
+          {value}
+        </span>
+      </span>
+    </>
+  );
+  const look = "flex items-center gap-2.5 rounded-2xl bg-card px-3 py-2.5 shadow-card ring-1 ring-foreground/[0.06]";
+  return href ? (
+    <Link href={href} className={cn(look, "active:bg-muted")}>
+      {inside}
+    </Link>
+  ) : (
+    <div className={look}>{inside}</div>
   );
 }
 

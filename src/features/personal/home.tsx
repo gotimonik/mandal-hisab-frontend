@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, Building2, Calculator, CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Mic, NotebookPen, PiggyBank, Target } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Bell, Building2, Calculator, CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Mic, NotebookPen, PiggyBank, Plus, Target } from "lucide-react";
+import { toast } from "sonner";
 import { Money } from "@/components/app/money";
 import { EmptyState } from "@/components/app/empty-state";
 import { IconChip, ProgressBar, SectionTitle } from "@/components/app/bits";
@@ -12,7 +13,7 @@ import { useLang, useT } from "@/i18n/client";
 import { monthName, type T } from "@/i18n/core";
 import { TONE_SOLID } from "@/lib/tones";
 import { cn } from "@/lib/utils";
-import { formatDate, formatDateTime, formatINR, todayISO } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { AddEntryTiles, EntryRow, NewEntryDialog, type Book } from "./entry-dialog";
 import { GoalCard, goalStatus } from "./goals";
 import { useVoice } from "@/features/collect-day/use-voice";
@@ -21,12 +22,12 @@ import { categoryName, type CategoryTotal } from "./types";
 import { CategoryIcon } from "./icons";
 import { Card } from "./server-bits";
 import { ReminderCard } from "./reminders";
-import { netWorth, occasionStatus, overview, shiftMonth, udharTotals, type MandalSnapshot } from "./offline/model";
+import { frequentEntries, netWorth, occasionStatus, overview, shiftMonth, udharTotals, type Frequent, type MandalSnapshot, type RawEntry } from "./offline/model";
 import { MonthCardButton, NudgeControl } from "./month-card";
 import { OccasionCard } from "./occasions";
 import { monthBill } from "./offline/household";
 import { reminderList } from "./offline/local";
-import { usePersonalStore } from "./offline/store";
+import { addEntry, deleteEntry, usePersonalStore } from "./offline/store";
 import { OfflineGate, useLocalBook, pushQuery } from "./offline/personal-offline";
 
 /**
@@ -174,7 +175,8 @@ function Home() {
 
   return (
     <>
-      <header className="mb-4 flex items-center justify-between gap-3">
+      {/* phones start with the money: reminders due show below it, and all of them are under More */}
+      <header className="mb-4 flex items-center justify-between gap-3 max-lg:sr-only">
         <div className="min-w-0">
           <p className="text-[15px] text-muted-foreground">{t("ph.home.hello")}</p>
           <h1 className="truncate text-[26px] leading-tight font-extrabold tracking-tight">{t("ph.home.title")}</h1>
@@ -210,6 +212,22 @@ function Home() {
         {(ud.getPaise > 0 || ud.givePaise > 0) && <p className="-mt-1.5 text-xs text-white/70">{t("ph.ud.heroNote")}</p>}
         <VoiceQuickAdd book={book} />
       </section>
+
+      {isThisMonth && <AddAgain entries={s.entries} book={book} today={today} />}
+
+      {/* bills and rent due soon: before the totals */}
+      {comingUp.length > 0 && (
+        <section className="mb-4" aria-label={t("ph.rem.comingUp")}>
+          <SectionTitle action={<Link href="/personal/reminders" className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.rem.comingUp")}</SectionTitle>
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {comingUp.map((r) => (
+              <Link key={r._id} href="/personal/reminders" className="block rounded-2xl transition-transform active:scale-[0.99]">
+                <ReminderCard r={r} categories={book.categories} wallets={book.wallets} compact />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* on a computer there's no bottom bar: add here (on phones the big + does it; ?add= still opens it) */}
       <div className="hidden lg:block">
@@ -304,19 +322,6 @@ function Home() {
 
       {s.book!.isMain && !s.book!.settings.nudgeTime && !nothingYet && <NudgeControl time={null} card />}
 
-      {comingUp.length > 0 && (
-        <section className="mb-4" aria-label={t("ph.rem.comingUp")}>
-          <SectionTitle action={<Link href="/personal/reminders" className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.rem.comingUp")}</SectionTitle>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            {comingUp.map((r) => (
-              <Link key={r._id} href="/personal/reminders" className="block rounded-2xl transition-transform active:scale-[0.99]">
-                <ReminderCard r={r} categories={book.categories} wallets={book.wallets} compact />
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* the savings goal closest to done, or a nudge to start one */}
       {(() => {
         const goals = o.wallets.filter((w) => w.goal && !w.isArchived && !goalStatus(w, today).done).sort((a, b) => goalStatus(b, today).pct - goalStatus(a, today).pct);
@@ -331,7 +336,7 @@ function Home() {
       })()}
 
       {/* more tools, one tap away */}
-      <nav aria-label={t("ph.tabs.tools")} className="mb-4 grid grid-cols-3 gap-2">
+      <nav aria-label={t("ph.tabs.tools")} className="mb-4 hidden grid-cols-3 gap-2 lg:grid">
         {[
           { href: "/personal/goals", icon: <PiggyBank />, label: t("ph.tabs.goals"), cls: "bg-violet-500/12 text-violet-700" },
           { href: "/personal/year", icon: <CalendarRange />, label: t("ph.tabs.year"), cls: "bg-indigo-500/12 text-indigo-700" },
@@ -408,6 +413,49 @@ function Home() {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * The small things noted again and again (tea, auto, milk), one tap each: adds the same entry for
+ * today, with Undo. Nothing shows until something has been noted three times.
+ */
+function AddAgain({ entries, book, today }: { entries: RawEntry[]; book: Book; today: string }) {
+  const t = useT();
+  const items = useMemo(
+    () => frequentEntries(entries, today, { wallets: new Set(book.wallets.filter((w) => !w.isArchived).map((w) => w._id)), categories: new Set(book.categories.filter((c) => !c.isArchived).map((c) => c._id)) }),
+    [entries, book, today],
+  );
+  if (!items.length) return null;
+  const add = (f: Frequent, name: string, amount: string) => {
+    try {
+      const id = addEntry({ type: "expense", amount: paiseToRupeeInput(f.last.amountPaise), date: today, walletId: f.last.walletId, toWalletId: null, categoryId: f.last.categoryId, note: f.last.note ?? undefined }, newIdempotencyKey("pe"));
+      toast.success(t("go.added", { name, amount }), { action: { label: t("go.undo"), onClick: () => deleteEntry(id) } });
+    } catch {
+      toast.error(t("phOff.vWallet"));
+    }
+  };
+  return (
+    <section aria-label={t("go.again")} className="mb-3">
+      <h2 className="mb-1.5 px-0.5 text-sm font-bold text-muted-foreground">{t("go.again")}</h2>
+      <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5 sm:mx-0 sm:flex-wrap sm:px-0">
+        {items.map((f) => {
+          const category = book.categories.find((c) => c._id === f.last.categoryId) ?? null;
+          const name = f.last.note?.trim() || categoryName(t, category);
+          const amount = formatINR(f.last.amountPaise, { decimals: f.last.amountPaise % 100 !== 0 });
+          return (
+            <button key={f.key} type="button" onClick={() => add(f, name, amount)} aria-label={t("go.againX", { name, amount })} className="flex h-12 max-w-56 shrink-0 items-center gap-2 rounded-2xl bg-card pr-3 pl-2 ring-1 ring-border active:scale-[0.97] active:bg-muted">
+              <IconChip tone={category?.tone ?? "slate"} size="sm">
+                <CategoryIcon category={category} />
+              </IconChip>
+              <span className="truncate text-sm font-semibold">{name}</span>
+              <span className="text-sm font-bold tabular-nums">{amount}</span>
+              <Plus className="size-4 shrink-0 text-primary" strokeWidth={2.6} />
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

@@ -54,7 +54,7 @@ describe("rounding off interest", () => {
   it("Collection day: hapta in full, interest rounded, nothing left owing", async () => {
     const r = { memberId: "m1", membershipNumber: "M1", name: "Ramesh", phone: null, haptaPaise: 50_000, interestPaise: 105_280, interestDuePaise: 105_280, installmentPaise: 0, haptaEarlierPaise: 0, interestEarlierPaise: 0, installmentEarlierPaise: 0, totalPaise: 155_280 };
     render(<CollectDay orgId="o1" mandalName="M" monthLabel="Dec" rows={[r]} summary={{ date: "", totalPaise: 0, count: 0, members: 0, byMethod: [] }} methods={["cash"]} />);
-    fireEvent.click(screen.getByRole("button", { name: /Ramesh/ }));
+    fireEvent.click(screen.getByRole("button", { name: /M1/ }));
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /^Paid/ }));
     await waitFor(() => expect(apiMutate).toHaveBeenCalled());

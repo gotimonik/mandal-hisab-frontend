@@ -23,14 +23,20 @@ export function useQueryForm(local = false) {
     startNavigationProgress();
     start(() => router.push(href, { scroll: false }));
   };
+  /** the address for what the form holds now */
+  const hrefOf = (form: HTMLFormElement) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of new FormData(form)) if (typeof v === "string" && v.trim() !== "" && k !== "page") q.set(k, v.trim());
+    const s = q.toString();
+    return s ? `${pathname}?${s}` : pathname;
+  };
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const q = new URLSearchParams();
-    for (const [k, v] of new FormData(e.currentTarget)) if (typeof v === "string" && v.trim() !== "" && k !== "page") q.set(k, v.trim());
-    const s = q.toString();
-    go(s ? `${pathname}?${s}` : pathname);
+    go(hrefOf(e.currentTarget));
   };
-  return { onSubmit, go, pending };
+  /** search as it is typed: the address is replaced, so Back doesn't step through every letter */
+  const live = (form: HTMLFormElement) => start(() => router.replace(hrefOf(form), { scroll: false }));
+  return { onSubmit, go, live, pending };
 }
 
 /** Re-mount the (uncontrolled) fields whenever the URL changes, so they always show the filters in effect. */
@@ -177,21 +183,39 @@ export function FilterBar({ children, resetHref, local = false }: { children: Re
   );
 }
 
-/** A search box that searches inside the app (no reload). `hidden` keeps other filters (e.g. the status tab). */
+/** A search box that searches inside the app as you type (no reload, no button to press on phones). `hidden` keeps other filters (e.g. the status tab). */
 export function SearchBox({ defaultValue, placeholder, label, buttonLabel, hidden = {}, className }: { defaultValue?: string; placeholder?: string; label: string; buttonLabel: string; hidden?: Record<string, string | undefined>; className?: string }) {
-  const { onSubmit, pending } = useQueryForm();
+  const { onSubmit, live, pending } = useQueryForm();
+  const input = useRef<HTMLInputElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  // the address changed some other way (a filter, Back): show its search, but never over what is being typed
+  useEffect(() => {
+    if (input.current && document.activeElement !== input.current) input.current.value = defaultValue ?? "";
+  }, [defaultValue]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <form role="search" onSubmit={onSubmit} aria-busy={pending || undefined} className={cn("no-print flex gap-2", className)}>
       {Object.entries(hidden).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
-      <div className="relative flex-1 sm:max-w-sm" key={defaultValue ?? ""}>
+      <div className="relative flex-1 sm:max-w-sm">
         {pending ? (
           <Loader2 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
         ) : (
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         )}
-        <Input name="q" defaultValue={defaultValue} placeholder={placeholder} aria-label={label} className="pl-9" />
+        <Input
+          ref={input}
+          name="q"
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          onChange={(e) => {
+            const form = e.currentTarget.form;
+            window.clearTimeout(timer.current);
+            timer.current = window.setTimeout(() => form && live(form), 350);
+          }}
+          defaultValue={defaultValue} placeholder={placeholder} aria-label={label} className="pl-9" />
       </div>
-      <Button type="submit" variant="secondary" disabled={pending}>
+      <Button type="submit" variant="secondary" disabled={pending} className="hidden sm:inline-flex">
         {buttonLabel}
       </Button>
     </form>

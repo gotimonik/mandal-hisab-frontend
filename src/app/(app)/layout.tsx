@@ -4,6 +4,7 @@ import { SimpleHeader } from "@/features/auth/simple-header";
 import { NativePush } from "@/components/app/native-push";
 import { AppLock } from "@/components/app/app-lock";
 import { PullToRefresh } from "@/components/app/pull-to-refresh";
+import { PhoneFeel } from "@/components/app/phone-feel";
 import { Suspense } from "react";
 import { HeaderAccount } from "@/components/app/header-account";
 import { isGuestVisit } from "@/lib/server/guest";
@@ -24,7 +25,7 @@ export const metadata = { robots: NO_INDEX };
 
 export default function SimpleLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div data-appbar className="flex min-h-dvh flex-col">
       <LangBoundary>
         <SimpleHeader
           account={
@@ -38,7 +39,10 @@ export default function SimpleLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <AppLock />
         <PullToRefresh />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+        <Suspense fallback={null}>
+          <PhoneFeel slide={false} />
+        </Suspense>
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-6 sm:px-6 lg:py-6">{children}</main>
       </LangBoundary>
     </div>
   );

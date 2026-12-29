@@ -20,6 +20,8 @@ export interface MyOrg {
   role: Role;
   membershipStatus: "active" | "pending";
   memberId: string | null;
+  /** pinned to the top of the person's own list */
+  pinnedAt?: string | null;
   id: string;
   name: string;
   code: string;
@@ -503,6 +505,30 @@ export interface MonthView {
     earlierInterestPaise?: number;
     earlierMembers?: number;
   };
+}
+
+/** A month's dues (hapta and upad interest) as they stood when it ended — see the API's month-dues.service. */
+export interface DueFigures {
+  pendingBeforePaise: number;
+  haptaDuePaise: number;
+  interestDuePaise: number;
+  duePaise: number;
+  paidForMonthPaise: number;
+  paidAheadBeforePaise: number;
+  oldCollectedPaise: number;
+  oldHaptaCollectedPaise: number;
+  oldInterestCollectedPaise: number;
+  advancePaise: number;
+  pendingOfMonthPaise: number;
+  pendingOldPaise: number;
+  pendingAtEndPaise: number;
+  pendingNowPaise: number;
+}
+export type MemberDues = DueFigures & { memberId: string; name: string; membershipNumber: string };
+export interface MonthHistory {
+  months: (DueFigures & { month: string })[];
+  members: { memberId: string; name: string; membershipNumber: string; duePaise: number; paidPaise: number; pendingPaise: number; months: { month: string; duePaise: number; paidPaise: number; pendingPaise: number }[] }[];
+  hasOlder: boolean;
 }
 
 export interface Withdrawal {

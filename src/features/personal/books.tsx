@@ -68,10 +68,12 @@ export function BookSwitcher({ list: fallback }: { list?: BookList }) {
 function Switcher({ list, t }: { list: BookList; t: ReturnType<typeof useT> }) {
   const [creating, setCreating] = useState(false);
   const { go, pending } = useSwitchBook(list);
+  const overview = usePathname() === "/personal";
   const active = list.books.find((b) => b._id === list.activeId) ?? list.books[0];
   return (
     <>
-      <div className="no-print mb-3 flex items-center gap-2">
+      {/* phones: with a single book there is nothing to switch, so inner screens start with their own content */}
+      <div className={cn("no-print mb-3 flex items-center gap-2", !overview && list.books.length === 1 && "max-lg:hidden")}>
         <DropdownMenu>
           <DropdownMenuTrigger aria-label={t("ph.books.switch")} className="flex h-12 max-w-full shrink-0 items-center gap-2.5 rounded-2xl bg-card p-1 pr-3.5 text-[15px] ring-1 ring-border transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">

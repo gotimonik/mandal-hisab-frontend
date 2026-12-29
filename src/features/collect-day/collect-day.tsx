@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, CloudOff, Loader2, Mic, MicOff, RefreshCw, Search, X } from "lucide-react";
+import { Check, CheckCircle2, CloudOff, Loader2, Mic, MicOff, RefreshCw, Search, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AmountInput } from "@/components/app/form-bits";
@@ -19,9 +19,12 @@ import { formatDate, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/li
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/i18n/client";
 import { methodLabel } from "@/i18n/labels";
-import { addParts, entryParts, isTemporary, NO_PARTS, partsLeft, partsTotal, readQueue, splitPayment, spokenAmount, stillToCount, writeQueue, type JustPaid, type Parts, type QueuedEntry } from "./queue";
+import { addParts, entryParts, HOLD_MS, isHeld, isTemporary, NO_PARTS, partsLeft, partsTotal, readQueue, splitPayment, spokenAmount, stillToCount, writeQueue, type JustPaid, type Parts, type QueuedEntry } from "./queue";
 import { useVoice, voiceErrorKey } from "./use-voice";
 import { toPaise } from "@/features/opening-import/sheet";
+import { hapticTap } from "@/lib/native-plugins";
+
+const QUICK_METHOD = "mh:cday:method";
 
 export interface DayRow {
   memberId: string;
@@ -54,7 +57,8 @@ type Recorded = { state: "ok" } | { state: "queued" } | { state: "repeat"; messa
 
 /**
  * Collection day: one screen for the meeting. Tap a member (or say "Ramesh 500"), check the
- * amount, tap Paid — next member. The top shows what has come in today, by cash and UPI.
+ * amount, tap Paid — next member. Paid in full? "✓ Paid" on the row records it in one tap, with a
+ * few seconds to undo (it waits in the phone's queue meanwhile, so it is never lost). The top shows what has come in today, by cash and UPI.
  * If the internet drops, entries wait on this phone and are sent when it's back.
  */
 export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, methods }: { orgId: string; mandalName: string; monthLabel: string; rows: DayRow[]; summary: DaySummary; methods: string[] }) {
@@ -74,6 +78,20 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
   const [heard, setHeard] = useState<string | null>(null);
   const [sending, startSend] = useTransition();
   const [, start] = useTransition();
+  /** what one-tap Paid is taken as (cash / UPI), remembered on this phone */
+  const [quickMethod, setQuickMethod] = useState(methods[0] ?? "cash");
+  /** the order the list opened in: rows never move under a finger that is tapping Paid down the list */
+  const [opened] = useState(() => new Map(rows.map((r) => [r.memberId, r.totalPaise > 0 ? 0 : 1])));
+  useEffect(() => {
+    try {
+      const m = window.localStorage.getItem(QUICK_METHOD);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (m && methods.includes(m)) setQuickMethod(m);
+    } catch {
+      /* private mode */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     // what is waiting on this phone from before (read after the first render: it's in the browser only)
@@ -101,34 +119,53 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
 
   /** send what is waiting, one at a time; stops when the server can't be reached (still offline) */
   const flushing = useRef(false);
+  const askedAgain = useRef(false);
+  const flushLatest = useRef<() => void>(() => {});
   const flush = useCallback(() => {
-    if (flushing.current) return;
-    const waiting = readQueue(orgId).filter((e) => !e.error);
+    if (flushing.current) return void (askedAgain.current = true);
+    const waiting = readQueue(orgId).filter((e) => !e.error && !isHeld(e));
     if (!waiting.length) return;
     flushing.current = true;
+    askedAgain.current = false;
     startSend(async () => {
       let sent = 0;
+      /** of those, the ones that had been waiting for the internet (one-tap ones already showed as paid) */
+      let late = 0;
+      let reached = true;
       try {
         for (const e of waiting) {
           const r = await apiMutate({ path: `/orgs/${orgId}/members/${e.memberId}/collect`, body: e.body });
           if (r.ok) {
             sent++;
+            if (!e.holdUntil) late++;
             markPaid(e.memberId, e.amountPaise, entryParts(e));
             changeQueue((q) => q.filter((x) => x.key !== e.key));
-          } else if (isTemporary(r.code)) break;
-          else changeQueue((q) => q.map((x) => (x.key === e.key ? { ...x, error: r.error, repeat: isRepeat(r) } : x)));
+          } else if (isTemporary(r.code)) {
+            reached = false;
+            break;
+          } else {
+            toast.error(t("cday.refused", { name: e.name, amount: money.fmt(e.amountPaise), error: r.error }));
+            changeQueue((q) => q.map((x) => (x.key === e.key ? { ...x, error: r.error, repeat: isRepeat(r) } : x)));
+          }
         }
       } catch {
-        /* still no network */
+        reached = false; // still no network
       } finally {
         flushing.current = false;
       }
+      // couldn't be sent: from now on it is an entry waiting for the internet, like any other
+      if (!reached) changeQueue((q) => q.map((x) => (x.holdUntil && !isHeld(x) ? { ...x, holdUntil: undefined } : x)));
       if (sent) {
-        toast.success(t("cday.sent", { n: sent }));
+        if (late) toast.success(t("cday.sent", { n: late }));
         router.refresh();
       }
+      // another one-tap Paid came due while these were being sent
+      if (reached && askedAgain.current) flushLatest.current();
     });
-  }, [orgId, router, changeQueue, markPaid, t]);
+  }, [orgId, router, changeQueue, markPaid, t, money]);
+  useEffect(() => {
+    flushLatest.current = flush;
+  }, [flush]);
 
   useEffect(() => {
     flush();
@@ -159,7 +196,7 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
     return rows
       .filter((r) => showAll || owing(r) > 0 || paid[r.memberId] || waitingFor.has(r.memberId))
       .filter((r) => !needle || `${r.name} ${r.membershipNumber} ${r.phone ?? ""}`.toLowerCase().includes(needle))
-      .sort((a, b) => Number(owing(b) > 0) - Number(owing(a) > 0));
+      .sort((a, b) => (opened.get(a.memberId) ?? 1) - (opened.get(b.memberId) ?? 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows, q, showAll, paid, just, waitingFor]);
   const leftCount = rows.filter((r) => owing(r) > 0).length;
@@ -190,12 +227,7 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
 
   /** the key of an entry not finished yet: pressing Paid again after a failure is the same entry */
   const keys = useRef(new Map<string, { sig: string; key: string }>());
-  const record = (r: DayRow, amountPaise: number, method: string, reference: string, confirmDuplicate = false, waive = 0) => {
-    const sig = `${waive}|${amountPaise}|${method}|${reference.trim()}`;
-    const open = keys.current.get(r.memberId);
-    const key = open?.sig === sig ? open.key : newIdempotencyKey("cday");
-    keys.current.set(r.memberId, { sig, key });
-    const done = () => keys.current.delete(r.memberId);
+  const entryFor = (r: DayRow, amountPaise: number, method: string, reference: string, key: string, confirmDuplicate: boolean, waive: number) => {
     // only what is still left: a second entry never pays the same dues again
     const due = left(r);
     const parts = splitPayment(amountPaise, { ...due, interest: due.interest - waive });
@@ -211,6 +243,33 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
       confirmDuplicate: confirmDuplicate || undefined,
     };
     const entry: QueuedEntry = { key, memberId: r.memberId, name: r.name, amountPaise, method, body, at: new Date().toISOString() };
+    return { parts, body, entry };
+  };
+
+  /** "✓ Paid" on a row: all that is owed, in one tap. Sent after a few seconds unless undone. */
+  const quickPay = (r: DayRow) => {
+    const amount = owing(r);
+    if (amount <= 0) return;
+    hapticTap();
+    setOpenId(null);
+    const { entry } = entryFor(r, amount, quickMethod, "", newIdempotencyKey("cday"), false, 0);
+    changeQueue((q) => [...q, { ...entry, holdUntil: Date.now() + HOLD_MS }]);
+    window.setTimeout(() => flushLatest.current(), HOLD_MS + 50);
+  };
+  const undo = (e: QueuedEntry) => {
+    // being sent, or sent: too late to simply forget it
+    if (!readQueue(orgId).some((x) => x.key === e.key && isHeld(x))) return void toast.error(t("go.tooLate"));
+    changeQueue((q) => q.filter((x) => x.key !== e.key));
+    toast(t("go.undone", { name: e.name }));
+  };
+
+  const record = (r: DayRow, amountPaise: number, method: string, reference: string, confirmDuplicate = false, waive = 0) => {
+    const sig = `${waive}|${amountPaise}|${method}|${reference.trim()}`;
+    const open = keys.current.get(r.memberId);
+    const key = open?.sig === sig ? open.key : newIdempotencyKey("cday");
+    keys.current.set(r.memberId, { sig, key });
+    const done = () => keys.current.delete(r.memberId);
+    const { parts, body, entry } = entryFor(r, amountPaise, method, reference, key, confirmDuplicate, waive);
     return new Promise<Recorded>((resolve) => {
       const keep = () => {
         changeQueue((q) => [...q.filter((x) => x.key !== key), entry]);
@@ -238,7 +297,8 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
     });
   };
 
-  const waiting = queue.filter((e) => !e.error);
+  // one-tap entries show Undo on their own row until they are sent
+  const waiting = queue.filter((e) => !e.error && !e.holdUntil);
   const refused = queue.filter((e) => e.error);
 
   return (
@@ -319,6 +379,35 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
         </Button>
       </div>
 
+      {/* what one tap on "✓ Paid" means */}
+      {methods.length > 1 && leftCount > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+          <span className="text-muted-foreground">{t("go.quickBy")}</span>
+          <div role="radiogroup" aria-label={t("go.quickBy")} className="flex gap-1 rounded-xl bg-muted p-1">
+            {methods.map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={quickMethod === m}
+                onClick={() => {
+                  setQuickMethod(m);
+                  try {
+                    window.localStorage.setItem(QUICK_METHOD, m);
+                  } catch {
+                    /* not remembered */
+                  }
+                }}
+                className={cn("min-h-9 rounded-lg px-3.5 font-semibold", quickMethod === m ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}
+              >
+                {methodLabel(t, m)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {leftCount > 0 && <p className="-mt-1 text-xs text-muted-foreground">{t("go.quickHint")}</p>}
+
       <ul className="flex flex-col gap-2">
         {shown.length === 0 && <li className="rounded-2xl bg-emerald-500/10 p-6 text-center text-sm font-medium text-emerald-800 ring-1 ring-emerald-500/20 dark:text-emerald-200">{t("cday.allDone")}</li>}
         {shown.map((r) => (
@@ -329,6 +418,10 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
             left={left(r)}
             paidNow={paid[r.memberId] ?? 0}
             queued={queuedFor(r.memberId)}
+            held={queue.find((e) => e.memberId === r.memberId && !e.error && !!e.holdUntil)}
+            onQuick={() => quickPay(r)}
+            onUndo={undo}
+            firstMethod={quickMethod}
             open={openId === r.memberId}
             preset={openId === r.memberId ? preset : null}
             onToggle={() => {
@@ -352,6 +445,10 @@ function DayRowItem({
   left,
   paidNow,
   queued,
+  held,
+  onQuick,
+  onUndo,
+  firstMethod,
   open,
   preset,
   onToggle,
@@ -365,6 +462,11 @@ function DayRowItem({
   left: Parts;
   paidNow: number;
   queued: number;
+  /** a one-tap Paid that can still be undone (or is just being sent) */
+  held?: QueuedEntry;
+  onQuick: () => void;
+  onUndo: (e: QueuedEntry) => void;
+  firstMethod: string;
   open: boolean;
   preset: number | null;
   onToggle: () => void;
@@ -376,7 +478,7 @@ function DayRowItem({
   const t = useT();
   const money = useMoney();
   const [amount, setAmount] = useState(paiseToRupeeInput(preset ?? owing));
-  const [method, setMethod] = useState(methods[0] ?? "cash");
+  const [method, setMethod] = useState(firstMethod);
   const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [waiveOn, setWaiveOn] = useState(false);
@@ -387,6 +489,7 @@ function DayRowItem({
     if (open) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setAmount(paiseToRupeeInput(preset ?? owing));
+      setMethod(firstMethod);
       setReference("");
       setWaiveOn(false);
       setRepeat(null);
@@ -419,7 +522,8 @@ function DayRowItem({
 
   return (
     <li className={cn("rounded-2xl bg-card shadow-card ring-1 ring-foreground/[0.06]", open && "ring-2 ring-primary/40")}>
-      <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 p-3 text-left" aria-expanded={open}>
+      <div className="flex items-center gap-2 pr-3">
+      <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-3 text-left" aria-expanded={open}>
         <MemberAvatar name={r.name} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{r.name}</span>
@@ -429,15 +533,28 @@ function DayRowItem({
           </span>
         </span>
         {owing > 0 ? (
-          <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-sm font-bold text-primary tabular-nums">{money.short(owing)}</span>
+          <span className="shrink-0 text-base font-bold tabular-nums">{money.short(owing)}</span>
         ) : received > 0 ? (
           <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-            {queued > 0 ? <CloudOff className="size-4 text-amber-600" /> : <CheckCircle2 className="size-4" />} {money.short(received)}
+            {queued > 0 && !held ? <CloudOff className="size-4 text-amber-600" /> : <CheckCircle2 className="size-4" />} {money.short(received)}
           </span>
         ) : (
           <span className="shrink-0 text-xs text-emerald-700 dark:text-emerald-300">{t("cday.nothingDue")}</span>
         )}
       </button>
+      {held ? (
+        <Button type="button" variant="outline" className="h-10 md:h-10" onClick={() => onUndo(held)}>
+          <Undo2 /> {t("go.undo")}
+        </Button>
+      ) : (
+        owing > 0 &&
+        !open && (
+          <Button type="button" className="h-10 md:h-10" aria-label={t("go.quickPaidX", { name: r.name, amount: money.fmt(owing) })} onClick={onQuick}>
+            <Check strokeWidth={3} /> {t("go.quickPaid")}
+          </Button>
+        )
+      )}
+      </div>
       {paidNow > 0 && !open && (
         <div className="-mt-1 flex justify-end px-3 pb-2">
           <WhatsAppButton

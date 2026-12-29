@@ -7,14 +7,19 @@
  */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, use, useState, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, BarChart3, BookOpenCheck, BookText, CalendarDays, Building2, CalendarCheck, CalendarClock, Check, ChevronsUpDown, ClipboardList, FileBarChart, HandCoins, Heart, Landmark, LayoutDashboard, Menu, Percent, PiggyBank, Banknote, Plus, Receipt, Send, UserPlus, X, Settings, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { createContext, Suspense, use, useState, type ReactNode } from "react";
+import { ArrowDownToLine, ArrowUpFromLine, Bell, BarChart3, BookOpenCheck, BookText, CalendarDays, Building2, CalendarCheck, CalendarClock, Check, ChevronsUpDown, ChevronDown, ClipboardList, Ellipsis, FileBarChart, HandCoins, Heart, Info, Landmark, LayoutDashboard, Percent, PiggyBank, Banknote, Plus, Receipt, Search, Send, Sparkles, UserPlus, Settings, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
+import { BottomSheet } from "@/components/app/bottom-sheet";
+import { CurrencyProvider } from "@/components/app/currency";
+import { PhoneFeel } from "@/components/app/phone-feel";
+import { useScreen } from "@/components/app/screen-title";
+import { ShellSearch } from "@/components/app/shell-search";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { NavIcon, NavItem, QuickAction, QuickIcon } from "@/lib/nav";
-import { TONE_CHIP } from "@/lib/tones";
+import { hapticTap } from "@/lib/native-plugins";
+import { TONE_CHIP, type Tone } from "@/lib/tones";
 import { useT } from "@/i18n/client";
 import { LanguageSwitcher } from "@/i18n/switcher";
 import type { Lang } from "@/i18n/core";
@@ -23,7 +28,7 @@ import { selectOrg } from "@/app/actions/api";
 import { LogoutButton } from "@/components/app/logout-button";
 import { OrgLogo } from "@/components/app/org-logo";
 import { startNavigationProgress } from "@/components/app/navigation-progress";
-import { EdgeSwipeMenu } from "@/components/app/edge-swipe-menu";
+import { UserAvatar } from "@/components/app/account-menu";
 import { AppVersion } from "@/components/app/app-version";
 import { BackButton } from "@/components/app/back-button";
 
@@ -50,6 +55,9 @@ const ICONS: Record<NavIcon, typeof Bell> = {
   cashbook: BookOpenCheck,
   fundloans: HandCoins,
   meetings: CalendarCheck,
+  collect: HandCoins,
+  sheet: ClipboardList,
+  insights: Sparkles,
 };
 
 const QUICK_ICONS: Record<QuickIcon, typeof Bell> = {
@@ -82,44 +90,35 @@ export interface ShellData {
   lang: Lang;
   user: { name: string; email: string; isPlatformAdmin: boolean };
   unread: number;
+  currency?: string | null;
 }
 
 /* ------------------------------------------------------------------ frame + menu state */
 
 const MenuCtx = createContext<{ open: boolean; setOpen: (o: boolean) => void }>({ open: false, setOpen: () => {} });
 
-export function ShellFrame({ sidebar, mobileHeader, topbar, bottomNav, mobileSheet, children }: { sidebar: ReactNode; mobileHeader: ReactNode; topbar: ReactNode; bottomNav: ReactNode; mobileSheet: ReactNode; children: ReactNode }) {
+export function ShellFrame({ sidebar, mobileHeader, topbar, bottomNav, children }: { sidebar: ReactNode; mobileHeader: ReactNode; topbar: ReactNode; bottomNav: ReactNode; children: ReactNode }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <MenuCtx value={{ open, setOpen }}>
-      <div className="flex min-h-dvh w-full">
+      <div data-appbar className="flex min-h-dvh w-full">
         <aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-3 border-r bg-sidebar p-3 lg:flex">{sidebar}</aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-1 border-b pt-[env(safe-area-inset-top)] border-border/60 bg-background/85 pr-2 pl-1 backdrop-blur-md lg:hidden">
-            <Button variant="ghost" size="icon" aria-label={t("mem.openMenu")} onClick={() => setOpen(true)}>
-              <Menu />
-            </Button>
-            {mobileHeader}
-          </header>
+          <header className="no-print sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-1 border-b pt-[env(safe-area-inset-top)] border-border/60 bg-background/85 pr-2 pl-3 backdrop-blur-md lg:hidden">{mobileHeader}</header>
           <div className="no-print hidden h-12 items-center justify-end gap-2 border-b border-border/60 bg-background/70 px-6 backdrop-blur lg:flex">{topbar}</div>
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-6 lg:pb-10">{children}</main>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 lg:pt-6 lg:pb-10">{children}</main>
         </div>
         <nav
+          data-bottom-bar
           className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-background/90 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_oklch(0.3_0.08_278/0.18)] backdrop-blur-md lg:hidden"
           aria-label={t("mem.quick")}
         >
           <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-end px-1">{bottomNav}</div>
         </nav>
-        <EdgeSwipeMenu open={open} setOpen={setOpen} />
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent side="left" className="w-[19rem] bg-sidebar p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <SheetHeader className="p-0">
-              <SheetTitle className="sr-only">Menu</SheetTitle>
-            </SheetHeader>
-            {mobileSheet}
-          </SheetContent>
-        </Sheet>
+        <Suspense fallback={null}>
+          <PhoneFeel />
+        </Suspense>
       </div>
     </MenuCtx>
   );
@@ -134,19 +133,18 @@ function isActive(pathname: string, href: string, base: string) {
 function NavLinks({ items, base }: { items: NavItem[]; base: string }) {
   const pathname = usePathname();
   const t = useT();
-  const { setOpen } = use(MenuCtx);
+  const list = items.filter((i) => !i.phone);
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Main">
-      {items.map((it, idx) => {
+      {list.map((it, idx) => {
         const Icon = ICONS[it.icon];
-        const firstMore = it.more && !items[idx - 1]?.more;
+        const firstMore = it.more && !list[idx - 1]?.more;
         const active = isActive(pathname, it.href, base);
         return (
           <div key={it.href} className="contents">
           {firstMore && <div className="mt-4 px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{t("nav.moreTools")}</div>}
           <Link
             href={it.href}
-            onClick={() => setOpen(false)}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground lg:py-2",
@@ -163,12 +161,12 @@ function NavLinks({ items, base }: { items: NavItem[]; base: string }) {
   );
 }
 
-function OrgSwitcher({ current, orgs, isPlatformAdmin }: { current: ShellOrg; orgs: ShellOrg[]; isPlatformAdmin: boolean }) {
+function OrgSwitcher({ current, orgs, isPlatformAdmin, bar = false }: { current: ShellOrg; orgs: ShellOrg[]; isPlatformAdmin: boolean; /** in the phone's top bar */ bar?: boolean }) {
   const router = useRouter();
   const t = useT();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" className="h-auto w-full justify-between gap-2 rounded-xl px-2 py-2 text-left md:h-auto" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" className={cn("h-auto gap-2 rounded-xl text-left md:h-auto", bar ? "max-w-full min-w-0 shrink justify-start px-1 py-1" : "w-full justify-between px-2 py-2")} />}>
         <span className="flex min-w-0 items-center gap-2">
           <OrgAvatar name={current.name} logoUrl={current.logoUrl} />
           <span className="min-w-0">
@@ -176,7 +174,7 @@ function OrgSwitcher({ current, orgs, isPlatformAdmin }: { current: ShellOrg; or
             <span className="block text-xs text-muted-foreground">{roleLabel(t, current.role)}</span>
           </span>
         </span>
-        <ChevronsUpDown className="size-4 text-muted-foreground" />
+        {bar ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronsUpDown className="size-4 text-muted-foreground" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
         <DropdownMenuGroup>
@@ -261,7 +259,7 @@ function UserMenu({ user }: { user: { name: string; email: string } }) {
 
 const roleLabel = (t: ReturnType<typeof useT>, role: string) => (role === "admin" || role === "manager" || role === "member" ? t(`shell.roles.${role}`) : role);
 
-/** Desktop sidebar and mobile slide-out menu share the same content. */
+/** Computer: the menu down the left side. (Phones: the bottom bar and its More sheet.) */
 export function SidebarContent({ data }: { data: ShellData }) {
   return (
     <>
@@ -303,22 +301,60 @@ function PersonalButton({ label = false }: { label?: boolean }) {
   );
 }
 
+/**
+ * Phones, top bar. Home: the Mandal (tap to switch), search, Personal Hisab and the bell.
+ * Every other screen: back, the screen's name, ⓘ what it is for, search.
+ */
 export function MobileHeaderContent({ data }: { data: ShellData }) {
   const t = useT();
+  const pathname = usePathname();
+  const screen = useScreen();
+  const [searching, setSearching] = useState(false);
+  const [help, setHelp] = useState(false);
+  const base = `/org/${data.org.id}`;
   // the bottom-bar tabs are top-level screens: no back there
   const tabs = data.nav.filter((n) => n.primary).map((n) => n.href);
+  // until the page says its name: the menu's name for it (or for the list it belongs to)
+  const nearest = data.nav.filter((n) => n.href !== base && isActive(pathname, n.href, base)).sort((a, b) => b.href.length - a.href.length)[0];
+  const canSearch = data.nav.some((n) => n.icon === "members");
+  const home = pathname === base;
   return (
     <>
-      <BackButton hide={tabs} className="-ml-1" />
-      <Link href={`/org/${data.org.id}`} className="flex min-w-0 flex-1 items-center gap-2">
-        <OrgAvatar name={data.org.name} logoUrl={data.org.logoUrl} className="size-8 rounded-lg text-xs" />
-        <span className="min-w-0">
-          <span className="block truncate text-[15px] leading-tight font-semibold">{data.org.name}</span>
-          <span className="block text-[11px] leading-tight text-muted-foreground">{roleLabel(t, data.org.role)}</span>
-        </span>
-      </Link>
-      <PersonalButton />
-      <Bell_ href={`/org/${data.org.id}/notifications`} unread={data.unread} />
+      <BackButton hide={tabs} swipe className="-ml-2" />
+      <div className="min-w-0 flex-1">
+        {home ? (
+          <OrgSwitcher bar current={data.org} orgs={data.orgs} isPlatformAdmin={data.user.isPlatformAdmin} />
+        ) : (
+          <div className="flex min-w-0 items-center gap-0.5">
+            <span className="min-w-0">
+              <span className="block truncate text-[17px] leading-tight font-bold" aria-hidden>
+                {screen?.title ?? nearest?.label ?? data.org.name}
+              </span>
+              <span className="block truncate text-[11px] leading-tight text-muted-foreground">{data.org.name}</span>
+            </span>
+            {screen?.help && (
+              <button type="button" onClick={() => setHelp(true)} aria-label={t("go.help")} className="shrink-0 rounded-full p-2 text-muted-foreground active:bg-muted">
+                <Info className="size-4" />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      {canSearch && (
+        <button type="button" onClick={() => setSearching(true)} aria-label={t("go.search")} aria-haspopup="dialog" className="rounded-full p-2.5 active:bg-muted">
+          <Search className="size-5" />
+        </button>
+      )}
+      {home && <PersonalButton />}
+      {(home || !canSearch) && <Bell_ href={`${base}/notifications`} unread={data.unread} />}
+      {canSearch && (
+        <CurrencyProvider currency={data.currency}>
+          <ShellSearch orgId={data.org.id} nav={data.nav} canCollect={data.quick.some((a) => a.key === "collect")} open={searching} onOpenChange={setSearching} />
+        </CurrencyProvider>
+      )}
+      <BottomSheet open={help && !!screen?.help} onOpenChange={setHelp} title={screen?.title ?? ""}>
+        <p className="pb-2 text-[15px] leading-relaxed text-muted-foreground">{screen?.help}</p>
+      </BottomSheet>
     </>
   );
 }
@@ -337,75 +373,186 @@ export function TopbarContent({ data }: { data: ShellData }) {
 export function BottomNavContent({ data }: { data: ShellData }) {
   const pathname = usePathname();
   const t = useT();
-  const { setOpen } = use(MenuCtx);
+  const { open, setOpen } = use(MenuCtx);
   const [quickOpen, setQuickOpen] = useState(false);
   const base = `/org/${data.org.id}`;
-  const primary = data.nav.filter((n) => n.primary).slice(0, 4);
   const hasQuick = data.quick.length > 0;
+  const primary = data.nav.filter((n) => n.primary).slice(0, hasQuick ? 3 : 4);
+  const onTab = primary.some((n) => isActive(pathname, n.href, base));
+  const look = (active: boolean) => cn("group flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground", active && "font-semibold text-primary");
+  const pill = (active: boolean) => cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active ? "bg-secondary" : "group-active:bg-muted");
   const tab = (it: NavItem) => {
     const Icon = ICONS[it.icon];
     const active = isActive(pathname, it.href, base);
     return (
-      <Link key={it.href} href={it.href} className={cn("group flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground", active && "text-primary")} aria-current={active ? "page" : undefined}>
-        <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active ? "bg-secondary" : "group-active:bg-muted")}>
+      <Link
+        key={it.href}
+        href={it.href}
+        onClick={() => {
+          hapticTap();
+          // already there: back to the top of the list, as in other apps
+          if (pathname === it.href) window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        className={look(active)}
+        aria-current={active ? "page" : undefined}
+      >
+        <span className={pill(active)}>
           <Icon className="size-5" />
         </span>
         <span className="max-w-full truncate px-0.5">{it.short ?? it.label.split(" ")[0]}</span>
       </Link>
     );
   };
-  const menuTab = (
-    <button key="menu" type="button" onClick={() => setOpen(true)} className="flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground">
-      <span className="flex h-7 w-12 items-center justify-center rounded-full">
-        <Menu className="size-5" />
+  const more = (
+    <button
+      key="more"
+      type="button"
+      aria-haspopup="dialog"
+      onClick={() => {
+        hapticTap();
+        setOpen(true);
+      }}
+      className={look(!onTab)}
+    >
+      <span className={pill(!onTab)}>
+        <Ellipsis className="size-5" />
       </span>
-      {t("nav.short.menu")}
+      {t("go.more")}
     </button>
   );
-  if (!hasQuick) return <>{[...primary.map(tab), menuTab].slice(0, 5)}</>;
-  // two tabs | + | two tabs (Menu fills a gap when there are fewer tabs)
   const slots: ReactNode[] = primary.map(tab);
-  while (slots.length < 4) slots.push(slots.length === 3 ? menuTab : <span key={`gap${slots.length}`} />);
+  while (slots.length < (hasQuick ? 3 : 4)) slots.push(<span key={`gap${slots.length}`} />);
+  slots.push(more);
   return (
     <>
-      {slots.slice(0, 2)}
-      <div className="flex h-full items-start justify-center">
-        <button
-          type="button"
-          onClick={() => setQuickOpen(true)}
-          aria-label={t("shell.quickActions")}
-          aria-haspopup="dialog"
-          className="bg-hero -mt-5 flex size-14 items-center justify-center rounded-2xl shadow-lg shadow-indigo-950/35 ring-4 ring-background transition-transform active:scale-95 [&_svg]:text-gold"
-        >
-          <Plus className="size-7" strokeWidth={2.5} />
-        </button>
-      </div>
-      {slots.slice(2, 4)}
-      <Sheet open={quickOpen} onOpenChange={setQuickOpen}>
-        <SheetContent side="bottom" showCloseButton={false} className="rounded-t-3xl border-0 px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <span aria-hidden className="mx-auto h-1.5 w-10 rounded-full bg-foreground/15" />
-          <SheetHeader className="flex-row items-center justify-between p-0">
-            <SheetTitle className="text-lg font-semibold">{t("shell.whatToDo")}</SheetTitle>
-            <Button variant="ghost" size="icon-sm" className="rounded-full bg-muted/70" aria-label={t("common.close")} onClick={() => setQuickOpen(false)}>
-              <X />
-            </Button>
-          </SheetHeader>
-          <QuickGrid actions={data.quick.filter((a) => a.key !== "summary")} onPick={() => setQuickOpen(false)} />
-        </SheetContent>
-      </Sheet>
+      {hasQuick ? slots.slice(0, 2) : slots}
+      {hasQuick && (
+        <div className="flex h-full items-start justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              hapticTap();
+              setQuickOpen(true);
+            }}
+            aria-label={t("shell.quickActions")}
+            aria-haspopup="dialog"
+            className="bg-hero -mt-5 flex size-14 items-center justify-center rounded-2xl shadow-lg shadow-indigo-950/35 ring-4 ring-background transition-transform active:scale-95 [&_svg]:text-gold"
+          >
+            <Plus className="size-7" strokeWidth={2.5} />
+          </button>
+        </div>
+      )}
+      {hasQuick && slots.slice(2, 4)}
+      <BottomSheet open={quickOpen} onOpenChange={setQuickOpen} title={t("shell.whatToDo")}>
+        <QuickGrid actions={data.quick.filter((a) => a.key !== "summary")} onPick={() => setQuickOpen(false)} />
+      </BottomSheet>
+      <BottomSheet open={open} onOpenChange={setOpen} title={t("go.more")} className="bg-background">
+        <MoreSheet data={data} close={() => setOpen(false)} />
+      </BottomSheet>
     </>
   );
 }
 
+const MORE_TONE: Partial<Record<NavIcon, Tone>> = { fundloans: "orange", collect: "indigo", sheet: "violet", insights: "amber", withdrawals: "rose", cashbook: "emerald", reports: "violet", meetings: "sky", my: "emerald", users: "sky", notifications: "amber", interest: "pink", expenses: "pink", donations: "rose" };
+
+/** The More sheet's cards. Anything not named here (or seldom used) goes under "More tools". */
+const MORE_GROUPS: { title: "go.gMoney" | "go.gMandal" | "go.gManage"; icons: NavIcon[] }[] = [
+  { title: "go.gMoney", icons: ["collect", "fundloans", "withdrawals", "cashbook"] },
+  { title: "go.gMandal", icons: ["sheet", "insights", "reports", "meetings"] },
+  { title: "go.gManage", icons: ["my", "users", "notifications", "settings"] },
+];
+
+/** Phones: every other screen, grouped in cards; then Personal Hisab, the person's Mandals, and their account. */
+function MoreSheet({ data, close }: { data: ShellData; close: () => void }) {
+  const t = useT();
+  const pathname = usePathname();
+  const base = `/org/${data.org.id}`;
+  const shown = new Set(data.nav.filter((n) => n.primary).slice(0, data.quick.length > 0 ? 3 : 4).map((n) => n.href));
+  const rest = data.nav.filter((n) => !shown.has(n.href));
+  const groups = MORE_GROUPS.map((g) => ({ title: t(g.title), items: g.icons.flatMap((i) => rest.filter((n) => n.icon === i && !n.more)) })).filter((g) => g.items.length > 0);
+  const placed = new Set(groups.flatMap((g) => g.items.map((n) => n.href)));
+  let extra = rest.filter((n) => !placed.has(n.href));
+  // only a few (a member's menu): nothing worth folding away
+  if (extra.length <= 3 && groups.length > 0) {
+    groups[groups.length - 1].items.push(...extra);
+    extra = [];
+  }
+  const [all, setAll] = useState(extra.some((n) => isActive(pathname, n.href, base)));
+  const card = "shrink-0 rounded-2xl bg-card shadow-card ring-1 ring-foreground/[0.05]";
+  const tiles = (items: NavItem[]) => (
+    <div className="grid grid-cols-4 gap-y-1">
+      {items.map((it) => {
+        const Icon = ICONS[it.icon];
+        const active = isActive(pathname, it.href, base);
+        return (
+          <Link key={it.href} href={it.href} onClick={close} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-2 text-center active:bg-muted">
+            {/* where the person is now: a ring on its icon, not a block of colour */}
+            <span className={cn("flex size-11 items-center justify-center rounded-[14px]", TONE_CHIP[MORE_TONE[it.icon] ?? "slate"], active && "ring-2 ring-primary ring-offset-2 ring-offset-card")}>
+              <Icon className="size-5" />
+            </span>
+            <span className={cn("line-clamp-2 w-full text-[11.5px] leading-tight font-medium break-words", active && "font-bold text-primary")}>{it.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+  const place = (href: string, icon: ReactNode, tone: Tone, title: string, sub: string) => (
+    <Link href={href} onClick={close} className={cn(card, "flex min-w-0 items-center gap-2.5 p-3 active:bg-muted")}>
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-[18px]", TONE_CHIP[tone])}>{icon}</span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-semibold">{title}</span>
+        <span className="line-clamp-2 text-[11px] leading-tight text-muted-foreground">{sub}</span>
+      </span>
+    </Link>
+  );
+  return (
+    <div className="scrollbar-none -mx-4 flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-1">
+      {groups.map((g) => (
+        <nav key={g.title} aria-label={g.title} className={cn(card, "px-2 pt-3 pb-1.5")}>
+          <h3 className="px-2 pb-1 text-xs font-semibold text-muted-foreground">{g.title}</h3>
+          {tiles(g.items)}
+        </nav>
+      ))}
+      {extra.length > 0 && (
+        <nav aria-label={t("nav.moreTools")} className={cn(card, "px-2")}>
+          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="flex h-12 w-full items-center gap-2 px-2 text-left text-sm font-semibold">
+            <span className="flex-1">{t("nav.moreTools")}</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">{extra.length}</span>
+            <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", all && "rotate-180")} />
+          </button>
+          {all && <div className="pb-1.5">{tiles(extra)}</div>}
+        </nav>
+      )}
+      <div className="grid shrink-0 grid-cols-2 gap-3">
+        {place("/onboarding", <Building2 />, "indigo", t("go.myMandals"), t("go.mandalsSub"))}
+        {place("/personal", <PiggyBank />, "emerald", t("ph.open"), t("go.personalSub"))}
+        {data.user.isPlatformAdmin && <div className="col-span-2 grid">{place("/platform", <ShieldCheck />, "slate", t("shell.platformAdmin"), data.user.email)}</div>}
+      </div>
+      {/* the account: opens a page outside the Mandal, so the sheet closes behind it */}
+      <div className={cn(card, "flex flex-col gap-3 p-3")}>
+        <div className="flex items-center gap-3">
+          <Link href="/account" onClick={close} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl active:bg-muted">
+            <UserAvatar name={data.user.name} className="size-10 text-sm" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold">{data.user.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{t("shell.account")}</span>
+            </span>
+          </Link>
+          <form action={logoutAction} data-track="logout">
+            <LogoutButton size="icon-sm" iconOnly className="text-muted-foreground" />
+          </form>
+        </div>
+        <LanguageSwitcher compact className="flex w-full [&>button]:min-h-9 [&>button]:flex-1" />
+      </div>
+      <AppVersion />
+    </div>
+  );
+}
 
 /** Colourful shortcut tiles — the phone "+" sheet and the dashboard share them. */
-export function QuickGrid({ actions, onPick, className, row = false }: { actions: QuickAction[]; onPick?: () => void; className?: string; row?: boolean }) {
+export function QuickGrid({ actions, onPick, className, compact = false }: { actions: QuickAction[]; onPick?: () => void; className?: string; /** home: four in a row, no card around each */ compact?: boolean }) {
   return (
-    <div className={cn(
-      // scroll-px-4: snap the first tile to the page padding, not the screen edge.
-      // pt/pb: room for the tiles' ring and shadow, which a horizontal scroller would clip (-mt keeps the spacing).
-      row ? "scrollbar-none -mx-4 -mt-1.5 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4 pt-1.5 pb-2 sm:mx-0 sm:mt-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 sm:pt-0 sm:pb-1 lg:grid-cols-7"
-         : "grid grid-cols-3 gap-2.5", className)}>
+    <div className={cn(compact ? "grid grid-cols-4 gap-y-1 rounded-2xl bg-card px-1 py-2 shadow-card ring-1 ring-foreground/[0.06] lg:grid-cols-8" : "grid grid-cols-3 gap-2.5", className)}>
       {actions.map((a) => {
         const Icon = QUICK_ICONS[a.icon];
         return (
@@ -415,12 +562,12 @@ export function QuickGrid({ actions, onPick, className, row = false }: { actions
             onClick={onPick}
             data-track="quick_action"
             data-track-action={a.key}
-            className={cn("flex flex-col items-center gap-2 rounded-2xl bg-card px-1.5 py-3.5 text-center shadow-card ring-1 ring-foreground/[0.06] transition-transform active:scale-[0.97]", row && "w-[6.5rem] shrink-0 snap-start sm:w-auto")}
+            className={cn("flex min-w-0 flex-col items-center rounded-2xl text-center transition-transform active:scale-[0.97]", compact ? "gap-1.5 px-1 py-2 hover:bg-muted/60" : "gap-2 bg-card px-1.5 py-3.5 shadow-card ring-1 ring-foreground/[0.06]")}
           >
             <span className={cn("flex size-12 items-center justify-center rounded-2xl", TONE_CHIP[a.tone])}>
               <Icon className="size-6" />
             </span>
-            <span className="text-[13px] leading-tight font-semibold">{a.label}</span>
+            <span className={cn("leading-tight font-semibold", compact ? "text-xs" : "text-[13px]")}>{a.label}</span>
           </Link>
         );
       })}

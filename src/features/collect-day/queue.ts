@@ -14,11 +14,17 @@ export interface QueuedEntry {
   method: string;
   body: Record<string, unknown>;
   at: string;
+  /** one-tap Paid: not sent before this time (ms), so it can still be undone */
+  holdUntil?: number;
   /** the server refused it (e.g. a wrong UTR): kept for the admin to see, not retried */
   error?: string;
   /** refused because it looks already recorded (someone else entered it): the admin decides */
   repeat?: boolean;
 }
+
+/** How long a one-tap Paid can be undone before it is sent. */
+export const HOLD_MS = 5000;
+export const isHeld = (e: Pick<QueuedEntry, "holdUntil">, now = Date.now()) => (e.holdUntil ?? 0) > now;
 
 /** What a payment covers, in paise. */
 export interface Parts {

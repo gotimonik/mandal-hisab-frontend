@@ -31,7 +31,7 @@ export default async function OpeningImportPage({ params }: PageProps<"/org/[org
   if (done) {
     return (
       <div className="max-w-3xl">
-        <PageHeader title={t("close.imp.doneTitle")} description={t("close.imp.doneDesc", { cutover: formatDate(done.cutoverDate), at: formatDate(done.at) })} />
+        <PageHeader title={t("close.imp.doneTitle")} showOnPhone description={t("close.imp.doneDesc", { cutover: formatDate(done.cutoverDate), at: formatDate(done.at) })} />
         <SummaryBand
           tone="green"
           icon={<CheckCircle2 />}

@@ -20,7 +20,10 @@ export type NavIcon =
   | "withdrawals"
   | "cashbook"
   | "fundloans"
-  | "meetings";
+  | "meetings"
+  | "collect"
+  | "sheet"
+  | "insights";
 
 import type { Tone } from "./tones";
 import { translator, type T } from "@/i18n/core";
@@ -31,6 +34,8 @@ export interface NavItem {
   icon: NavIcon;
   primary?: boolean; // shown in the mobile bottom bar
   more?: boolean; // grouped under "More" in the sidebar
+  /** only in the phone's More sheet and search (on a computer it is a button on its page) */
+  phone?: boolean;
   /** short label for the phone bottom bar */
   short?: string;
 }
@@ -46,7 +51,10 @@ export function buildNav(orgId: string, perms: string[], role: string, t: T = tr
     { href: `${base}/my`, label: role === "member" ? t("nav.mySavings") : t("nav.myAccount"), short: role === "member" ? t("nav.short.savings") : t("nav.short.account"), icon: "my", primary: role === "member", when: can("self.view") && (role === "member" || hasMemberRecord) },
     { href: `${base}/monthly`, label: t("nav.monthly"), short: t("nav.short.hapta"), icon: "monthly", primary: true, when: can("installments.view") },
     { href: `${base}/members`, label: t("nav.members"), short: t("nav.short.members"), icon: "members", primary: true, when: can("members.view") },
-    { href: `${base}/fund-loans`, label: t("nav.upad"), short: t("nav.short.upad"), icon: "fundloans", primary: true, when: can("members.view") },
+    { href: `${base}/fund-loans`, label: t("nav.upad"), short: t("nav.short.upad"), icon: "fundloans", when: can("members.view") },
+    { href: `${base}/collect`, label: t("cday.title"), icon: "collect", phone: true, when: can("payments.record") },
+    { href: `${base}/members/collect`, label: t("collectSheet.button"), icon: "sheet", phone: true, when: can("members.view") },
+    { href: `${base}/members/insights`, label: t("insights.title"), icon: "insights", phone: true, when: can("members.view") },
     { href: `${base}/withdrawals`, label: t("nav.withdrawals"), icon: "withdrawals", when: can("members.view") },
     { href: `${base}/cashbook`, label: t("nav.cashbook"), icon: "cashbook", when: can("accounts.view") },
     { href: `${base}/reports`, label: t("nav.reports"), icon: "reports", when: can("reports.view") },

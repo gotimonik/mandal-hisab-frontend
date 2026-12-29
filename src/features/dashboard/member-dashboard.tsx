@@ -46,9 +46,8 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
             {org.name} · {tr("mdash.memberNo", { no: data.member.membershipNumber })}
           </span>
         </p>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-[1.7rem]">{tr("dash.namaste", { name: data.member.name.split(" ")[0] })}</h1>
+        <h1 className="text-xl font-bold tracking-tight lg:text-[1.7rem]">{tr("dash.namaste", { name: data.member.name.split(" ")[0] })}</h1>
       </div>
-      <NextMeeting orgId={orgId} meeting={data.nextMeeting} />
       <PushStatus variant="nudge" className="mb-3" />
       {data.savings && (
         <section aria-label="My savings" className="bg-hero relative mb-3 overflow-hidden rounded-3xl p-5 shadow-lg shadow-indigo-950/20">
@@ -75,6 +74,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
           <PaymentRequestDialog methods={org.settings.paymentMethods} />
         </div>
       )}
+      <NextMeeting orgId={orgId} meeting={data.nextMeeting} />
       {data.fundLoans?.activeLoans > 0 && (
         <Link href={`/org/${orgId}/my?tab=upad`} className="mb-3 flex items-center gap-3 rounded-2xl bg-card p-3.5 shadow-card ring-2 ring-orange-400/30">
           <IconChip tone="orange">
@@ -141,7 +141,8 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
             </Link>
           </CardContent>
         </Card>
-        <Card>
+        {/* EMI loans are rare: no empty card for them on phones */}
+        <Card className={cn(data.loans.length === 0 && "max-lg:hidden")}>
           <CardHeader>
             <CardTitle>{tr("mdash.loans")}</CardTitle>
           </CardHeader>
