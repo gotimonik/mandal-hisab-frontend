@@ -1,3 +1,4 @@
+import { ShowCurrent } from "./show-current";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ export function ChipLinks({ items, current, label }: { items: { key: string; lab
           </Link>
         );
       })}
+      <ShowCurrent />
     </nav>
   );
 }

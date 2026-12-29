@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cache, Suspense, type ReactNode } from "react";
-import { Archive, ArrowRight, ChevronDown, ChevronRight, Clock, HandCoins, Layers, Mail, PiggyBank, Pin, ShieldCheck, Sparkles, UserRound, Users } from "lucide-react";
+import { Archive, ArrowRight, Bell, ClipboardCheck, Landmark, Receipt, UserPlus, ChevronDown, ChevronRight, Clock, HandCoins, Layers, Mail, PiggyBank, Pin, ShieldCheck, Sparkles, UserRound, Users } from "lucide-react";
 import { JoinOrCreate } from "@/features/onboarding/join-or-create";
 import { CopyMandalButton } from "@/features/onboarding/copy-mandal";
 import { PinButton } from "@/features/onboarding/pin-button";
@@ -39,6 +39,19 @@ interface MyHisab {
 /** My own savings and dues in each Mandal — asked for once, after the list is already on screen. */
 const myHisab = cache(() => api<{ items: MyHisab[] }>("/me/mandals").then((x) => x.items, () => [] as MyHisab[]));
 
+interface Waiting {
+  _id: string;
+  joins: number;
+  payments: number;
+  upadPayments: number;
+  upadRequests: number;
+  expenses: number;
+  loans: number;
+  unread: number;
+}
+/** What waits for me in each Mandal; a backend that can't say yet just means no counts. */
+const waiting = cache(() => api<{ items: Waiting[] }>("/me/waiting").then((x) => x.items, () => [] as Waiting[]));
+
 export const metadata = { title: "Your Mandals" };
 
 export default async function OnboardingPage({ searchParams }: PageProps<"/onboarding">) {
@@ -72,6 +85,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
   const joining = sp.new === "1" || sp.join === "1" || typeof sp.code === "string";
   const actions = <OnboardingActions defaultTab={sp.new === "1" ? "create" : "join"} defaultCode={typeof sp.code === "string" ? sp.code.slice(0, 12) : undefined} focusJoin={sp.join === "1" || typeof sp.code === "string"} />;
   const row = (o: Me["organizations"][number], extra?: ReactNode) => (
+    <>
     <div className="flex items-center pr-1.5">
     <Link href={`/org/${o.id}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2.5 pr-1 pl-3.5 transition-colors hover:bg-muted/50 active:bg-muted">
       <OrgLogo logoUrl={o.logoUrl}>
@@ -90,6 +104,10 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
     {o.role === "admin" && <CopyMandalButton orgId={o.id} name={o.name} className="text-muted-foreground/70 hover:text-foreground active:bg-muted" />}
     {o.status !== "archived" && canPin && <PinButton orgId={o.id} name={o.name} pinned={!!o.pinnedAt} className={o.pinnedAt ? "text-primary active:bg-muted" : "text-muted-foreground/70 hover:text-foreground active:bg-muted"} />}
     </div>
+    <Suspense fallback={null}>
+      <WaitingChips orgId={o.id} t={t} className="-mt-0.5 pr-3 pb-3 pl-[4.25rem]" />
+    </Suspense>
+    </>
   );
 
   return (
@@ -174,6 +192,9 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
               <ArrowRight className="size-5" aria-label={t("onb.open")} />
             </span>
           </Link>
+          <Suspense fallback={null}>
+            <WaitingChips orgId={first.id} light t={t} className="px-4 pb-3" />
+          </Suspense>
           <div className="flex gap-2 px-4 pb-4">
             {(first.role === "member"
               ? [{ href: `/org/${first.id}/my`, icon: <UserRound />, label: t("onb.mySavings") }]
@@ -274,6 +295,40 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/onboa
 }
 
 /** "Savings ₹6,000 · ₹400 to pay" for one Mandal; nothing where the person isn't a member themselves. */
+/** "Join requests 2 · Payments to check 1 · New notifications 3": each one opens the screen where it is answered. */
+async function WaitingChips({ orgId, t, light = false, className }: { orgId: string; t: T; light?: boolean; className?: string }) {
+  const x = (await waiting()).find((i) => i._id === orgId);
+  if (!x) return null;
+  const base = `/org/${orgId}`;
+  const chips = [
+    { key: "joins", n: x.joins, icon: <UserPlus />, label: t("onb.wJoin"), href: `${base}/users` },
+    { key: "payments", n: x.payments, icon: <ClipboardCheck />, label: t("onb.wPayments"), href: `${base}/collections?status=pending` },
+    { key: "upadPayments", n: x.upadPayments, icon: <ClipboardCheck />, label: t("onb.wPayments"), href: `${base}/fund-loans` },
+    { key: "upad", n: x.upadRequests, icon: <HandCoins />, label: t("onb.wUpad"), href: `${base}/fund-loans` },
+    { key: "expenses", n: x.expenses, icon: <Receipt />, label: t("onb.wExpenses"), href: `${base}/expenses?status=pending` },
+    { key: "loans", n: x.loans, icon: <Landmark />, label: t("onb.wLoans"), href: `${base}/loans?status=applied` },
+    { key: "unread", n: x.unread, icon: <Bell />, label: t("onb.wUnread"), href: `${base}/notifications` },
+  ].filter((c) => c.n > 0);
+  if (!chips.length) return null;
+  return (
+    <div className={cn("flex flex-wrap gap-1.5", className)}>
+      {chips.map((c) => (
+        <Link
+          key={c.key}
+          href={c.href}
+          className={cn(
+            "flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold tabular-nums active:opacity-80 [&_svg]:size-3.5",
+            // to answer: stands out; only to read: quieter
+            c.key !== "unread" ? (light ? "bg-gold text-gold-foreground" : "bg-amber-500/15 text-warning-ink") : light ? "bg-white/20" : "bg-secondary text-primary",
+          )}
+        >
+          {c.icon} {c.label} <span className={cn("-mr-1 grid h-5 min-w-5 place-items-center rounded-full px-1", c.key !== "unread" ? "bg-destructive text-white" : light ? "bg-white/25" : "bg-primary text-primary-foreground")}>{c.n}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 async function Mine({ orgId, t, light = false }: { orgId: string; t: T; light?: boolean }) {
   const x = (await myHisab()).find((i) => i._id === orgId);
   if (!x?.linked) return null;

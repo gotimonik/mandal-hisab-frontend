@@ -23,7 +23,11 @@ export type NavIcon =
   | "meetings"
   | "collect"
   | "sheet"
-  | "insights";
+  | "insights"
+  | "statement"
+  | "year"
+  | "calculator"
+  | "mandal";
 
 import type { Tone } from "./tones";
 import { translator, type T } from "@/i18n/core";
@@ -46,9 +50,18 @@ export function buildNav(orgId: string, perms: string[], role: string, t: T = tr
   const can = (p: string) => perms.includes(p);
   const base = `/org/${orgId}`;
   const staff = role !== "member";
+  const member = !staff && can("self.view");
   const items: (NavItem & { when: boolean })[] = [
     { href: base, label: t("nav.dashboard"), short: t("nav.short.home"), icon: "dashboard", primary: true, when: true },
-    { href: `${base}/my`, label: role === "member" ? t("nav.mySavings") : t("nav.myAccount"), short: role === "member" ? t("nav.short.savings") : t("nav.short.account"), icon: "my", primary: role === "member", when: can("self.view") && (role === "member" || hasMemberRecord) },
+    { href: `${base}/my`, label: role === "member" ? t("nav.mySavings") : t("nav.myAccount"), short: role === "member" ? t("mine.short") : t("nav.short.account"), icon: "my", primary: role === "member", when: can("self.view") && (role === "member" || hasMemberRecord) },
+    // a member's own pages, each one tap away
+    { href: `${base}/my/hapta`, label: t("mine.tHapta"), icon: "monthly", when: member },
+    { href: `${base}/my/upad`, label: t("mine.tUpad"), short: t("nav.short.upad"), icon: "fundloans", primary: true, when: member },
+    { href: `${base}/my/payments`, label: t("mine.tPayments"), icon: "collections", when: member },
+    { href: `${base}/my/statement`, label: t("mine.tStatement"), icon: "statement", when: member },
+    { href: `${base}/my/year`, label: t("mine.tYear"), icon: "year", when: member },
+    { href: `${base}/tools/upad-calculator`, label: t("mine.tCalc"), icon: "calculator", when: member },
+    { href: `${base}/mandal`, label: t("mine.tMandal"), icon: "mandal", when: member },
     { href: `${base}/monthly`, label: t("nav.monthly"), short: t("nav.short.hapta"), icon: "monthly", primary: true, when: can("installments.view") },
     { href: `${base}/members`, label: t("nav.members"), short: t("nav.short.members"), icon: "members", primary: true, when: can("members.view") },
     { href: `${base}/fund-loans`, label: t("nav.upad"), short: t("nav.short.upad"), icon: "fundloans", when: can("members.view") },
@@ -58,7 +71,7 @@ export function buildNav(orgId: string, perms: string[], role: string, t: T = tr
     { href: `${base}/withdrawals`, label: t("nav.withdrawals"), icon: "withdrawals", when: can("members.view") },
     { href: `${base}/cashbook`, label: t("nav.cashbook"), icon: "cashbook", when: can("accounts.view") },
     { href: `${base}/reports`, label: t("nav.reports"), icon: "reports", when: can("reports.view") },
-    { href: `${base}/notifications`, label: t("nav.notifications"), short: t("nav.short.alerts"), icon: "notifications", primary: role === "member", when: true },
+    { href: `${base}/notifications`, label: t("nav.notifications"), short: t("nav.short.alerts"), icon: "notifications", when: true },
     { href: `${base}/meetings`, label: t("nav.meetings"), icon: "meetings", when: true },
     { href: `${base}/users`, label: t("nav.users"), icon: "users", when: can("memberships.manage") },
     { href: `${base}/settings`, label: t("nav.settings"), icon: "settings", when: can("org.settings.manage") },
@@ -72,7 +85,7 @@ export function buildNav(orgId: string, perms: string[], role: string, t: T = tr
     { href: `${base}/donations`, label: t("nav.donations"), icon: "donations", more: true, when: can("payments.view") },
     { href: `${base}/accounts`, label: t("nav.accounts"), icon: "accounts", more: true, when: can("accounts.view") },
     { href: `${base}/transactions`, label: t("nav.transactions"), icon: "transactions", more: true, when: can("transactions.view") },
-    { href: `${base}/changes`, label: t("chg.title"), icon: "audit", more: true, when: true },
+    { href: `${base}/changes`, label: t("chg.title"), icon: "audit", more: staff, when: true },
     { href: `${base}/audit`, label: t("nav.audit"), icon: "audit", more: true, when: can("audit.view") && staff },
   ];
   return items.filter((i) => i.when).map(({ when: _w, ...rest }) => rest);
@@ -108,8 +121,8 @@ export function buildQuickActions(orgId: string, perms: string[], role: string, 
     { key: "meeting", label: t("quick.meeting"), hint: "Notify all members", href: `${base}/meetings?new=1`, icon: "meeting", tone: "sky", when: can("org.settings.manage") },
     // members
     { key: "pay", label: t("quick.pay"), hint: "Tell the treasurer", href: `${base}/my?pay=1`, icon: "pay", tone: "indigo", when: live && role === "member" && can("self.view") },
-    { key: "request", label: t("quick.request"), hint: "From the Mandal", href: `${base}/my?tab=upad&new=1`, icon: "request", tone: "orange", when: live && role === "member" && !!opts.memberRequests && can("self.view") },
-    { key: "statement", label: t("quick.statement"), hint: "Balance & receipts", href: `${base}/my`, icon: "statement", tone: "emerald", when: role === "member" && can("self.view") },
+    { key: "request", label: t("quick.request"), hint: "From the Mandal", href: `${base}/my/upad?new=1`, icon: "request", tone: "orange", when: live && role === "member" && !!opts.memberRequests && can("self.view") },
+    { key: "statement", label: t("quick.statement"), hint: "Balance & receipts", href: `${base}/my/statement`, icon: "statement", tone: "emerald", when: role === "member" && can("self.view") },
   ];
   return items.filter((i) => i.when).map(({ when: _w, ...rest }) => rest);
 }

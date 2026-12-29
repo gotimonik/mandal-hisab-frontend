@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, Suspense, use, useState, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, BarChart3, BookOpenCheck, BookText, CalendarDays, Building2, CalendarCheck, CalendarClock, Check, ChevronsUpDown, ChevronDown, ClipboardList, Ellipsis, FileBarChart, HandCoins, Heart, Info, Landmark, LayoutDashboard, Percent, PiggyBank, Banknote, Plus, Receipt, Search, Send, Sparkles, UserPlus, Settings, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
+import { Calculator, FileText, ArrowDownToLine, ArrowUpFromLine, Bell, BarChart3, BookOpenCheck, BookText, CalendarDays, Building2, CalendarCheck, CalendarClock, Check, ChevronsUpDown, ChevronDown, ClipboardList, Ellipsis, FileBarChart, HandCoins, Heart, Info, Landmark, LayoutDashboard, Percent, PiggyBank, Banknote, Plus, Receipt, Search, Send, Sparkles, UserPlus, Settings, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
 import { BottomSheet } from "@/components/app/bottom-sheet";
 import { CurrencyProvider } from "@/components/app/currency";
 import { PhoneFeel } from "@/components/app/phone-feel";
@@ -58,6 +58,10 @@ const ICONS: Record<NavIcon, typeof Bell> = {
   collect: HandCoins,
   sheet: ClipboardList,
   insights: Sparkles,
+  statement: FileText,
+  year: CalendarDays,
+  calculator: Calculator,
+  mandal: Building2,
 };
 
 const QUICK_ICONS: Record<QuickIcon, typeof Bell> = {
@@ -130,16 +134,22 @@ function isActive(pathname: string, href: string, base: string) {
   return href === base ? pathname === base : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Of several screens inside one another (My hisab › My upad), only the closest one is "here". */
+function closest(pathname: string, items: NavItem[], base: string) {
+  return items.filter((i) => isActive(pathname, i.href, base)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}
+
 function NavLinks({ items, base }: { items: NavItem[]; base: string }) {
   const pathname = usePathname();
   const t = useT();
   const list = items.filter((i) => !i.phone);
+  const here = closest(pathname, list, base);
   return (
     <nav className="flex flex-col gap-0.5" aria-label="Main">
       {list.map((it, idx) => {
         const Icon = ICONS[it.icon];
         const firstMore = it.more && !list[idx - 1]?.more;
-        const active = isActive(pathname, it.href, base);
+        const active = it.href === here;
         return (
           <div key={it.href} className="contents">
           {firstMore && <div className="mt-4 px-3 pb-1 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{t("nav.moreTools")}</div>}
@@ -378,12 +388,13 @@ export function BottomNavContent({ data }: { data: ShellData }) {
   const base = `/org/${data.org.id}`;
   const hasQuick = data.quick.length > 0;
   const primary = data.nav.filter((n) => n.primary).slice(0, hasQuick ? 3 : 4);
-  const onTab = primary.some((n) => isActive(pathname, n.href, base));
+  const here = closest(pathname, primary, base);
+  const onTab = !!here;
   const look = (active: boolean) => cn("group flex h-full w-full min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted-foreground", active && "font-semibold text-primary");
   const pill = (active: boolean) => cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active ? "bg-secondary" : "group-active:bg-muted");
   const tab = (it: NavItem) => {
     const Icon = ICONS[it.icon];
-    const active = isActive(pathname, it.href, base);
+    const active = it.href === here;
     return (
       <Link
         key={it.href}
@@ -453,7 +464,13 @@ export function BottomNavContent({ data }: { data: ShellData }) {
   );
 }
 
-const MORE_TONE: Partial<Record<NavIcon, Tone>> = { fundloans: "orange", collect: "indigo", sheet: "violet", insights: "amber", withdrawals: "rose", cashbook: "emerald", reports: "violet", meetings: "sky", my: "emerald", users: "sky", notifications: "amber", interest: "pink", expenses: "pink", donations: "rose" };
+const MORE_TONE: Partial<Record<NavIcon, Tone>> = { fundloans: "orange", collect: "indigo", sheet: "violet", insights: "amber", withdrawals: "rose", cashbook: "emerald", reports: "violet", meetings: "sky", my: "emerald", users: "sky", notifications: "amber", monthly: "indigo", collections: "sky", statement: "violet", year: "pink", calculator: "amber", mandal: "indigo", interest: "pink", expenses: "pink", donations: "rose" };
+
+/** The same for a member: everything about their own hisab first. */
+const MEMBER_GROUPS: { title: "mine.myHisab" | "go.gMandal"; icons: NavIcon[] }[] = [
+  { title: "mine.myHisab", icons: ["my", "monthly", "fundloans", "collections", "statement", "year", "calculator"] },
+  { title: "go.gMandal", icons: ["mandal", "meetings", "notifications", "audit"] },
+];
 
 /** The More sheet's cards. Anything not named here (or seldom used) goes under "More tools". */
 const MORE_GROUPS: { title: "go.gMoney" | "go.gMandal" | "go.gManage"; icons: NavIcon[] }[] = [
@@ -468,8 +485,11 @@ function MoreSheet({ data, close }: { data: ShellData; close: () => void }) {
   const pathname = usePathname();
   const base = `/org/${data.org.id}`;
   const shown = new Set(data.nav.filter((n) => n.primary).slice(0, data.quick.length > 0 ? 3 : 4).map((n) => n.href));
-  const rest = data.nav.filter((n) => !shown.has(n.href));
-  const groups = MORE_GROUPS.map((g) => ({ title: t(g.title), items: g.icons.flatMap((i) => rest.filter((n) => n.icon === i && !n.more)) })).filter((g) => g.items.length > 0);
+  const member = data.org.role === "member";
+  // a member's few screens are all listed, the ones in the bottom bar too: nothing to hunt for
+  const rest = data.nav.filter((n) => (member ? n.href !== base : !shown.has(n.href)));
+  const here = closest(pathname, data.nav, base);
+  const groups = (member ? MEMBER_GROUPS : MORE_GROUPS).map((g) => ({ title: t(g.title), items: g.icons.flatMap((i) => rest.filter((n) => n.icon === i && !n.more)) })).filter((g) => g.items.length > 0);
   const placed = new Set(groups.flatMap((g) => g.items.map((n) => n.href)));
   let extra = rest.filter((n) => !placed.has(n.href));
   // only a few (a member's menu): nothing worth folding away
@@ -483,7 +503,7 @@ function MoreSheet({ data, close }: { data: ShellData; close: () => void }) {
     <div className="grid grid-cols-4 gap-y-1">
       {items.map((it) => {
         const Icon = ICONS[it.icon];
-        const active = isActive(pathname, it.href, base);
+        const active = it.href === here;
         return (
           <Link key={it.href} href={it.href} onClick={close} aria-current={active ? "page" : undefined} className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-2 text-center active:bg-muted">
             {/* where the person is now: a ring on its icon, not a block of colour */}

@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { getT } from "@/i18n/server";
+import { PassbookList } from "@/components/app/passbook-list";
 import { Money } from "@/components/app/money";
 import { TableWrap } from "@/components/app/table-wrap";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -26,7 +27,7 @@ export async function StatementView({ s, csvHref }: { s: Statement; csvHref: str
     <div className="flex flex-col gap-3">
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {formatDate(s.from)} – {formatDate(s.to)} · {s.note}
+          {formatDate(s.from)} – {formatDate(s.to)} · {t("mine.stmtNote")}
         </p>
         <div className="flex gap-2">
           <ExportCsvButton href={csvHref}>
@@ -35,6 +36,16 @@ export async function StatementView({ s, csvHref }: { s: Statement; csvHref: str
           <PrintButton />
         </div>
       </div>
+      <PassbookList
+        owing
+        balanceLabel={t("doc.balance")}
+        lines={[
+          { key: "closing", title: t("doc.closing"), sub: formatDate(s.to), balancePaise: s.closingBalancePaise, strong: true },
+          ...s.lines.map((l, i) => ({ key: String(i), title: l.description, sub: [formatDate(l.date), l.ref].filter(Boolean).join(" · "), paise: l.debitPaise - l.creditPaise, balancePaise: l.balancePaise })).reverse(),
+          { key: "opening", title: t("doc.opening"), sub: formatDate(s.from), balancePaise: s.openingBalancePaise, strong: true },
+        ]}
+      />
+      <div className="hidden sm:block print:block">
       <TableWrap>
         <Table>
           <TableHeader>
@@ -88,6 +99,7 @@ export async function StatementView({ s, csvHref }: { s: Statement; csvHref: str
           </TableFooter>
         </Table>
       </TableWrap>
+      </div>
     </div>
   );
 }

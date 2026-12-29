@@ -44,7 +44,7 @@ const cleanUtr = (v: string) => v.replace(/[\s-]/g, "");
 
 const monthName = (lang: Lang, m: string) => new Intl.DateTimeFormat(intlLocale(lang), { month: "short", year: "numeric", timeZone: "UTC", numberingSystem: "latn" }).format(new Date(`${m}-01T00:00:00Z`));
 
-function Form(_props: { methods: string[] }) {
+function Form({ first }: { methods: string[]; first?: Purpose }) {
   const money = useMoney();
   const { orgId } = useParams<{ orgId: string }>();
   const router = useRouter();
@@ -54,7 +54,7 @@ function Form(_props: { methods: string[] }) {
   const methodLabel = (m: string) => (m in METHOD_LABEL ? t(`pay.method.${m}` as Key) : label(METHOD_LABEL, m));
   const [opts, setOpts] = useState<Options | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [purpose, setPurpose] = useState<Purpose>("hapta");
+  const [purpose, setPurpose] = useState<Purpose>(first ?? "hapta");
   const [amount, setAmount] = useState("");
   const [loanId, setLoanId] = useState("");
   const [schemeId, setSchemeId] = useState("");
@@ -76,6 +76,7 @@ function Form(_props: { methods: string[] }) {
     apiRead<Options>(`/orgs/${orgId}/me/payment-options`).then((r) => {
       if (!r.ok) return setLoadError(r.error);
       setOpts(r.data);
+      if (r.data.upads.length === 0) setPurpose((p) => (p === "upad" ? "hapta" : p));
       const s0 = r.data.schemes?.[0];
       if (s0) {
         setSchemeId(s0._id);
@@ -389,7 +390,8 @@ function Form(_props: { methods: string[] }) {
   );
 }
 
-export function PaymentRequestDialog({ methods, defaultOpen, triggerClassName }: { methods: string[]; defaultOpen?: boolean; triggerClassName?: string }) {
+/** `purpose`: what is picked when it opens (hapta by default); `label`: the button's words when "I have paid" isn't clear enough. */
+export function PaymentRequestDialog({ methods, defaultOpen, triggerClassName, purpose, label: text }: { methods: string[]; defaultOpen?: boolean; triggerClassName?: string; purpose?: Purpose; label?: string }) {
   const t = useT();
   return (
     <FormDialog
@@ -398,7 +400,7 @@ export function PaymentRequestDialog({ methods, defaultOpen, triggerClassName }:
       triggerClassName={triggerClassName}
       trigger={
         <>
-          <Send /> {t("pay.iHavePaid")}
+          <Send /> {text ?? t("pay.iHavePaid")}
         </>
       }
       title={t("pay.title")}
@@ -406,7 +408,7 @@ export function PaymentRequestDialog({ methods, defaultOpen, triggerClassName }:
       icon={<Send />}
       tone="emerald"
     >
-      <Form methods={methods} />
+      <Form methods={methods} first={purpose} />
     </FormDialog>
   );
 }

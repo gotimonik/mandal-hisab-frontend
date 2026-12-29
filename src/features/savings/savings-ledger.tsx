@@ -8,6 +8,8 @@ import { formatDate } from "@/lib/format";
 import type { MemberLedger } from "@/lib/types";
 import { getT } from "@/i18n/server";
 import type { Key } from "@/i18n/core";
+import { monthName } from "@/i18n/core";
+import { PassbookList } from "@/components/app/passbook-list";
 import { moneyFmt } from "@/lib/currency";
 import { ExportCsvButton } from "@/components/app/export-csv-button";
 
@@ -37,7 +39,7 @@ export async function SavingsSummary({ l, currency }: { l: MemberLedger; currenc
 
 /** Passbook-style savings ledger with a running balance. */
 export async function SavingsLedgerTable({ l, csvHref }: { l: MemberLedger; csvHref?: string }) {
-  const { t } = await getT();
+  const { t, lang } = await getT();
   const kindLabel = (k: string) => (k in KIND_LABEL ? t(`savings.kind.${k}` as Key) : k);
   if (l.lines.length === 0 && l.openingBalancePaise === 0) {
     return <EmptyState title={t("savings.none")} description={t("savings.noneDesc")} />;
@@ -49,6 +51,20 @@ export async function SavingsLedgerTable({ l, csvHref }: { l: MemberLedger; csvH
           <ExportCsvButton href={csvHref}>{t("common.downloadCsv")}</ExportCsvButton>
         </div>
       )}
+      <PassbookList
+        balanceLabel={t("savings.colBalance")}
+        lines={[
+          ...l.lines.map((e) => ({
+            key: e._id,
+            title: `${kindLabel(e.kind)}${e.period && /^\d{4}-\d{2}$/.test(e.period) ? ` · ${monthName(lang, e.period, "short")}` : ""}`,
+            sub: `${formatDate(e.date)}${e.recordedByName ? t("savings.byX", { name: e.recordedByName }) : ""}${e.kind === "hapta" ? "" : ` · ${e.description}`}`,
+            paise: e.creditPaise - e.debitPaise,
+            balancePaise: e.balancePaise,
+          })).reverse(), // the latest first
+          ...(l.from ? [{ key: "opening", title: t("savings.broughtForward"), sub: formatDate(l.from), balancePaise: l.openingBalancePaise, strong: true }] : []),
+        ]}
+      />
+      <div className="hidden sm:block print:block">
       <TableWrap>
         <Table>
           <TableHeader>
@@ -91,6 +107,7 @@ export async function SavingsLedgerTable({ l, csvHref }: { l: MemberLedger; csvH
           </TableBody>
         </Table>
       </TableWrap>
+      </div>
     </div>
   );
 }

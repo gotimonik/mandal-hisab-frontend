@@ -310,7 +310,7 @@ test("Upad request: a member asks within the available cash and the admin approv
   }
 
   // member asks for upad: more than available is blocked, ₹1,500 is sent
-  await member.goto(`${orgUrl}/my?tab=upad`);
+  await member.goto(`${orgUrl}/my/upad`);
   await expect(member.getByText("Available in the Mandal")).toBeVisible();
   await member.getByRole("button", { name: "Request upad" }).click();
   const dlg = member.getByRole("dialog");
@@ -336,12 +336,12 @@ test("Upad request: a member asks within the available cash and the admin approv
   await expect(page.getByText("Requests waiting")).toHaveCount(0);
 
   // member sees the request approved and the upad
-  await member.goto(`${orgUrl}/my?tab=upad`);
+  await member.goto(`${orgUrl}/my/upad`);
   await expect(member.getByText("approved").first()).toBeVisible();
   await expect(member.getByText(/UPAD\/\d{4}-\d{2}\/\d{6}/).first()).toBeVisible();
 
   // member uses "I have paid" → Upad → returns ₹500 by UPI
-  await member.getByRole("button", { name: "I have paid" }).click();
+  await member.getByRole("button", { name: "Pay upad or interest" }).click();
   const paid = member.getByRole("dialog");
   await expect(paid.getByText("What is this payment for?")).toBeVisible();
   await paid.getByRole("radio", { name: /Upad/ }).click();
