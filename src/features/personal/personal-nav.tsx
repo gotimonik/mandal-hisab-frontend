@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar, type AccountUser } from "@/components/app/account-menu";
-import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, ScanLine, CalendarRange, PiggyBank, ChevronDown, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, Wallet } from "lucide-react";
+import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, ScanLine, CalendarDays, CalendarRange, PiggyBank, ChevronDown, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, Wallet } from "lucide-react";
 import { AppShortcuts } from "@/components/app/app-shortcuts";
 import { BottomSheet } from "@/components/app/bottom-sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -48,6 +48,7 @@ const MORE_LINKS: { href: string; key: string; icon: typeof Wallet }[] = [
   { href: "/personal/tools", key: "tools", icon: Calculator },
   { href: "/personal/passbook", key: "passbook", icon: BookText },
   { href: "/personal/books", key: "books", icon: BookOpen },
+  { href: "/personal/week", key: "week", icon: CalendarDays },
   { href: "/personal/shared", key: "shared", icon: ScanLine },
 ];
 
@@ -99,11 +100,11 @@ function TopTabs() {
 
 /** The More sheet's cards (keys of SECTIONS, plus two more pages). */
 const MORE_GROUPS: { title: Key; keys: string[] }[] = [
-  { title: "ph.more.money", keys: ["entries", "wallets", "report", "passbook", "udhar", "household", "categories", "year", "shared"] },
+  { title: "ph.more.money", keys: ["entries", "wallets", "report", "passbook", "udhar", "household", "categories", "week", "year", "shared"] },
   { title: "ph.more.plan", keys: ["budgets", "goals", "reminders", "occasions", "tools", "books"] },
 ];
-const PAGES: { href: string; key: string; icon: typeof Wallet; tone: Tone }[] = [...SECTIONS, { href: "/personal/passbook", key: "passbook", icon: BookText, tone: "slate" }, { href: "/personal/books", key: "books", icon: BookOpen, tone: "emerald" }, { href: "/personal/shared", key: "shared", icon: ScanLine, tone: "sky" }];
-const pageName = (t: T, key: string) => (key === "passbook" ? t("ph.passbook.title") : key === "books" ? t("ph.books.title") : key === "shared" ? t("shot.tile") : t(`ph.tabs.${key}` as Key));
+const PAGES: { href: string; key: string; icon: typeof Wallet; tone: Tone }[] = [...SECTIONS, { href: "/personal/passbook", key: "passbook", icon: BookText, tone: "slate" }, { href: "/personal/books", key: "books", icon: BookOpen, tone: "emerald" }, { href: "/personal/shared", key: "shared", icon: ScanLine, tone: "sky" }, { href: "/personal/week", key: "week", icon: CalendarDays, tone: "emerald" }];
+const pageName = (t: T, key: string) => (key === "passbook" ? t("ph.passbook.title") : key === "books" ? t("ph.books.title") : key === "shared" ? t("shot.tile") : key === "week" ? t("pweek.title") : t(`ph.tabs.${key}` as Key));
 
 /** Personal Hisab pages as icons, four in a row (the More sheet and the home page). */
 export function PageTiles({ keys, onPick, label }: { keys: string[]; onPick?: () => void; label: string }) {

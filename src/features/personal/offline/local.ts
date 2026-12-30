@@ -262,7 +262,7 @@ export interface Local {
 export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; dropEntryIds?: string[]; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
 
 /** Messages the device can refuse with (keys in phOff.*). */
-export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vGoal" | "guestBook";
+export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vWeeklyMain" | "vGoal" | "guestBook";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const paise = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? rupeesToPaise(v) : null);
@@ -378,6 +378,10 @@ function settingsUpdate(l: Local, body: Body): Applied {
     if (!book.isMain) return { ok: false, error: "vNudgeMain" };
     if (body.nudgeTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.nudgeTime))) return { ok: false, error: "vNotFound" };
     book = { ...book, settings: { ...book.settings, nudgeTime: (body.nudgeTime as string | null) ?? null } };
+  }
+  if (body.weekly !== undefined) {
+    if (!book.isMain) return { ok: false, error: "vWeeklyMain" };
+    book = { ...book, settings: { ...book.settings, weekly: !!body.weekly } };
   }
   if (body.defaultWalletId !== undefined) {
     const id = body.defaultWalletId as string | null;

@@ -22,7 +22,7 @@ import { categoryName, type CategoryTotal } from "./types";
 import { CategoryIcon } from "./icons";
 import { Card } from "./server-bits";
 import { ReminderCard } from "./reminders";
-import { frequentEntries, monthRange, netWorth, occasionStatus, overview, shiftDay, shiftMonth, udharTotals, type Frequent, type MandalSnapshot, type RawEntry } from "./offline/model";
+import { frequentEntries, monthRange, netWorth, mondayOf, occasionStatus, overview, shiftDay, shiftMonth, udharTotals, weekSpending, type Frequent, type MandalSnapshot, type RawEntry } from "./offline/model";
 import { PageTiles } from "./personal-nav";
 import { WhatsNew, type FeatureId } from "@/components/app/whats-new";
 import { VsLastMonth } from "./vs-last-month";
@@ -38,7 +38,7 @@ import { OfflineGate, useLocalBook, pushQuery } from "./offline/personal-offline
  * monthly budget shows how much of that budget is used (bar and %); the rest show their share of
  * the month's total, labelled so the two are never confused.
  */
-function CategoryBars({ rows, total, t, empty, budgets = false }: { rows: CategoryTotal[]; total: number; t: T; empty: string; budgets?: boolean }) {
+export function CategoryBars({ rows, total, t, empty, budgets = false }: { rows: CategoryTotal[]; total: number; t: T; empty: string; budgets?: boolean }) {
   if (!rows.length) return <p className="py-2 text-sm text-muted-foreground">{empty}</p>;
   return (
     <ul className="flex flex-col gap-3">
@@ -142,7 +142,7 @@ export function PersonalHome() {
   );
 }
 
-const PERSONAL_NEW: FeatureId[] = ["personalShot"];
+const PERSONAL_NEW: FeatureId[] = ["week", "personalShot"];
 
 function Home() {
   const t = useT();
@@ -179,6 +179,7 @@ function Home() {
   const due = comingUp.length;
   const perDay = budget && budgetLeft > 0 && daysLeft > 0 ? Math.floor(budgetLeft / daysLeft / 100) * 100 : 0;
   const yesterday = shiftDay(today, -1);
+  const week = weekSpending(s.entries, mondayOf(today), today);
   const yesterdayPaise = s.entries.reduce((a, e) => (e.type === "expense" && e.date === yesterday ? a + e.amountPaise : a), 0);
 
   return (
@@ -227,7 +228,8 @@ function Home() {
 
       {/* today: what the day has cost so far, and what the budget still allows a day */}
       {isThisMonth && !nothingYet && (
-        <Link href="/personal/entries" className="mb-3 flex items-center gap-3 rounded-[20px] bg-card p-4 ring-1 ring-border active:bg-muted">
+        <div className="mb-3 overflow-hidden rounded-[20px] bg-card ring-1 ring-border">
+        <Link href="/personal/entries" className="flex items-center gap-3 p-4 active:bg-muted">
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-muted-foreground">{t("pday.spentToday")}</span>
             <Money paise={o.todayTotals.expensePaise} short className="block text-2xl leading-tight font-extrabold" />
@@ -241,6 +243,14 @@ function Home() {
           )}
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
         </Link>
+        {week.spentPaise > 0 && (
+          <Link href="/personal/week" className="mx-4 flex min-h-12 items-center gap-3 border-t border-border text-sm active:opacity-70">
+            <span className="min-w-0 flex-1 font-semibold text-muted-foreground">{t("pweek.this")}</span>
+            <Money paise={week.spentPaise} short className="text-[15px] font-extrabold" />
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        )}
+        </div>
       )}
 
       {/* bills and rent due soon: before the totals */}

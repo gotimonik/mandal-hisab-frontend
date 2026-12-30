@@ -11,6 +11,8 @@ const words: LocalWords = {
   nudgeTitle: "Nudge",
   nudgeBody: "Note today",
   udharBody: "Udhar due",
+  weekTitle: (s) => `Week ${s}`,
+  weekBody: (a, d) => (d === null ? "see" : `${d < 0 ? "less" : "more"} ${a}`),
 };
 /** 9 Dec 2026, 10:00 India time */
 const NOW = Date.UTC(2026, 11, 9, 4, 30);
@@ -53,5 +55,22 @@ describe("reminders rung by the phone itself", () => {
     expect(due[0]).toMatchObject({ at: ist("2026-12-09", "20:30"), body: "Udhar due", link: "/personal/udhar" });
     // an extra book has no evening reminder (it belongs to the main book)
     expect(planLocalReminders({ ...b, isMain: false } as BookData, [], words, NOW)).toEqual([]);
+  });
+  it("gives the week's spending on Sunday at 7, once something was spent", () => {
+    const on = book({ settings: { monthlyBudgetPaise: null, budgetAlerts: true, nudgeTime: null, weekly: true } });
+    const spend = (date: string, rupees: number) => ({ _id: date, type: "expense", date, createdAt: `${date}T06:00:00Z`, amountPaise: rupees * 100 }) as unknown as RawEntry;
+    // 9 Dec 2026 is a Wednesday: the week is 7–13 Dec
+    const rows = [spend("2026-12-07", 200), spend("2026-12-09", 300), spend("2026-12-06", 700), spend("2026-11-30", 100), spend("2026-11-29", 5000)];
+    const [w, ...more] = planLocalReminders(on, rows, words, NOW);
+    expect(more).toEqual([]);
+    expect(w.at).toBe(ist("2026-12-13", "19:00"));
+    expect(w.title).toBe("Week ₹500");
+    expect(w.body).toBe("less ₹300");
+    expect(w.link).toBe("/personal/week?w=2026-12-07");
+    expect(planLocalReminders(on, [spend("2026-12-08", 50)], words, NOW)[0].body).toBe("see");
+    expect(planLocalReminders(on, [spend("2026-12-06", 700)], words, NOW)).toEqual([]);
+    expect(planLocalReminders(book({}), rows, words, NOW)).toEqual([]);
+    // Sunday evening, after it rang: nothing more for this week
+    expect(planLocalReminders(on, rows, words, ist("2026-12-13", "19:30"))).toEqual([]);
   });
 });

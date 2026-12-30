@@ -130,7 +130,7 @@ export interface SyncPayload {
   person: string;
   wallets: SyncWallet[];
   categories: PCategory[];
-  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null };
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null; /** the week's spending on Sunday evening */ weekly?: boolean };
   reminders: ReminderList;
   reminderDocs: RawReminder[];
   mandalSync: MandalSync | null;
@@ -157,7 +157,7 @@ export interface BookData {
   serverTime: string | null;
   wallets: SyncWallet[];
   categories: PCategory[];
-  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null };
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null; /** the week's spending on Sunday evening */ weekly?: boolean };
   /** alerts only (reminders themselves are worked out from reminderDocs) */
   reminders: ReminderList;
   reminderDocs: RawReminder[];
@@ -557,4 +557,27 @@ export function spentAgainstLastMonth(entries: RawEntry[], from: string, to: str
   };
   const sum = (a: string, b: string) => entries.reduce((t, e) => (e.type === "expense" && e.date >= a && e.date <= b ? t + e.amountPaise : t), 0);
   return { nowPaise: sum(from, to), beforePaise: sum(back(from), back(to)) };
+}
+
+/** The Monday of the week a day is in. */
+export const mondayOf = (d: string) => shiftDay(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+/**
+ * A week, Monday to Sunday: what was spent each day and altogether, against the week before —
+ * up to the same day while the week isn't over (Mon–Wed against Mon–Wed).
+ */
+export function weekSpending(entries: RawEntry[], monday: string, today: string) {
+  const sunday = shiftDay(monday, 6);
+  const until = today < sunday ? today : sunday;
+  const before = shiftDay(until, -7);
+  const from = shiftDay(monday, -7);
+  const days = Array.from({ length: 7 }, (_, i) => ({ date: shiftDay(monday, i), paise: 0 }));
+  let beforePaise = 0;
+  for (const e of entries) {
+    if (e.type !== "expense") continue;
+    if (e.date >= monday && e.date <= sunday) days[Math.round((Date.parse(e.date) - Date.parse(monday)) / 86_400_000)].paise += e.amountPaise;
+    else if (e.date >= from && e.date <= before) beforePaise += e.amountPaise;
+  }
+  const spentPaise = days.reduce((a, d) => a + d.paise, 0);
+  return { monday, sunday, days, spentPaise, beforePaise, over: today >= sunday };
 }

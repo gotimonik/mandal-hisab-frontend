@@ -5,16 +5,19 @@
  * with no internet — and for people using it without an account, who get no pushes at all:
  * - each active reminder, at its time (minus "remind before"), India time like the server
  * - the evening reminder for the next 7 days (today's only if nothing was noted today, or udhar is due)
+ * - the week's spending on Sunday evening, once something was spent this week
  * Worked out from this device's copy of the book, again after every change. A phone that schedules
  * them tells the server (push device "localReminders"), which then doesn't push the same ones.
  */
 import { Capacitor } from "@capacitor/core";
 import { formatDate, formatINR } from "@/lib/format";
 import { dueAt, nextDue } from "./offline/local";
-import { udharBalance, type BookData, type RawEntry } from "./offline/model";
+import { mondayOf, shiftDay, udharBalance, weekSpending, type BookData, type RawEntry } from "./offline/model";
 
 const TAG = "mh-ph";
 const NUDGE_DAYS = 7;
+/** the same time as the server (personal-weekly.service) */
+const WEEKLY_TIME = "19:00";
 /** iOS keeps 64 at most; leave room for others */
 const MAX = 48;
 const DAY = 86_400_000;
@@ -26,6 +29,9 @@ export interface LocalWords {
   nudgeTitle: string;
   nudgeBody: string;
   udharBody: string;
+  weekTitle: (spent: string) => string;
+  /** `diff` in rupees less (negative) or more than last week; null when there is nothing to compare with */
+  weekBody: (amount: string, diff: number | null) => string;
 }
 
 interface Planned {
@@ -80,6 +86,18 @@ export function planLocalReminders(book: BookData | null, entries: RawEntry[], w
       if (i === 0 && noted && !udharDue) continue;
       const udhar = i === 0 && udharDue;
       out.push({ id: idFor(`nudge:${day}`), at, title: words.nudgeTitle, body: udhar ? words.udharBody : words.nudgeBody, link: udhar ? "/personal/udhar" : "/personal" });
+    }
+  }
+  if (book.settings?.weekly && book.isMain !== false) {
+    const monday = mondayOf(isoDay(now));
+    const sunday = shiftDay(monday, 6);
+    const at = dueAt(sunday, WEEKLY_TIME);
+    // worked out as if the week were over: every new entry works it out again
+    const w = weekSpending(entries, monday, sunday);
+    if (at > now && w.spentPaise > 0) {
+      const diff = w.beforePaise ? w.spentPaise - w.beforePaise : null;
+      const money = (p: number) => formatINR(p, { decimals: false });
+      out.push({ id: idFor(`week:${monday}`), at, title: words.weekTitle(money(w.spentPaise)), body: words.weekBody(money(Math.abs(diff ?? 0)), diff), link: `/personal/week?w=${monday}` });
     }
   }
   return out.sort((a, b) => a.at - b.at).slice(0, MAX);

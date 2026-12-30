@@ -27,6 +27,7 @@ import { entryList, summary } from "../offline/local";
 import { OfflineGate } from "../offline/personal-offline";
 import { localMutate } from "../offline/store";
 import { NudgeControl } from "../month-card";
+import { WeeklyToggle } from "../week";
 import { LocalPagination, useIdFromPath, useLocal } from "../offline/ui";
 
 /** Not on this device (removed, or another book's): a short note instead of the page. */
@@ -432,6 +433,7 @@ function Budgets() {
           {book.isMain && (
             <div className="mt-3">
               <NudgeControl time={book.settings.nudgeTime} />
+              <WeeklyToggle on={!!book.settings.weekly} className="mt-3" />
             </div>
           )}
         </Card>

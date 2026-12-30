@@ -280,6 +280,9 @@ describe("occasion budgets and the evening reminder offline", () => {
   it("sets the evening reminder in the main book only", () => {
     expect(ok(applyRequest({ book: book(), entries: [] }, { path: "/me/personal/settings", method: "PATCH", body: { nudgeTime: "20:30" } }, "2026-12-09")).book.settings.nudgeTime).toBe("20:30");
     expect(applyRequest({ book: book({ isMain: false }), entries: [] }, { path: "/me/personal/settings", method: "PATCH", body: { nudgeTime: "20:30" } }, "2026-12-09")).toEqual({ ok: false, error: "vNudgeMain" });
+    const weekly = { path: "/me/personal/settings", method: "PATCH", body: { weekly: true } };
+    expect(ok(applyRequest({ book: book(), entries: [] }, weekly, "2026-12-09")).book.settings.weekly).toBe(true);
+    expect(applyRequest({ book: book({ isMain: false }), entries: [] }, weekly, "2026-12-09")).toEqual({ ok: false, error: "vWeeklyMain" });
   });
 });
 
