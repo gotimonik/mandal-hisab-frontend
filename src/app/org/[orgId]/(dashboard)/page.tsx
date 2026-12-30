@@ -50,6 +50,7 @@ import { getT } from "@/i18n/server";
 import { intlLocale, monthName, type Lang, type T } from "@/i18n/core";
 import type { MoneyFmt } from "@/lib/currency";
 import { OrgLogo } from "@/components/app/org-logo";
+import { GuarantorAsked } from "@/features/guarantor/my-guarantees";
 import { VoteWaiting } from "@/features/votes/vote-waiting";
 import { NextMeeting } from "@/features/meetings/next-meeting";
 import { PersonalHisabCard } from "@/features/personal/personal-card";
@@ -485,11 +486,12 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
       {org.status === "active" && !org.platformView && (
         <Suspense fallback={null}>
           <VoteWaiting orgId={orgId} className="mt-4" />
+          <GuarantorAsked orgId={orgId} className="mt-4" />
         </Suspense>
       )}
 
       {org.status === "active" && !noMoneyYet && !setupOpen && !org.platformView && can(org, "payments.record") && (
-        <WhatsNew ids={[...(isAdmin ? (["voting"] as const) : []), "meeting", "byShot", ...(org.settings.settlement ? [] : (["routine"] as const)), ...(can(org, "withdrawals.record") ? (["queue"] as const) : [])]} base={base} className="mt-4" />
+        <WhatsNew ids={[...(isAdmin ? (["voting", "guarantor"] as const) : []), "meeting", "byShot", ...(org.settings.settlement ? [] : (["routine"] as const)), ...(can(org, "withdrawals.record") ? (["queue"] as const) : [])]} base={base} className="mt-4" />
       )}
 
       {/* ---- the month's routine: how far it is and what comes next */}

@@ -17,6 +17,8 @@ import { monthName } from "@/i18n/core";
 import { useMoney } from "@/components/app/currency";
 import { AmountInput, FormNote, MoreOptions, SubmitButton } from "@/components/app/form-bits";
 import { formatDate } from "@/lib/format";
+import { GuarantorSelect } from "@/features/guarantor/pick-guarantor";
+import type { GuarantorMode } from "@/lib/types";
 import { firstCycle, type CycleDays } from "./by-days";
 import { InstallmentPlanNote, InstallmentStartField, MONTH, addMonths, installmentsApply, type InstallmentSetting } from "./installment-note";
 
@@ -29,11 +31,14 @@ interface Props {
   installments?: InstallmentSetting;
   /** the Mandal counts upad interest by the day on its cycle of hapta due dates; null/absent = whole months */
   interestCycle?: CycleDays | null;
+  /** whether another member stands guarantor */
+  guarantorMode?: GuarantorMode;
 }
 
 const RATE = /^\d{1,3}(\.\d{1,4})?$/;
 
-function Form({ members, accounts, defaultRate, defaultMemberId, installments, interestCycle }: Props) {
+function Form({ members, accounts, defaultRate, defaultMemberId, installments, interestCycle, guarantorMode = "off" }: Props) {
+  const [guarantorId, setGuarantorId] = useState("");
   const money = useMoney();
   const { orgId } = useParams<{ orgId: string }>();
   const router = useRouter();
@@ -73,9 +78,10 @@ function Form({ members, accounts, defaultRate, defaultMemberId, installments, i
     if (!p.success) return setError(p.error.issues[0].message);
     if (!RATE.test(rate) || Number(rate) <= 0) return setError(t("upad.vRate"));
     if (withInstallments && (!MONTH.test(instStart) || instStart < firstMonth)) return setError("Installments can start from the month after the upad is given");
+    if (guarantorMode === "required" && !guarantorId) return setError(t("guar.vPick"));
     start(async () => {
       setError(null);
-      const res = await apiMutate<{ loan: { _id: string; number: string } }>({ path: `/orgs/${orgId}/fund-loans`, body: { memberId, amount: p.data, monthlyRate: rate, date, installmentStartMonth: withInstallments ? instStart : undefined, note: note || undefined, accountId: accountId || undefined, idempotencyKey: key } });
+      const res = await apiMutate<{ loan: { _id: string; number: string } }>({ path: `/orgs/${orgId}/fund-loans`, body: { memberId, amount: p.data, monthlyRate: rate, date, installmentStartMonth: withInstallments ? instStart : undefined, note: note || undefined, accountId: accountId || undefined, guarantorId: guarantorId || undefined, idempotencyKey: key } });
       if (!res.ok) return setError(res.error);
       toast.success(t("upad.recorded", { number: res.data.loan.number }));
       close();
@@ -95,7 +101,10 @@ function Form({ members, accounts, defaultRate, defaultMemberId, installments, i
     >
       <FormError message={error} />
       <Field label={t("upad.memberTaking")} htmlFor="fl-member">
-        <NativeSelect id="fl-member" value={memberId} onChange={(e) => setMemberId(e.target.value)}>
+        <NativeSelect id="fl-member" value={memberId} onChange={(e) => {
+          setMemberId(e.target.value);
+          if (e.target.value === guarantorId) setGuarantorId("");
+        }}>
           <option value="">{t("upad.chooseMember")}</option>
           {members.map((m) => (
             <option key={m._id} value={m._id}>
@@ -125,6 +134,12 @@ function Form({ members, accounts, defaultRate, defaultMemberId, installments, i
             ))}
           </NativeSelect>
         </Field>
+      )}
+      {guarantorMode !== "off" && (
+        <div className="flex flex-col gap-1.5">
+          <GuarantorSelect id="fl-guar" value={guarantorId} onChange={setGuarantorId} members={members.filter((m) => m._id !== memberId)} label={t(guarantorMode === "required" ? "guar.guarantor" : "guar.whoOpt")} none={t(guarantorMode === "required" ? "guar.pick" : "guar.nobody")} />
+          <p className="text-xs text-muted-foreground">{t("guar.giveNote")}</p>
+        </div>
       )}
       <MoreOptions bare icon={<NotebookPen />} title={t("common.noteOptional")}>
         <Field label={t("common.noteOptional")} htmlFor="fl-note" className="sm:col-span-2">

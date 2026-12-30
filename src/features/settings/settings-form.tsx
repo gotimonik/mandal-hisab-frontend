@@ -51,6 +51,7 @@ interface V {
   loanDueDay: number;
   upadInterestBy: "month" | "days";
   allowUpadRequests: boolean;
+  upadGuarantor: "off" | "optional" | "required";
   upadInstallmentsOn: boolean;
   upadInstallmentCount: number;
   upadInstallmentMin: string;
@@ -101,6 +102,7 @@ export function SettingsForm({ org, upiAccounts = [] }: { org: Org; upiAccounts?
       loanDueDay: s.fundLoans.dueDay,
       upadInterestBy: s.fundLoans.interestBy ?? "month",
       allowUpadRequests: s.fundLoans.allowMemberRequests ?? true,
+      upadGuarantor: s.fundLoans.guarantor ?? "off",
       upadInstallmentsOn: !!s.fundLoans.installments?.enabled,
       upadInstallmentCount: s.fundLoans.installments?.count ?? 10,
       upadInstallmentMin: paiseToRupeeInput(s.fundLoans.installments?.minAmountPaise ?? 0),
@@ -188,6 +190,7 @@ export function SettingsForm({ org, upiAccounts = [] }: { org: Org; upiAccounts?
               dueDay: Number(v.loanDueDay),
               allowMemberRequests: v.allowUpadRequests,
               interestBy: v.upadInterestBy,
+              guarantor: v.upadGuarantor,
               installments: {
                 enabled: v.upadInstallmentsOn,
                 count: v.upadInstallmentsOn ? installmentCount : (s.fundLoans.installments?.count ?? 10),
@@ -294,6 +297,15 @@ export function SettingsForm({ org, upiAccounts = [] }: { org: Org; upiAccounts?
               <Checkbox checked={form.watch("allowUpadRequests")} onCheckedChange={(c) => form.setValue("allowUpadRequests", !!c)} />
               <span>{t("setf.money.allowReq")}</span>
             </label>
+            <div className="sm:col-span-2">
+              <Field label={t("guar.setLabel")} htmlFor="o-guar" hint={t("guar.setHint")}>
+                <NativeSelect id="o-guar" {...form.register("upadGuarantor")}>
+                  <option value="off">{t("guar.setOff")}</option>
+                  <option value="optional">{t("guar.setOptional")}</option>
+                  <option value="required">{t("guar.setRequired")}</option>
+                </NativeSelect>
+              </Field>
+            </div>
             <div className="flex flex-col gap-3 rounded-2xl bg-muted/50 px-3 py-2.5 text-sm sm:col-span-2">
               <label className="flex items-start gap-2.5">
                 <Checkbox checked={form.watch("upadInstallmentsOn")} onCheckedChange={(c) => form.setValue("upadInstallmentsOn", !!c)} />

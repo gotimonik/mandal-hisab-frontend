@@ -1,7 +1,7 @@
 import { MoreMenu } from "@/components/app/more-menu";
 import Link from "next/link";
 import { api } from "@/lib/server/api";
-import { can, getOrg, getMoney } from "@/lib/server/data";
+import { can, getActiveMembers, getOrg, getMoney } from "@/lib/server/data";
 import type { FundLoan, UpadInstallmentNow, UpadInstallmentRow } from "@/lib/types";
 import { PageHeader } from "@/components/app/page-header";
 import { SummaryBand } from "@/components/app/summary-band";
@@ -18,6 +18,7 @@ import { CalendarDays, CalendarRange, HandCoins, Receipt, PencilLine, Ban, Trash
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { StartInstallmentsDialog } from "@/features/fund-loans/start-installments-dialog";
 import { EditLoanDialog } from "@/features/fund-loans/edit-loan-dialog";
+import { GuarantorDialog } from "@/features/guarantor/pick-guarantor";
 import { EraseButton } from "@/features/transactions/erase";
 
 export const metadata = { title: "Upad" };
@@ -84,6 +85,9 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
   const live = org.status === "active";
   const latestValid = payments.find((p) => p.status === "valid");
   const staffView = can(org, "members.view");
+  const gMode = org.settings.fundLoans.guarantor ?? "off";
+  const canGuarantor = staffView && live && l.status === "active" && can(org, "withdrawals.record") && (gMode !== "off" || !!l.guarantor);
+  const people = canGuarantor ? await getActiveMembers(orgId) : [];
   const canErase = staffView && can(org, "transactions.adjust") && live;
   const CARD = "rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06]";
   const months = (p: Payment) => [p.allocations.length ? p.allocations.map((a) => monthName(a.period)).join(", ") : "", p.recordedByName ? t("upd.by", { name: p.recordedByName }) : ""].filter(Boolean).join(" · ");
@@ -113,12 +117,23 @@ export default async function FundLoanPage({ params }: PageProps<"/org/[orgId]/f
           <>
             <Money paise={l.principalPaise} /> {t("upd.given", { date: formatDate(l.date), rate: l.monthlyRate })} · <StatusBadge status={l.status} />
             {l.note ? ` · ${l.note}` : ""}
+            {l.guarantor && <span className="block">{t("guar.is", { name: l.guarantor.name })} · {t(l.guarantor.agreedInApp ? "guar.agreedApp" : "guar.byAdmin")}</span>}
           </>
         }
         actions={
           <>
             {staffView && l.status === "active" && can(org, "payments.record") && live && (
               <LoanPaymentDialog size="default" methods={org.settings.paymentMethods} loanId={l._id} number={l.number} memberName={l.member?.name ?? "member"} interestDuePaise={l.interestDuePaise} outstandingPaise={l.outstandingPaise} installmentDuePaise={inst?.duePaise ?? 0} />
+            )}
+            {canGuarantor && (
+              <GuarantorDialog
+                path={`/orgs/${orgId}/fund-loans/${l._id}/guarantor`}
+                members={people.filter((m) => m._id !== l.memberId).map((m) => ({ _id: m._id, name: m.name }))}
+                current={l.guarantor?.memberId}
+                canClear={gMode !== "required" && !!l.guarantor}
+                trigger={t(l.guarantor ? "guar.change" : "guar.name")}
+                note={t("guar.giveNote")}
+              />
             )}
             <MoreMenu
               items={[

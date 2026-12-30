@@ -10,6 +10,9 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { RequestUpadDialog } from "@/features/fund-loans/request-upad-dialog";
 import { getMyMember, MyFrame, NotLinked, Rows } from "@/features/my/frame";
 import { PaymentRequestDialog } from "@/features/my/payment-request";
+import { GuarantorChip } from "@/features/guarantor/chip";
+import { MyGuarantees } from "@/features/guarantor/my-guarantees";
+import { GuarantorDialog } from "@/features/guarantor/pick-guarantor";
 import { ReadyChip } from "@/features/fund-loans/ready-chip";
 import { formatDate, formatDayOf } from "@/lib/format";
 import { getT } from "@/i18n/server";
@@ -49,7 +52,7 @@ export default async function MyUpadPage({ params, searchParams }: PageProps<"/o
         {(live && x.activeLoans > 0) || canRequest ? (
           <div className="mt-4 flex flex-wrap gap-2 [&_button]:h-11">
             {live && x.activeLoans > 0 && <PaymentRequestDialog methods={org.settings.paymentMethods} purpose="upad" label={t("mine.payUpad")} triggerClassName="bg-gold font-bold text-gold-foreground hover:bg-gold/90" />}
-            {canRequest && <RequestUpadDialog availablePaise={reqs.availablePaise} upadOutPaise={reqs.upadOutPaise} waiting={reqs.waiting} defaultOpen={sp.new === "1"} />}
+            {canRequest && <RequestUpadDialog availablePaise={reqs.availablePaise} upadOutPaise={reqs.upadOutPaise} waiting={reqs.waiting} guarantorMode={reqs.guarantorMode} defaultOpen={sp.new === "1"} />}
           </div>
         ) : null}
         <p className="mt-3 text-xs text-white/85">
@@ -57,6 +60,8 @@ export default async function MyUpadPage({ params, searchParams }: PageProps<"/o
         </p>
       </section>
       {advance > 0 && <p className="mb-4 rounded-2xl bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-800 ring-1 ring-emerald-500/25">{t("pay.advanceYou", { amount: money.fmt(advance) })}</p>}
+
+      <MyGuarantees orgId={orgId} money={money} live={live} />
 
       {/* the request that waits: its place in the queue, and when its turn can come */}
       {waiting?.queue && (
@@ -70,6 +75,12 @@ export default async function MyUpadPage({ params, searchParams }: PageProps<"/o
           </div>
           <ReadyChip q={waiting.queue} t={t} className="mt-3" />
           {!waiting.queue.readyNow && waiting.queue.readyOn && <p className="mt-1.5 text-xs text-muted-foreground">{t("uq.guide")}</p>}
+          {reqs.guarantorMode && reqs.guarantorMode !== "off" && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+              {waiting.guarantor ? <GuarantorChip g={waiting.guarantor} t={t} /> : <span className="text-sm">{t(reqs.guarantorMode === "required" ? "guar.needOne" : "guar.noneYet")}</span>}
+              {live && waiting.guarantor?.status !== "agreed" && <GuarantorDialog path={`/orgs/${orgId}/me/upad-requests/${waiting._id}/guarantor`} current={waiting.guarantor?.memberId} trigger={t(waiting.guarantor ? "guar.askOther" : "guar.name")} variant="ghost" note={t("guar.askNote")} />}
+            </div>
+          )}
           {(waiting.passedBy ?? []).map((p) => (
             <p key={p.at} className="mt-2.5 rounded-xl bg-amber-500/10 px-3 py-2 text-[13px] text-warning-ink">
               <b>{t("uq.passed", { date: formatDayOf(p.at) })}</b>
@@ -135,6 +146,7 @@ export default async function MyUpadPage({ params, searchParams }: PageProps<"/o
                       <span className="block text-lg leading-tight font-bold tabular-nums">{money.short(l.outstandingPaise)}</span>
                       <span className="block text-xs text-muted-foreground">
                         {t("my.rateMonth", { rate: l.monthlyRate })} · {t("mine.since", { date: formatDate(l.date) })} · {l.number}
+                        {l.guarantor && <> · {t("guar.is", { name: l.guarantor.name })}</>}
                       </span>
                     </span>
                     {l.status !== "active" && <StatusBadge status={l.status} />}

@@ -16,6 +16,8 @@ import { GiveLoanDialog } from "@/features/fund-loans/give-loan-dialog";
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { ReceiveInterestDialog } from "@/features/fund-loans/receive-interest-dialog";
 import { MoveUpDialog } from "@/features/fund-loans/move-up-dialog";
+import { GuarantorChip } from "@/features/guarantor/chip";
+import { GuarantorDialog } from "@/features/guarantor/pick-guarantor";
 import { ReadyChip } from "@/features/fund-loans/ready-chip";
 import { ApproveRequestDialog } from "@/features/fund-loans/approve-request-dialog";
 import { ActionButton } from "@/components/app/action-button";
@@ -57,6 +59,7 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
     can(org, "payments.view") ? api<UpadPaymentClaim[]>(`/orgs/${orgId}/upad-payments`) : Promise.resolve([] as UpadPaymentClaim[]),
   ]);
   const canVerify = can(org, "payments.verify") && live;
+  const gMode = org.settings.fundLoans.guarantor ?? "off";
   const t = data.totals;
   const { t: tr } = await getT();
   return (
@@ -73,6 +76,7 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
                 defaultRate={data.defaultMonthlyRate}
                 installments={data.installments}
                 interestCycle={data.interestCycle}
+                guarantorMode={gMode}
                 defaultOpen={sp.new === "1"}
               />
             ) : null}
@@ -186,6 +190,8 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
                       {r.moved && <p className="mt-0.5 text-[13px] text-warning-ink">{tr("uq.moved", { from: r.moved.from, to: r.moved.to, reason: r.moved.reason })}</p>}
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {r.queue ? <ReadyChip q={r.queue} t={tr} /> : !r.withinAvailable && <span className="text-xs text-destructive">{tr("upad.moreThanCash")}</span>}
+                        {r.guarantor && <GuarantorChip g={r.guarantor} t={tr} />}
+                        {!r.guarantor && gMode === "required" && <span className="rounded-full bg-amber-500/12 px-2 py-1 text-xs font-semibold text-warning-ink">{tr("guar.needOne")}</span>}
                         {r.via === "link" && (
                           <span title={tr("upad.viaLinkHint")} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
                             <Link2 className="size-3" /> {tr("upad.viaLink")}
@@ -199,8 +205,18 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
                       <ActionButton path={`/orgs/${orgId}/upad-requests/${r._id}/reject`} size="sm" variant="ghost" className="text-destructive" successMessage={tr("upad.reqRejected")} confirm={{ title: tr("upad.rejectReqConfirm", { name }), reason: "required", reasonLabel: tr("upad.reasonShown"), destructive: true, confirmLabel: tr("common.reject") }}>
                         {tr("common.reject")}
                       </ActionButton>
+                      {gMode !== "off" && r.guarantor?.status !== "agreed" && (
+                        <GuarantorDialog
+                          path={`/orgs/${orgId}/upad-requests/${r._id}/guarantor`}
+                          members={members.filter((m) => m._id !== r.memberId).map((m) => ({ _id: m._id, name: m.name }))}
+                          current={r.guarantor?.memberId}
+                          trigger={tr(r.guarantor && r.guarantor.status === "asked" && r.guarantor.usesApp === false ? "guar.note" : r.guarantor ? "guar.change" : "guar.name")}
+                          variant="ghost"
+                          note={tr("guar.adminNote")}
+                        />
+                      )}
                       {i > 0 && r.queue && <MoveUpDialog requestId={r._id} name={name} before={before} />}
-                      <ApproveRequestDialog requestId={r._id} memberName={name} amountPaise={r.amountPaise} defaultRate={data.defaultMonthlyRate} installments={data.installments} earlier={r.queue ? before : []} />
+                      <ApproveRequestDialog requestId={r._id} memberName={name} amountPaise={r.amountPaise} defaultRate={data.defaultMonthlyRate} installments={data.installments} earlier={r.queue ? before : []} guarantorNote={gMode === "required" && r.guarantor?.status !== "agreed" ? "needed" : r.guarantor?.status === "asked" ? "waiting" : undefined} />
                     </div>
                   )}
                 </li>

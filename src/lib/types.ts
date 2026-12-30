@@ -95,6 +95,8 @@ export interface OrgSettings {
     allowMemberRequests: boolean;
     /** upad interest: whole calendar months (default) or by the day on the Mandal's cycle of hapta due dates */
     interestBy?: "month" | "days";
+    /** another member stands guarantor: not used, may be named, or must agree before upad is given */
+    guarantor?: GuarantorMode;
     /** every new upad is returned in `count` equal monthly installments (with the interest) */
     installments?: { enabled: boolean; count: number; minAmountPaise?: number };
   };
@@ -564,6 +566,8 @@ export interface FundLoan {
   date: string;
   firstInterestMonth: string;
   note?: string;
+  /** who stands guarantor; agreedInApp false: put down by an admin */
+  guarantor?: { memberId: string; name: string; agreedInApp: boolean } | null;
   status: "active" | "closed" | "cancelled";
   cancelReason?: string;
   interestDuePaise: number;
@@ -648,9 +652,20 @@ export interface UpadRequest {
   withinAvailable?: boolean;
   /** its place among the waiting requests (missing from an API not updated yet) */
   queue?: QueuePlace | null;
+  guarantor?: GuarantorAsk | null;
   moved?: { from: number; to: number; reason: string; byName: string; at: string } | null;
   /** each time someone was put before it */
   passedBy?: { at: string; reason: string; byName: string }[];
+}
+export type GuarantorMode = "off" | "optional" | "required";
+export interface GuarantorAsk {
+  memberId: string;
+  name: string;
+  status: "asked" | "agreed" | "declined";
+  /** the admin noted the answer of someone without a login */
+  noted: boolean;
+  /** (admin's list) they have a login, so they answer in the app themselves */
+  usesApp?: boolean;
 }
 export interface QueuePlace {
   place: number;
@@ -674,6 +689,7 @@ export interface MyUpadRequests {
   upadOutPaise?: number;
   fundPaise?: number;
   allowRequests: boolean;
+  guarantorMode?: GuarantorMode;
   linked: boolean;
 }
 

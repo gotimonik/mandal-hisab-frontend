@@ -12,6 +12,7 @@ import { PushStatus } from "@/components/app/push-status";
 import { WhatsNew } from "@/components/app/whats-new";
 import { StatusBadge } from "@/components/app/status-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { GuarantorAsked } from "@/features/guarantor/my-guarantees";
 import { VoteWaiting } from "@/features/votes/vote-waiting";
 import { NextMeeting } from "@/features/meetings/next-meeting";
 import { Rows } from "@/features/my/frame";
@@ -139,6 +140,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
       {live && (
         <Suspense fallback={null}>
           <VoteWaiting orgId={orgId} className="mb-3" />
+          <GuarantorAsked orgId={orgId} className="mb-3" />
         </Suspense>
       )}
 
