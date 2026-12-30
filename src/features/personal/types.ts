@@ -67,6 +67,8 @@ export interface PEntry {
   mandal: { organizationId: string; name: string | null; kind: string; part: "main" | "spend" } | null;
   /** made by an udhar entry that named a wallet: changed only on the Udhar page */
   udhar?: { personId: string; lineId: string } | null;
+  /** who added it, in a family book (null: the book's owner) */
+  by?: string | null;
   /** a scanned bill kept with the entry */
   bill?: PBill | null;
 }

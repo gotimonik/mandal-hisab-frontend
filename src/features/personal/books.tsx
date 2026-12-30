@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { BookOpen, Check, CheckCircle2, ChevronDown, Loader2, Plus, RotateCcw, Settings2, Trash2 } from "lucide-react";
+import { BookOpen, Check, CheckCircle2, ChevronDown, Loader2, Plus, RotateCcw, Settings2, Trash2, UsersRound } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ export interface PBook {
   _id: string;
   name: string;
   isMain: boolean;
+  shared?: boolean;
+  mine?: boolean;
 }
 export interface BookList {
   activeId: string;
@@ -76,7 +78,7 @@ function Switcher({ list, t }: { list: BookList; t: ReturnType<typeof useT> }) {
         <DropdownMenu>
           <DropdownMenuTrigger aria-label={t("ph.books.switch")} className="flex h-12 max-w-full shrink-0 items-center gap-2.5 rounded-2xl bg-card p-1 pr-3.5 text-[15px] ring-1 ring-border transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-              {pending ? <Loader2 className="size-[18px] animate-spin" /> : <BookOpen className="size-[18px]" />}
+              {pending ? <Loader2 className="size-[18px] animate-spin" /> : active.shared ? <UsersRound className="size-[18px]" /> : <BookOpen className="size-[18px]" />}
             </span>
             <span className="truncate font-semibold">{bookName(t, active)}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
@@ -86,7 +88,7 @@ function Switcher({ list, t }: { list: BookList; t: ReturnType<typeof useT> }) {
               <DropdownMenuLabel>{t("ph.books.title")}</DropdownMenuLabel>
               {list.books.map((b) => (
                 <DropdownMenuItem key={b._id} onClick={() => b._id !== active._id && go(b)}>
-                  <BookOpen />
+                  {b.shared ? <UsersRound /> : <BookOpen />}
                   <span className="min-w-0 flex-1 truncate">{bookName(t, b)}</span>
                   {b.isMain && <span className="text-[10px] font-semibold text-muted-foreground uppercase">{t("ph.books.main")}</span>}
                   {b._id === active._id && <Check />}
@@ -189,12 +191,12 @@ function Manager({ list }: { list: BookList }) {
         {list.books.map((b) => (
           <li key={b._id} className={cn("rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06]", b._id === list.activeId && "ring-2 ring-emerald-500/40")}>
             <div className="flex items-center gap-3">
-              <IconChip tone={b.isMain ? "emerald" : "sky"}>
-                <BookOpen />
+              <IconChip tone={b.isMain ? "emerald" : b.shared ? "rose" : "sky"}>
+                {b.shared ? <UsersRound /> : <BookOpen />}
               </IconChip>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{bookName(t, b)}</p>
-                <p className="text-xs text-muted-foreground">{b.isMain ? t("ph.books.mainNote") : t("ph.books.extraNote")}</p>
+                <p className="text-xs text-muted-foreground">{b.isMain ? t("ph.books.mainNote") : b.shared ? t(b.mine === false ? "fam.joinedNote" : "fam.sharedNote") : t("ph.books.extraNote")}</p>
               </div>
               {b._id === list.activeId ? (
                 <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">{t("ph.books.current")}</span>
@@ -204,11 +206,11 @@ function Manager({ list }: { list: BookList }) {
                 </Button>
               )}
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5 pl-[3.25rem]">
+            {b.mine !== false && <div className="mt-2 flex flex-wrap gap-1.5 pl-[3.25rem]">
               <RenameBook book={b} />
               <ResetBook book={b} active={b._id === list.activeId} />
               {!b.isMain && <DeleteBook book={b} />}
-            </div>
+            </div>}
           </li>
         ))}
       </ul>
@@ -302,7 +304,7 @@ function ResetBook({ book, active }: { book: PBook; active: boolean }) {
             </IconChip>
             <div className="flex min-w-0 flex-col gap-1">
               <DialogTitle>{t("ph.books.resetTitle", { name: book.name })}</DialogTitle>
-              <DialogDescription>{t("ph.books.resetDesc")}</DialogDescription>
+              <DialogDescription>{t("ph.books.resetDesc")} {book.shared && t("fam.resetToo")}</DialogDescription>
             </div>
           </DialogHeader>
           <ul className="grid gap-1.5 rounded-2xl bg-muted/60 p-3 text-sm">
@@ -377,7 +379,7 @@ function DeleteBook({ book }: { book: PBook }) {
             </IconChip>
             <div className="flex min-w-0 flex-col gap-1">
               <DialogTitle>{t("ph.books.deleteTitle", { name: book.name })}</DialogTitle>
-              <DialogDescription>{t("ph.books.deleteDesc")}</DialogDescription>
+              <DialogDescription>{t("ph.books.deleteDesc")} {book.shared && t("fam.deleteToo")}</DialogDescription>
             </div>
           </DialogHeader>
           <form

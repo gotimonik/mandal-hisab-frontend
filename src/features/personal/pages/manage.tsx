@@ -26,6 +26,7 @@ import { overview } from "../offline/model";
 import { entryList, summary } from "../offline/local";
 import { OfflineGate } from "../offline/personal-offline";
 import { localMutate } from "../offline/store";
+import { isJoined } from "../family-rules";
 import { NudgeControl } from "../month-card";
 import { WeeklyToggle } from "../week";
 import { LocalPagination, useIdFromPath, useLocal } from "../offline/ui";
@@ -406,7 +407,9 @@ function Budgets() {
   const spent = new Map(o.spending.filter((r) => r.category).map((r) => [r.category!._id, r.totalPaise]));
   const cats = book.categories.filter((k) => k.kind === "expense" && !k.isArchived);
   const withBudget = cats.filter((k) => k.monthlyBudgetPaise);
-  const without = cats.filter((k) => !k.monthlyBudgetPaise);
+  // a family book someone else owns: its budgets are only shown
+  const joined = isJoined(book.family, book.user);
+  const without = joined ? [] : cats.filter((k) => !k.monthlyBudgetPaise);
   return (
     <>
       <PageHeader title={t("ph.tabs.budgets")} description={t("ph.budgetsPage.desc", { month: monthName(lang, o.month) })} />
@@ -418,7 +421,7 @@ function Budgets() {
             </IconChip>
             <div className="min-w-0">
               <h2 className="font-semibold">{t("ph.settings.overall")}</h2>
-              <p className="text-sm text-muted-foreground">{t("ph.settings.overallDesc")}</p>
+              <p className="text-sm text-muted-foreground">{joined ? (o.overallBudget ? null : t("fam.noBudget")) : t("ph.settings.overallDesc")}</p>
             </div>
           </div>
           {o.overallBudget && (
@@ -441,7 +444,7 @@ function Budgets() {
         <Card>
           <SectionTitle>{t("ph.budgetsPage.categoryBudgets")}</SectionTitle>
           {withBudget.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("ph.budgetsPage.noneYet")}</p>
+            <p className="text-sm text-muted-foreground">{t(joined ? "fam.noBudget" : "ph.budgetsPage.noneYet")}</p>
           ) : (
             <ul className="flex flex-col gap-4">
               {withBudget.map((k) => (

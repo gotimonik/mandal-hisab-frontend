@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { canChange } from "../family-rules";
 import { PageHeader } from "@/components/app/page-header";
 import { FilterBar, FilterField } from "@/components/app/filter-bar";
 import { NativeSelect } from "@/components/app/native-select";
@@ -239,14 +240,14 @@ function Entries() {
   const sp = useSearchParams();
   const { book, entries, forms, today } = useLocal();
   const str = (k: string) => sp.get(k) ?? "";
-  const f = { from: str("from"), to: str("to"), type: str("type"), walletId: str("walletId"), categoryId: str("categoryId"), q: str("q") };
+  const f = { from: str("from"), to: str("to"), type: str("type"), walletId: str("walletId"), categoryId: str("categoryId"), by: str("by"), q: str("q") };
   // a month at a time, this one first; looking for something (dates, a wallet, words) looks in all of them
-  const picked = !!(f.from || f.to || f.walletId || f.categoryId || f.q);
+  const picked = !!(f.from || f.to || f.walletId || f.categoryId || f.by || f.q);
   const monthParam = str("month");
   const month = picked || monthParam === "all" ? null : /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : today.slice(0, 7);
   const range = month ? monthRange(month) : null;
   const catWords = useMemo(() => new Map(book.categories.map((k) => [k._id, categoryName(t, k)])), [book.categories, t]);
-  const filter: EntryFilter = { words: (e) => (e.categoryId ? (catWords.get(e.categoryId) ?? "") : ""), from: range ? range.start : DATE.test(f.from) ? f.from : undefined, to: range ? range.end : DATE.test(f.to) ? f.to : undefined, type: (f.type as EntryType | "mandal" | "") || undefined, walletId: f.walletId || undefined, categoryId: f.categoryId || undefined, q: f.q || undefined };
+  const filter: EntryFilter = { words: (e) => (e.categoryId ? (catWords.get(e.categoryId) ?? "") : ""), from: range ? range.start : DATE.test(f.from) ? f.from : undefined, to: range ? range.end : DATE.test(f.to) ? f.to : undefined, type: (f.type as EntryType | "mandal" | "") || undefined, walletId: f.walletId || undefined, categoryId: f.categoryId || undefined, by: f.by || undefined, q: f.q || undefined };
   const page = Math.max(1, Number(str("page")) || 1);
   const query = sp.toString();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -255,7 +256,7 @@ function Entries() {
   const [selecting, setSelecting] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [confirm, setConfirm] = useState(false);
-  const pickable = (e: PEntry) => !e.mandal && !e.udhar;
+  const pickable = (e: PEntry) => !e.mandal && !e.udhar && canChange(e, book.family, book.user);
   const toggle = (id: string) =>
     setSel((s) => {
       const n = new Set(s);
@@ -345,6 +346,18 @@ function Entries() {
             ))}
           </NativeSelect>
         </FilterField>
+        {book.family && (
+          <FilterField label={t("fam.who")}>
+            <NativeSelect name="by" defaultValue={f.by}>
+              <option value="">{t("fam.everyone")}</option>
+              {[...book.family.people, ...book.family.past].map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p._id === book.user ? t("fam.you") : p.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FilterField>
+        )}
         {book.wallets.length > 1 && (
           <FilterField label={t("ph.list.wallet")}>
             <NativeSelect name="walletId" defaultValue={f.walletId}>

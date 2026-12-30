@@ -25,6 +25,7 @@ import { getAll, write, STORES } from "./idb";
 import { bookFromPayload, checkEntry, newObjectId, rupeesToPaise, type BookData, type EntryInput, type RawEntry, type SyncPayload } from "./model";
 import { applyBookRequest, applyRequest, newBookData, type Body, type BookList, type MsgKey } from "./local";
 import { keptBill } from "./bills";
+import { canChange } from "../family-rules";
 
 /** The "user" of a hisab kept on this device without an account. */
 export const GUEST = "guest";
@@ -217,8 +218,26 @@ export function startPersonalOffline(opts: { guest?: boolean } = {}) {
   if (started === "user") return;
   started = "user";
   set({ online: navigator.onLine !== false });
-  const p = readPointer();
+  const asked = takeAskedBook();
+  let p = readPointer();
+  if (p && p.user !== GUEST && asked) p = { user: p.user, bookId: asked };
   void (p ? load(p.user, p.bookId) : Promise.resolve()).then(() => syncPersonal());
+}
+
+/**
+ * A link for one book (a notification from "Office", a family book just joined: /personal?book=…):
+ * src/proxy.ts leaves the book in a short-lived cookie, and this device goes to it once.
+ */
+function takeAskedBook(): string | null {
+  const id = /(?:^|; )mh_open_book=([a-f0-9]{24})(?:;|$)/.exec(document.cookie)?.[1] ?? null;
+  if (id) document.cookie = "mh_open_book=; path=/; max-age=0";
+  return id;
+}
+/** The same, for a link opened while Personal Hisab is already running. */
+export function openAskedBook() {
+  if (started !== "user" || !state.user) return;
+  const id = takeAskedBook();
+  if (id) void switchBook(id);
 }
 
 /** No account: open this device's hisab, or start one (a main book with the usual wallets and categories). */
@@ -400,12 +419,16 @@ export async function switchBook(bookId: string) {
 
 /** The server remembers this device's book too (for bills and anything it draws); offline that waits for the next sync. */
 let cookieStale = false;
+/** the book the server was last told about */
+let cookieBook: string | null = null;
 async function rememberOnServer() {
   if (isGuest()) return;
   const main = state.books?.books.find((b) => b.isMain)?._id ?? state.user;
   if (!state.bookId || !main) return;
   try {
-    await selectBook(state.bookId, main);
+    const id = state.bookId;
+    await selectBook(id, main);
+    cookieBook = id;
     cookieStale = false;
   } catch {
     cookieStale = true;
@@ -493,7 +516,7 @@ export function addEntry(v: EntryInput, idempotencyKey: string): string {
   const bad = checkEntry(book, v);
   if (bad) throw new EntryCheckError(bad);
   const id = newObjectId();
-  const entry: RawEntry = { _id: id, type: v.type, amountPaise: rupeesToPaise(v.amount), date: v.date, walletId: v.walletId, toWalletId: v.type === "transfer" ? v.toWalletId : null, categoryId: v.type === "transfer" ? null : v.categoryId, note: v.note?.trim() || null, bill: v.bill ?? null, source: null, createdAt: new Date().toISOString() };
+  const entry: RawEntry = { _id: id, type: v.type, amountPaise: rupeesToPaise(v.amount), date: v.date, walletId: v.walletId, toWalletId: v.type === "transfer" ? v.toWalletId : null, categoryId: v.type === "transfer" ? null : v.categoryId, note: v.note?.trim() || null, bill: v.bill ?? null, source: null, by: user, createdAt: new Date().toISOString() };
   const op: Op = { seq: nextSeq(), user, bookId, kind: "create", entryId: id, body: { ...entryBody(v), id, idempotencyKey }, entry, at: entry.createdAt };
   const next = new Map(entryMap).set(id, entry);
   commit(next, [...state.ops, op], [entry], [], [op], []);
@@ -506,7 +529,7 @@ export function editEntry(id: string, v: EntryInput) {
   const existing = entryMap.get(id);
   if (!existing) throw new Error("Entry not found");
   // udhar's wallet entries are changed on the Udhar page
-  if (existing.udhar) throw new Error("Entry not found");
+  if (existing.udhar || !canChange(existing, book.family, user)) throw new Error("Entry not found");
   const bad = checkEntry(book, v, existing);
   if (bad) throw new EntryCheckError(bad);
   const entry: RawEntry = { ...existing, type: v.type, amountPaise: rupeesToPaise(v.amount), date: v.date, walletId: v.walletId, toWalletId: v.type === "transfer" ? v.toWalletId : null, categoryId: v.type === "transfer" ? null : v.categoryId, note: v.note?.trim() || null, bill: v.bill === undefined ? existing.bill : v.bill };
@@ -545,9 +568,9 @@ export function editMandalEntry(id: string, v: { walletId: string; note?: string
 
 /** Delete an entry (works offline). One that was never sent just disappears. */
 export function deleteEntry(id: string) {
-  const { user, bookId } = need();
+  const { user, bookId, book } = need();
   const existing = entryMap.get(id);
-  if (!existing || existing.udhar) return; // udhar's wallet entries go from the Udhar page
+  if (!existing || existing.udhar || !canChange(existing, book.family, user)) return; // udhar's wallet entries go from the Udhar page
   // (an entry made by a request — a reminder marked paid — is deleted after that request goes)
   const mine = state.ops.filter((o) => o.entryId === id && o.bookId === bookId && o.kind !== "req" && open(o));
   const neverSent = mine.some((o) => o.kind === "create");
@@ -577,6 +600,7 @@ export function personalRequest(req: { path: string; method?: "POST" | "PATCH" |
   const { user, bookId, book } = need();
   const r = applyRequest({ book, entries: state.entries }, { path: req.path, method, body: req.body }, todayISO());
   if (!r.ok) return { ok: false, error: tr(r.error) };
+  if (r.addEntry) r.addEntry = { ...r.addEntry, by: user };
   const op: Op = { seq: nextSeq(), user, bookId, kind: "req", entryId: r.addEntry?._id ?? "", body: r.body, req: { path: req.path, method }, title: r.title, amountPaise: r.amountPaise, at: new Date().toISOString() };
   set({ book: r.book, ops: [...state.ops, op] });
   void putBook(r.book);
@@ -874,6 +898,13 @@ async function apply(p: SyncPayload): Promise<void> {
     if (r.ok) books = r.list;
   }
   books = { ...books, activeId: p.book.id };
+  // a book this person isn't in any more (removed from a family book, deleted elsewhere): its copy goes.
+  // Changes still waiting for it are sent, refused, and shown as not saved.
+  const gone = state.user === p.user ? (state.books?.books ?? []).filter((b) => !books.books.some((x) => x._id === b._id)) : [];
+  for (const b of gone) {
+    memory.delete(bookKey(p.user, b._id));
+    void save([{ store: STORES.books, del: [bookKey(p.user, b._id)] }, { store: STORES.entries, clearPrefix: `${bookKey(p.user, b._id)}|` }]);
+  }
   const before = entryMap;
   setEntries(map);
   set({ book, books, ready: true, failed: null });
@@ -906,7 +937,9 @@ async function refresh() {
       if (!p) return;
     }
   } else writePointer({ user: p.user, bookId: p.book.id });
+  const moved = cookieBook !== p.book.id;
   await apply(p);
+  if (moved) await rememberOnServer();
   // a hisab made on this device without an account: it's this person's now
   if (await claimGuest(p.user)) again = true;
   if (sameUser !== p.user) void forgetUsersExcept(p.user);

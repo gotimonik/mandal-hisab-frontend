@@ -7,6 +7,7 @@
 import type { CategoryTotal, EntryType, MandalSync, Overview, PBill, PCategory, PEntry, PWallet, PWalletWithBalance, ReminderList } from "../types";
 import type { HouseholdCalc, HouseholdKind, HouseholdUnit } from "./household";
 import type { BookList, RawReminder } from "./local";
+import type { Family } from "../family-rules";
 
 /** An entry as the sync endpoint sends it: ids, not nested wallets / categories. */
 export interface RawEntry {
@@ -22,6 +23,8 @@ export interface RawEntry {
   source: { organizationId: string; kind: string; part: "main" | "spend" } | null;
   /** made by an udhar entry that named a wallet (money in / out, not income or spending) */
   udhar?: { personId: string; lineId: string } | null;
+  /** who added it, in a family book (null: the book's owner) */
+  by?: string | null;
   createdAt: string;
 }
 
@@ -126,7 +129,7 @@ export interface SyncPayload {
   serverTime: string;
   full: boolean;
   user: string;
-  book: { id: string; name: string; isMain: boolean };
+  book: { id: string; name: string; isMain: boolean; family?: Family | null };
   person: string;
   wallets: SyncWallet[];
   categories: PCategory[];
@@ -152,6 +155,8 @@ export interface BookData {
   bookId: string;
   name: string;
   isMain: boolean;
+  /** shared with the family: who is in it */
+  family?: Family | null;
   person: string;
   /** server time of the last sync (null: never synced — the next pull is a full one) */
   serverTime: string | null;
@@ -176,6 +181,7 @@ export function bookFromPayload(p: SyncPayload, previous?: BookData | null): Boo
     bookId: p.book.id,
     name: p.book.name,
     isMain: p.book.isMain,
+    family: p.book.family ?? null,
     person: p.person,
     serverTime: p.serverTime,
     wallets: p.wallets,
@@ -251,6 +257,7 @@ export function toPEntry(e: RawEntry, l: Lookup): PEntry {
     category: k ? categoryOut(k) : null,
     mandal: e.source ? { organizationId: e.source.organizationId, name: l.mandalNames[e.source.organizationId] ?? null, kind: e.source.kind, part: e.source.part } : null,
     udhar: e.udhar ?? null,
+    by: e.by ?? null,
     bill: e.bill,
   };
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowDownToLine, ArrowLeftRight, ArrowUpFromLine, Building2, CalendarClock, Camera, CheckCircle2, ChevronDown, ExternalLink, FileText, HandCoins, Loader2, Mic, MicOff, Paperclip, Settings2, Star, Trash2, X } from "lucide-react";
 import { useSetDefault } from "./manage-dialogs";
+import { addedBy, canChange, personName } from "./family-rules";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -956,7 +957,13 @@ export function EntryRow({ entry, book, showDate = false }: { entry: PEntry; boo
   const look = TYPE_LOOK[entry.type];
   const ud = entry.udhar ?? null;
   const title = ud ? (entry.type === "out" ? t("ph.ud.entryGave") : t("ph.ud.entryGot")) : entry.mandal ? mandalLabel(t, entry.mandal) : entry.type === "transfer" ? t("ph.entry.transferLine", { from: walletName(t, entry.wallet), to: walletName(t, entry.toWallet) }) : categoryName(t, entry.category);
-  const sub = [showDate ? formatDate(entry.date) : null, entry.mandal ? (entry.mandal.name ?? t("ph.mandal.aMandal")) : null, ud ? (entry.note ?? "").replace(/^Udhar · /, "") : entry.note, entry.type !== "transfer" && book.wallets.filter((w) => !w.isArchived).length > 1 ? walletName(t, entry.wallet) : null].filter(Boolean).join(" · ");
+  const line = [showDate ? formatDate(entry.date) : null, entry.mandal ? (entry.mandal.name ?? t("ph.mandal.aMandal")) : null, ud ? (entry.note ?? "").replace(/^Udhar · /, "") : entry.note, entry.type !== "transfer" && book.wallets.filter((w) => !w.isArchived).length > 1 ? walletName(t, entry.wallet) : null].filter(Boolean).join(" · ");
+  const s = usePersonalStore();
+  const family = s.book?.family;
+  const mine = canChange(entry, family, s.user);
+  // a family book: who added it
+  const who = family ? (addedBy(entry, family) === s.user ? t("fam.you") : personName(family, addedBy(entry, family)) || t("fam.gone")) : null;
+  const sub = [who, line].filter(Boolean).join(" · ");
   if (hidden) return null;
   if (ud) {
     // udhar from a wallet: changed or removed on the person's Udhar page
@@ -976,7 +983,7 @@ export function EntryRow({ entry, book, showDate = false }: { entry: PEntry; boo
   return (
     <>
       {/* entries copied from a Mandal can't be deleted here (they follow the Mandal) */}
-      <SwipeRow onDelete={del} label={t("ph.entry.delete")} disabled={!!entry.mandal}>
+      <SwipeRow onDelete={del} label={t("ph.entry.delete")} disabled={!!entry.mandal || !mine}>
         <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-muted/60 active:bg-muted">
           <IconChip tone={entry.type === "transfer" ? look.tone : (entry.category?.tone ?? look.tone)} size="sm">
             {entry.type === "transfer" || entry.type === "in" || entry.type === "out" || (entry.mandal && !entry.category) ? look.icon : <CategoryIcon category={entry.category} />}
@@ -991,9 +998,26 @@ export function EntryRow({ entry, book, showDate = false }: { entry: PEntry; boo
           <EntryAmount entry={entry} />
         </button>
       </SwipeRow>
+      {!mine ? (
+        <EntryDialogShell open={open} onOpenChange={setOpen} title={title} description={t("fam.addedBy", { name: who ?? "" })} tone={look.tone} icon={look.icon}>
+          <dl className="grid gap-2 text-[15px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:font-semibold">
+            <div><dt>{t("fam.amount")}</dt><dd><EntryAmount entry={entry} /></dd></div>
+            <div><dt>{t("fam.date")}</dt><dd>{formatDate(entry.date)}</dd></div>
+            {entry.wallet && entry.type !== "transfer" && <div><dt>{t("ph.list.wallet")}</dt><dd>{walletName(t, entry.wallet)}</dd></div>}
+            {entry.note && <div><dt>{t("fam.note")}</dt><dd>{entry.note}</dd></div>}
+          </dl>
+          {entry.bill && (
+            <a href={`/api/personal-bill/${entry.bill._id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary">
+              <ExternalLink className="size-4" /> {t("ph.bill.view")}
+            </a>
+          )}
+          <p className="rounded-2xl bg-muted/60 p-3 text-sm text-muted-foreground">{t("fam.notYours")}</p>
+        </EntryDialogShell>
+      ) : (
       <EntryDialogShell open={open} onOpenChange={setOpen} title={entry.mandal ? t("ph.mandal.entryTitle") : t("ph.entry.edit")} description={entry.mandal ? t("ph.mandal.entryDesc") : t("ph.entry.editDesc")} tone={entry.mandal ? "violet" : look.tone} icon={entry.mandal ? <Building2 /> : look.icon}>
         {entry.mandal ? <MandalEntryForm book={book} entry={entry} onDone={() => setOpen(false)} /> : <EntryForm book={book} type={entry.type as ManualType} entry={entry} onDone={() => setOpen(false)} />}
       </EntryDialogShell>
+      )}
     </>
   );
 }

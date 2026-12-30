@@ -11,6 +11,7 @@
 import type { Tone } from "@/lib/tones";
 import type { CategoryTotal, EntryList, EntryType, PCategory, PEntry, PReminder, Repeat, ReminderList, Summary, UpiApp, WalletGoal, WalletKind } from "../types";
 import { byNewest, lookup, newObjectId, rupeesToPaise, toPEntry, type BookData, type RawEntry, type RawHousehold, type RawOccasion, type RawUdhar, type SyncWallet, udharBalance } from "./model";
+import { addedBy, isJoined, joinedMay } from "../family-rules";
 import { HOUSEHOLD_KINDS, HOUSEHOLD_UNITS, monthBill } from "./household";
 
 /* ------------------------------------------------------------------ books */
@@ -19,6 +20,10 @@ export interface PBook {
   _id: string;
   name: string;
   isMain: boolean;
+  /** a family book */
+  shared?: boolean;
+  /** false: a family book someone else owns */
+  mine?: boolean;
 }
 export interface BookList {
   activeId: string;
@@ -200,6 +205,8 @@ export interface EntryFilter {
   type?: EntryType | "mandal" | "";
   walletId?: string;
   categoryId?: string;
+  /** a family book: only what this person added */
+  by?: string;
   q?: string;
   /** what the search also looks in besides the note (the category's and wallet's names, in the person's language) */
   words?: (e: RawEntry) => string;
@@ -216,6 +223,7 @@ export function entryList(b: BookData, entries: RawEntry[], f: EntryFilter, page
         (!f.type || (f.type === "mandal" ? !!e.source : e.type === f.type)) &&
         (!f.walletId || e.walletId === f.walletId || e.toWalletId === f.walletId) &&
         (!f.categoryId || e.categoryId === f.categoryId) &&
+        (!f.by || (!!b.family && addedBy(e, b.family) === f.by)) &&
         (!q || `${e.note ?? ""} ${f.words?.(e) ?? ""}`.toLocaleLowerCase().includes(q) || (/^\d+(\.\d+)?$/.test(q) && e.amountPaise === rupeesToPaise(q))),
     )
     .sort(byNewest);
@@ -262,7 +270,7 @@ export interface Local {
 export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; dropEntryIds?: string[]; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
 
 /** Messages the device can refuse with (keys in phOff.*). */
-export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vWeeklyMain" | "vGoal" | "guestBook";
+export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vWeeklyMain" | "vFamilyOwner" | "vGoal" | "guestBook";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const paise = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? rupeesToPaise(v) : null);
@@ -696,6 +704,7 @@ export function applyRequest(l: Local, req: { path: string; method: string; body
   if (!m) return { ok: false, error: "vNotFound" };
   const [, what, id, action, sub] = m;
   const method = req.method.toUpperCase();
+  if (isJoined(l.book.family, l.book.user) && !joinedMay(method, what, id, action)) return { ok: false, error: "vFamilyOwner" };
   if (what === "wallets") return !id && method === "POST" ? walletCreate(l, body) : id && method === "PATCH" ? walletUpdate(l, id, body) : id && method === "DELETE" ? walletDelete(l, id) : { ok: false, error: "vNotFound" };
   if (what === "categories") return !id && method === "POST" ? categoryCreate(l, body) : id && method === "PATCH" ? categoryUpdate(l, id, body) : id && method === "DELETE" ? categoryDelete(l, id) : { ok: false, error: "vNotFound" };
   if (what === "settings" && method === "PATCH") return settingsUpdate(l, body);
@@ -737,6 +746,7 @@ export function applyBookRequest(list: BookList, req: { path: string; method: st
   }
   const book = list.books.find((b) => b._id === id);
   if (!id || !book) return { ok: false, error: "vNotFound" };
+  if (book.mine === false) return { ok: false, error: "vFamilyOwner" };
   if (method === "PATCH") {
     if (!name || name.length > 40) return { ok: false, error: "vBookName" };
     if (nameTaken(name, id)) return { ok: false, error: "vBookTaken" };

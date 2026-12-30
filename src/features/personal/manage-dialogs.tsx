@@ -10,7 +10,8 @@ import { NativeSelect } from "@/components/app/native-select";
 import { FormDialog, useDialogClose } from "@/components/app/form-dialog";
 import { ChoicePills, SubmitButton } from "@/components/app/form-bits";
 import { Button } from "@/components/ui/button";
-import { localMutate as apiMutate } from "./offline/store";
+import { localMutate as apiMutate, usePersonalStore } from "./offline/store";
+import { isJoined } from "./family-rules";
 import { optionalRupees, rupeesOrZero } from "@/lib/schemas";
 import { formatINR, paiseToRupeeInput } from "@/lib/format";
 import { TONE_CHIP, TONE_SOLID } from "@/lib/tones";
@@ -43,11 +44,18 @@ export function useSetDefault() {
   return { set, pending };
 }
 
+/** In a family book someone else owns: its wallets, categories and budgets are only shown. */
+function useJoined() {
+  const st = usePersonalStore();
+  return isJoined(st.book?.family, st.user);
+}
+
 export function DefaultButton({ field, id, isDefault }: { field: DefaultField; id: string; isDefault: boolean }) {
   const t = useT();
   const { set, pending } = useSetDefault();
   const menu = useRunFromMenu(() => set(field, isDefault ? null : id));
-  if (menu) return null;
+  const joined = useJoined();
+  if (menu || joined) return null;
   return (
     <Button variant="outline" size="sm" disabled={pending} aria-pressed={isDefault} onClick={() => set(field, isDefault ? null : id)} className={cn(isDefault && "text-amber-700 dark:text-amber-300")}>
       {pending ? <Loader2 className="animate-spin" /> : <Star className={cn(isDefault && "fill-current")} />}
@@ -126,6 +134,7 @@ function WalletForm({ wallet }: { wallet?: PWalletWithBalance }) {
 
 export function WalletDialog({ wallet, label }: { wallet?: PWalletWithBalance; label?: string }) {
   const t = useT();
+  if (useJoined()) return null;
   return (
     <FormDialog
       trigger={wallet ? (label ? <><Pencil /> {label}</> : <Pencil aria-label={t("ph.settings.editWallet")} />) : <><Plus /> {t("ph.settings.addWallet")}</>}
@@ -231,6 +240,7 @@ function IconOption({ name, tone, selected, onPick, small = false }: { name: str
 
 export function CategoryDialog({ category, kind = "expense", label, variant }: { category?: PCategory; kind?: "expense" | "income"; label?: string; variant?: "outline" | "ghost" | "default" }) {
   const t = useT();
+  if (useJoined()) return null;
   return (
     <FormDialog
       trigger={category ? (label ? <><Pencil /> {label}</> : <Pencil aria-label={t("ph.settings.editCategory")} />) : <><Plus /> {t("ph.settings.addCategory")}</>}
@@ -252,6 +262,7 @@ export function OverallBudgetForm({ budgetPaise, lastPaise = 0 }: { budgetPaise:
   const [value, setValue] = useState(budgetPaise ? paiseToRupeeInput(budgetPaise) : "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  if (useJoined()) return null;
   return (
     <form
       noValidate
@@ -288,6 +299,7 @@ export function BudgetAlertsToggle({ on }: { on: boolean }) {
   const t = useT();
   const [value, setValue] = useState(on);
   const [pending, start] = useTransition();
+  if (useJoined()) return null;
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-muted/40 p-3">
       <input

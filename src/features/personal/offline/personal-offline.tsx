@@ -18,7 +18,7 @@ import type { Book } from "../entry-dialog";
 import { BottomBar } from "../personal-nav";
 import type { AccountUser } from "@/components/app/account-menu";
 import { lookup, toPEntry } from "./model";
-import { GUEST, dismissOp, onGuestClaimed, onServerChanged, setOnline, setTranslator, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
+import { GUEST, dismissOp, onGuestClaimed, onServerChanged, openAskedBook, setOnline, setTranslator, startPersonalOffline, syncPersonal, usePersonalStore, type Op } from "./store";
 
 // (a new name when what is kept changes, so every device keeps it again straight away)
 const WARMED = "mh-sw-warmed-3";
@@ -147,7 +147,7 @@ export function PersonalOffline({ guest = false }: { guest?: boolean }) {
     }
     if (Date.now() - last < 6 * 3_600_000) return;
     void navigator.serviceWorker.ready.then((reg) => {
-      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions", "/personal/books", "/personal/goals", "/personal/year", "/personal/week", "/personal/tools", "/personal/shared", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
+      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions", "/personal/books", "/personal/goals", "/personal/year", "/personal/week", "/personal/family", "/personal/tools", "/personal/shared", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
       reg.active?.postMessage({ type: "warm", urls });
       // the bill reader for this phone and language, so bills are read offline too (~7 MB, once)
       void import("../bill-ocr").then((m) => m.ocrFilesFor(lang)).then((urls) => reg.active?.postMessage({ type: "warm-ocr", urls })).catch(() => {});
@@ -191,6 +191,7 @@ export function PersonalOffline({ guest = false }: { guest?: boolean }) {
   // moving between pages: catch up with changes made elsewhere (at most every 10 s)
   const last = useRef(0);
   useEffect(() => {
+    openAskedBook();
     if (Date.now() - last.current < 10_000) return;
     last.current = Date.now();
     void syncPersonal();

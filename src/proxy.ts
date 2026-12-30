@@ -58,6 +58,8 @@ function route(request: NextRequest) {
     clean.searchParams.delete("book");
     const res = NextResponse.redirect(clean);
     if (/^[a-f0-9]{24}$/.test(book)) res.cookies.set("mh_book", book, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    // and tell this device's own copy, which keeps to the book it was on (features/personal/offline/store.ts)
+    if (/^[a-f0-9]{24}$/.test(book)) res.cookies.set("mh_open_book", book, { sameSite: "lax", path: "/", maxAge: 60 });
     return res;
   }
 

@@ -25,6 +25,8 @@ import { ReminderCard } from "./reminders";
 import { frequentEntries, monthRange, netWorth, mondayOf, occasionStatus, overview, shiftDay, shiftMonth, udharTotals, weekSpending, type Frequent, type MandalSnapshot, type RawEntry } from "./offline/model";
 import { PageTiles } from "./personal-nav";
 import { WhatsNew, type FeatureId } from "@/components/app/whats-new";
+import { FamilySpent } from "./family";
+import { isJoined } from "./family-rules";
 import { VsLastMonth } from "./vs-last-month";
 import { MonthCardButton, NudgeControl } from "./month-card";
 import { OccasionCard } from "./occasions";
@@ -142,7 +144,7 @@ export function PersonalHome() {
   );
 }
 
-const PERSONAL_NEW: FeatureId[] = ["week", "personalShot"];
+const PERSONAL_NEW: FeatureId[] = ["family", "week", "personalShot"];
 
 function Home() {
   const t = useT();
@@ -158,6 +160,7 @@ function Home() {
   const sync = s.book!.mandalSync;
   const comingUp = rem.reminders.filter((r) => r.status === "overdue" || r.status === "today" || r.status === "soon").slice(0, 4);
   const m = o.monthTotals;
+  const family = s.book!.family;
   const hh = (s.book!.household ?? []).filter((h) => !h.isArchived);
   const ud = udharTotals(s.book!.udhar);
   const hhSoFar = hh.length ? hh.reduce((a, h) => a + monthBill(h, today.slice(0, 7), today).amountPaise, 0) : null;
@@ -197,10 +200,11 @@ function Home() {
       </header>
 
       {/* the money you have */}
-      <section aria-label={t("ph.home.have")} className="bg-hero mb-3 flex flex-col gap-3.5 rounded-3xl p-5">
-        <p className="text-[15px] text-white/80">{t("ph.home.have")}</p>
-        <Money paise={o.totalBalancePaise} short className="text-[40px] leading-none font-extrabold" />
-        <div className="flex flex-wrap gap-2 text-sm">
+      <section aria-label={family ? family.people.map((p) => p.name).join(", ") : t("ph.home.have")} className="bg-hero mb-3 flex flex-col gap-3.5 rounded-3xl p-5">
+        {/* a family book is mostly what everyone spent: the month's spending first (its wallets only once money is put in them) */}
+        <p className="text-[15px] text-white/80">{family ? t("fam.spentIn", { month: monthName(lang, o.month) }) : t("ph.home.have")}</p>
+        <Money paise={family ? m.expensePaise : o.totalBalancePaise} short className="text-[40px] leading-none font-extrabold" />
+        <div className={cn("flex flex-wrap gap-2 text-sm", family && o.totalBalancePaise <= 0 && "hidden")}>
           <Link href="/personal/wallets" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/15">
             {t("ph.home.cash")} <Money paise={cashPaise} short className="font-bold" />
           </Link>
@@ -222,7 +226,7 @@ function Home() {
         <VoiceQuickAdd book={book} />
       </section>
 
-      {!nothingYet && <WhatsNew ids={PERSONAL_NEW} className="mb-3" />}
+      {!nothingYet && <WhatsNew ids={family ? PERSONAL_NEW.filter((x) => x !== "family") : PERSONAL_NEW} className="mb-3" />}
 
       {isThisMonth && <AddAgain entries={s.entries} book={book} today={today} />}
 
@@ -252,6 +256,8 @@ function Home() {
         )}
         </div>
       )}
+
+      <FamilySpent />
 
       {/* bills and rent due soon: before the totals */}
       {comingUp.length > 0 && (
@@ -310,7 +316,7 @@ function Home() {
             <ProgressBar value={budgetPct} className="h-2.5" barClassName={budgetLeft < 0 ? "bg-destructive" : budgetPct >= 90 ? "bg-gold" : "bg-primary"} label={t("ph.home.budget")} />
             <b className={cn("text-sm", budgetLeft < 0 ? "text-destructive" : "text-[#0e6b4a]")}>{t(budgetLeft < 0 ? "ph.home.over" : "ph.home.left", { amount: formatINR(Math.abs(budgetLeft), { decimals: false }) })}</b>
           </Link>
-        ) : (
+        ) : isJoined(family, s.user) ? null : (
           <Link href="/personal/budgets" className="mt-3 -mb-1.5 flex min-h-11 items-center gap-2 border-t border-border pt-1.5 text-sm font-semibold text-primary">
             <Target className="size-[18px]" /> {t("ph.budget.setOne")}
             <ChevronRight className="ms-auto size-5 text-muted-foreground" />
