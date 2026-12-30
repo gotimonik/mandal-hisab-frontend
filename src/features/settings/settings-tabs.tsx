@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import { Bell, CalendarDays, Database, Landmark, Building2, SlidersHorizontal, Users } from "lucide-react";
+import { ScrollRow } from "@/components/app/scroll-row";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
 import type { Key } from "@/i18n/core";
@@ -48,7 +49,7 @@ export function SettingsTabs({ initial, alerts = {}, children }: { initial: Sett
     <Ctx.Provider value={tab}>
       <div ref={bar} aria-hidden />
       <div className="no-print sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 mb-4 bg-background/90 px-4 py-2 backdrop-blur-md sm:mx-0 sm:rounded-2xl sm:px-1 lg:top-2">
-        <nav aria-label={t("setp.tabs.aria")} role="tablist" className="flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ScrollRow current={tab} aria-label={t("setp.tabs.aria")} role="tablist" className="-mx-4 sm:mx-0" rowClassName="gap-1.5 px-4 sm:px-0">
           {SETTINGS_TABS.map(({ id, label, icon: Icon }) => {
             const active = id === tab;
             return (
@@ -70,7 +71,7 @@ export function SettingsTabs({ initial, alerts = {}, children }: { initial: Sett
               </button>
             );
           })}
-        </nav>
+        </ScrollRow>
       </div>
       {children}
     </Ctx.Provider>
