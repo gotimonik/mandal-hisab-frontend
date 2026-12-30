@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { CheckCircle2, RotateCcw, TriangleAlert } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { apiMutate } from "@/lib/api-client";
+import { CheckCircle2, Loader2, RotateCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AmountInput } from "@/components/app/form-bits";
@@ -17,7 +20,7 @@ const NOTES = [500, 200, 100, 50, 20, 10];
  * Count the cash: how many of each note (and the coins together), added up and compared with
  * what the app says is in hand — any difference shows straight away.
  */
-export function CashCount({ accounts }: { accounts: { _id: string; name: string; balancePaise: number }[] }) {
+export function CashCount({ accounts, save }: { accounts: { _id: string; name: string; balancePaise: number }[]; /** keep the count for the month routine */ save?: { orgId: string; month?: string } }) {
   const t = useT();
   const money = useMoney();
   const [which, setWhich] = useState("all");
@@ -27,6 +30,16 @@ export function CashCount({ accounts }: { accounts: { _id: string; name: string;
   const counted = useMemo(() => NOTES.reduce((s, n) => s + (Math.max(0, Math.floor(Number(counts[n]) || 0)) * n * 100), 0) + (toPaise(coins) ?? 0), [counts, coins]);
   const diff = counted - expected;
   const touched = counted > 0;
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const keep = () =>
+    start(async () => {
+      const r = await apiMutate({ path: `/orgs/${save!.orgId}/month-routine`, body: { month: save!.month, cashCountedPaise: counted } });
+      if (!r.ok) return void toast.error(r.error);
+      if (diff === 0) toast.success(t("routine.countSaved"));
+      else toast.warning(t("routine.countSavedOff"));
+      router.push(`/org/${save!.orgId}/month-close${save!.month ? `?month=${save!.month}` : ""}`);
+    });
 
   return (
     <div className="flex flex-col gap-4">
@@ -86,6 +99,11 @@ export function CashCount({ accounts }: { accounts: { _id: string; name: string;
           </p>
         )}
         {touched && diff !== 0 && <p className="mt-1 text-xs text-muted-foreground">{t("ccount.hint")}</p>}
+        {save && which === "all" && touched && (
+          <Button type="button" size="lg" onClick={keep} disabled={pending} className="mt-4 w-full">
+            {pending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />} {t("routine.saveCount")}
+          </Button>
+        )}
       </section>
     </div>
   );

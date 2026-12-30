@@ -24,6 +24,7 @@ export type NavIcon =
   | "collect"
   | "sheet"
   | "insights"
+  | "routine"
   | "statement"
   | "year"
   | "calculator"
@@ -66,6 +67,7 @@ export function buildNav(orgId: string, perms: string[], role: string, t: T = tr
     { href: `${base}/members`, label: t("nav.members"), short: t("nav.short.members"), icon: "members", primary: true, when: can("members.view") },
     { href: `${base}/fund-loans`, label: t("nav.upad"), short: t("nav.short.upad"), icon: "fundloans", when: can("members.view") },
     { href: `${base}/collect`, label: t("cday.title"), icon: "collect", phone: true, when: can("payments.record") },
+    { href: `${base}/month-close`, label: t("routine.title"), icon: "routine", phone: true, when: can("payments.record") && can("payments.view") },
     { href: `${base}/members/collect`, label: t("collectSheet.button"), icon: "sheet", phone: true, when: can("members.view") },
     { href: `${base}/members/insights`, label: t("insights.title"), icon: "insights", phone: true, when: can("members.view") },
     { href: `${base}/withdrawals`, label: t("nav.withdrawals"), icon: "withdrawals", when: can("members.view") },

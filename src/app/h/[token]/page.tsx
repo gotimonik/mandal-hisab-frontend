@@ -25,7 +25,7 @@ interface MemberHisab {
   haptaPerMonthPaise: number | null;
   haptaDueDay: number | null;
   upads: { number: string; date: string; principalPaise: number; outstandingPaise: number; monthlyRate: string }[];
-  upadRequest?: { allowed: boolean; latest: { status: string; amountPaise: number; purpose: string | null; createdAt: string; decidedAt: string | null; reason: string | null } | null };
+  upadRequest?: { allowed: boolean; latest: { status: string; amountPaise: number; purpose: string | null; createdAt: string; decidedAt: string | null; reason: string | null; queue?: import("@/lib/types").QueuePlace | null } | null };
   dues: { haptaPaise: number; haptaMonths: string[]; interestPaise: number; installmentPaise: number; totalPaise: number };
   recent: { date: string; kind: string; description?: string; amountPaise: number }[];
 }
@@ -263,6 +263,9 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               purpose: h.upadRequest.latest.purpose,
               when: formatDate(h.upadRequest.latest.decidedAt ?? h.upadRequest.latest.createdAt),
               reason: h.upadRequest.latest.reason,
+              place: h.upadRequest.latest.queue
+                ? [t("uq.place", { n: h.upadRequest.latest.queue.place, of: h.upadRequest.latest.queue.of }), h.upadRequest.latest.queue.readyNow ? t("uq.readyNow") : h.upadRequest.latest.queue.readyOn ? t("uq.readyOn", { date: formatDate(h.upadRequest.latest.queue.readyOn) }) : null].filter(Boolean).join(" · ")
+                : null,
             }
           }
           labels={{

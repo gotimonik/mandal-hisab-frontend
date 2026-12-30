@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -40,6 +40,7 @@ import type { Tone } from "@/lib/tones";
 import { MonthlyChart } from "@/features/dashboard/monthly-chart";
 import { monthsBetween } from "@/lib/months";
 import { MemberDashboard } from "@/features/dashboard/member-dashboard";
+import { RoutineCard } from "@/features/monthly/routine";
 import { SchemesOverview } from "@/features/dashboard/schemes-overview";
 import { SetupChecklist, type SetupStep } from "@/features/dashboard/setup-checklist";
 import { FullHisab } from "@/features/dashboard/full-hisab";
@@ -478,6 +479,13 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
           </CardContent>
         </Card>
       </div>
+
+      {/* ---- the month's routine: how far it is and what comes next */}
+      {org.status === "active" && !noMoneyYet && !org.settings.settlement && can(org, "payments.record") && (
+        <Suspense fallback={null}>
+          <RoutineCard orgId={orgId} money={money} />
+        </Suspense>
+      )}
 
       {/* ---- the Mandal's figures first, then the tools. Phones: small tiles, so both are near the top
               (the full cards, with what each is made of, are in "See full hisab") */}

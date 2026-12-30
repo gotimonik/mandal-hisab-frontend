@@ -15,6 +15,8 @@ import { MemberAvatar } from "@/components/app/bits";
 import { GiveLoanDialog } from "@/features/fund-loans/give-loan-dialog";
 import { LoanPaymentDialog } from "@/features/fund-loans/loan-payment-dialog";
 import { ReceiveInterestDialog } from "@/features/fund-loans/receive-interest-dialog";
+import { MoveUpDialog } from "@/features/fund-loans/move-up-dialog";
+import { ReadyChip } from "@/features/fund-loans/ready-chip";
 import { ApproveRequestDialog } from "@/features/fund-loans/approve-request-dialog";
 import { ActionButton } from "@/components/app/action-button";
 import { Card } from "@/components/ui/card";
@@ -160,40 +162,51 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
       )}
       {requests.items.length > 0 && (
         <section className="mb-5" aria-label={tr("ax.upadRequests")}>
-          <h2 className="mb-1 text-base font-bold">{tr("upad.requests", { n: requests.items.length })}</h2>
+          <h2 className="mb-1 text-base font-bold">{tr("uq.title", { n: requests.items.length })}</h2>
           <p className="mb-2 text-sm text-muted-foreground">
-            {tr("upad.availableNow")} <Money paise={requests.availablePaise} className="font-medium text-foreground" />
-            {(requests.upadOutPaise ?? 0) > 0 && <> · {tr("upad.availableWhy", { fund: money.fmt(requests.availablePaise + requests.upadOutPaise!), out: money.fmt(requests.upadOutPaise!) })}</>}
+            {tr("upad.availableNow")} <Money paise={requests.availablePaise} className="font-medium text-foreground" />. {tr("uq.desc")}
           </p>
-          <Card className="divide-y gap-0 p-0 ring-2 ring-orange-400/40">
-            {requests.items.map((r) => (
-              <div key={r._id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {r.member?.name ?? tr("common.member")} · <Money paise={r.amountPaise} />
-                    {r.via === "link" && (
-                      <span title={tr("upad.viaLinkHint")} className="ms-2 inline-flex items-center gap-1 rounded-full bg-sky-500/12 px-2 py-0.5 align-middle text-[11px] font-semibold text-sky-800 dark:text-sky-200">
-                        <Link2 className="size-3" /> {tr("upad.viaLink")}
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {r.purpose ? `${r.purpose} · ` : ""}{tr("upad.asked", { date: formatDate(r.createdAt) })}
-                    {r.member?.balancePaise !== undefined ? tr("upad.savingsX", { amount: money.fmt(r.member.balancePaise) }) : null}
-                  </p>
-                  {!r.withinAvailable && <p className="text-xs text-destructive">{tr("upad.moreThanCash")}</p>}
-                </div>
-                {live && (
-                  <div className="flex gap-1">
-                    <ActionButton path={`/orgs/${orgId}/upad-requests/${r._id}/reject`} size="xs" variant="ghost" successMessage={tr("upad.reqRejected")} confirm={{ title: tr("upad.rejectReqConfirm", { name: r.member?.name ?? tr("common.member") }), reason: "required", reasonLabel: tr("upad.reasonShown"), destructive: true, confirmLabel: tr("common.reject") }}>
-                      {tr("common.reject")}
-                    </ActionButton>
-                    <ApproveRequestDialog requestId={r._id} memberName={r.member?.name ?? "member"} amountPaise={r.amountPaise} defaultRate={data.defaultMonthlyRate} installments={data.installments} />
+          <ol className="divide-y overflow-hidden rounded-2xl bg-card text-sm shadow-card ring-2 ring-orange-400/40">
+            {requests.items.map((r, i) => {
+              const name = r.member?.name ?? tr("common.member");
+              const before = requests.items.slice(0, i).map((x) => x.member?.name ?? tr("common.member"));
+              return (
+                <li key={r._id} className="px-3.5 py-3">
+                  <div className="flex items-start gap-3">
+                    <span className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold tabular-nums ${i === 0 ? "bg-primary text-primary-foreground" : "bg-secondary text-primary"}`}>{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="flex items-baseline justify-between gap-2">
+                        <span className="min-w-0 truncate text-[15px] font-semibold">{name}</span>
+                        <Money paise={r.amountPaise} short className="text-base font-bold" />
+                      </p>
+                      <p className="text-[13px] text-muted-foreground">
+                        {r.purpose ? `${r.purpose} · ` : ""}{tr("upad.asked", { date: formatDate(r.createdAt) })}
+                        {r.member?.balancePaise !== undefined ? tr("upad.savingsX", { amount: money.short(r.member.balancePaise) }) : null}
+                      </p>
+                      {r.moved && <p className="mt-0.5 text-[13px] text-warning-ink">{tr("uq.moved", { from: r.moved.from, to: r.moved.to, reason: r.moved.reason })}</p>}
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {r.queue ? <ReadyChip q={r.queue} t={tr} /> : !r.withinAvailable && <span className="text-xs text-destructive">{tr("upad.moreThanCash")}</span>}
+                        {r.via === "link" && (
+                          <span title={tr("upad.viaLinkHint")} className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                            <Link2 className="size-3" /> {tr("upad.viaLink")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                )}
-              </div>
-            ))}
-          </Card>
+                  {live && (
+                    <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
+                      <ActionButton path={`/orgs/${orgId}/upad-requests/${r._id}/reject`} size="sm" variant="ghost" className="text-destructive" successMessage={tr("upad.reqRejected")} confirm={{ title: tr("upad.rejectReqConfirm", { name }), reason: "required", reasonLabel: tr("upad.reasonShown"), destructive: true, confirmLabel: tr("common.reject") }}>
+                        {tr("common.reject")}
+                      </ActionButton>
+                      {i > 0 && r.queue && <MoveUpDialog requestId={r._id} name={name} before={before} />}
+                      <ApproveRequestDialog requestId={r._id} memberName={name} amountPaise={r.amountPaise} defaultRate={data.defaultMonthlyRate} installments={data.installments} earlier={r.queue ? before : []} />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
         </section>
       )}
       <div className="mb-3 flex flex-wrap gap-2 text-sm">

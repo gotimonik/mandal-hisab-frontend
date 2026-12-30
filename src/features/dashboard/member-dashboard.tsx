@@ -56,10 +56,10 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
   ].filter((d) => d.paise > 0);
   const toPay = dues.reduce((s, d) => s + d.paise, 0);
   const next = data.nextInstallment as { dueDate: string; amountPaise: number } | null;
-  const waiting = [
+  const waiting: { key: string; text: string; date: string; href: string; sub?: string }[] = [
     ...(reported?.items ?? []).map((p) => ({ key: p._id, text: t("mine.wPay", { amount: money.short(p.amountPaise) }), date: p.date, href: `${base}/my/payments?show=reported` })),
     ...(claims ?? []).filter((c) => c.status === "pending").map((c) => ({ key: c._id, text: t("mine.wPay", { amount: money.short(c.interestPaise + c.principalPaise) }), date: c.date, href: `${base}/my/upad` })),
-    ...(upads?.items ?? []).filter((r) => r.status === "pending").map((r) => ({ key: r._id, text: t("mine.wUpad", { amount: money.short(r.amountPaise) }), date: r.createdAt, href: `${base}/my/upad` })),
+    ...(upads?.items ?? []).filter((r) => r.status === "pending").map((r) => ({ key: r._id, text: t("mine.wUpad", { amount: money.short(r.amountPaise) }), date: r.createdAt, href: `${base}/my/upad`, sub: r.queue ? [t("uq.place", { n: r.queue.place, of: r.queue.of }), r.queue.readyNow ? t("uq.readyNow") : r.queue.readyOn ? t("uq.readyOn", { date: formatDate(r.queue.readyOn) }) : null].filter(Boolean).join(" · ") : undefined })),
   ];
   const ahead = ((data.schemes ?? []) as MySchemeRow[]).reduce((s, r) => s + r.paidAheadPaise, 0);
   const s = data.savings;
@@ -142,7 +142,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
               <Clock className="size-5 shrink-0 text-warning-ink" />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{w.text}</span>
-                <span className="block text-xs text-muted-foreground">{formatDate(w.date)}</span>
+                <span className="block text-xs text-muted-foreground">{w.sub ?? formatDate(w.date)}</span>
               </span>
               <ChevronRight className="size-4 text-muted-foreground" />
             </Link>

@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, Suspense, use, useState, type ReactNode } from "react";
-import { Calculator, FileText, ArrowDownToLine, ArrowUpFromLine, Bell, BarChart3, BookOpenCheck, BookText, CalendarDays, Building2, CalendarCheck, CalendarClock, Check, ChevronsUpDown, ChevronDown, ClipboardList, Ellipsis, FileBarChart, HandCoins, Heart, Info, Landmark, LayoutDashboard, Percent, PiggyBank, Banknote, Plus, Receipt, Search, Send, Sparkles, UserPlus, Settings, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
+import { ListChecks, Calculator, FileText, ArrowDownToLine, ArrowUpFromLine, Bell, BarChart3, BookOpenCheck, BookText, CalendarDays, Building2, CalendarCheck, CalendarClock, Check, ChevronsUpDown, ChevronDown, ClipboardList, Ellipsis, FileBarChart, HandCoins, Heart, Info, Landmark, LayoutDashboard, Percent, PiggyBank, Banknote, Plus, Receipt, Search, Send, Sparkles, UserPlus, Settings, ShieldCheck, UserRound, Users, Wallet } from "lucide-react";
 import { BottomSheet } from "@/components/app/bottom-sheet";
 import { CurrencyProvider } from "@/components/app/currency";
 import { PhoneFeel } from "@/components/app/phone-feel";
@@ -59,6 +59,7 @@ const ICONS: Record<NavIcon, typeof Bell> = {
   sheet: ClipboardList,
   insights: Sparkles,
   statement: FileText,
+  routine: ListChecks,
   year: CalendarDays,
   calculator: Calculator,
   mandal: Building2,
@@ -464,7 +465,7 @@ export function BottomNavContent({ data }: { data: ShellData }) {
   );
 }
 
-const MORE_TONE: Partial<Record<NavIcon, Tone>> = { fundloans: "orange", collect: "indigo", sheet: "violet", insights: "amber", withdrawals: "rose", cashbook: "emerald", reports: "violet", meetings: "sky", my: "emerald", users: "sky", notifications: "amber", monthly: "indigo", collections: "sky", statement: "violet", year: "pink", calculator: "amber", mandal: "indigo", interest: "pink", expenses: "pink", donations: "rose" };
+const MORE_TONE: Partial<Record<NavIcon, Tone>> = { routine: "emerald", fundloans: "orange", collect: "indigo", sheet: "violet", insights: "amber", withdrawals: "rose", cashbook: "emerald", reports: "violet", meetings: "sky", my: "emerald", users: "sky", notifications: "amber", monthly: "indigo", collections: "sky", statement: "violet", year: "pink", calculator: "amber", mandal: "indigo", interest: "pink", expenses: "pink", donations: "rose" };
 
 /** The same for a member: everything about their own hisab first. */
 const MEMBER_GROUPS: { title: "mine.myHisab" | "go.gMandal"; icons: NavIcon[] }[] = [
@@ -474,7 +475,7 @@ const MEMBER_GROUPS: { title: "mine.myHisab" | "go.gMandal"; icons: NavIcon[] }[
 
 /** The More sheet's cards. Anything not named here (or seldom used) goes under "More tools". */
 const MORE_GROUPS: { title: "go.gMoney" | "go.gMandal" | "go.gManage"; icons: NavIcon[] }[] = [
-  { title: "go.gMoney", icons: ["collect", "fundloans", "withdrawals", "cashbook"] },
+  { title: "go.gMoney", icons: ["collect", "routine", "fundloans", "withdrawals", "cashbook"] },
   { title: "go.gMandal", icons: ["sheet", "insights", "reports", "meetings"] },
   { title: "go.gManage", icons: ["my", "users", "notifications", "settings"] },
 ];

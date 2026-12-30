@@ -309,14 +309,14 @@ test("Upad request: a member asks within the available cash and the admin approv
     await expect(collectButtons).toHaveCount(before - 1); // wait for the refreshed list
   }
 
-  // member asks for upad: more than available is blocked, ₹1,500 is sent
+  // member asks for upad: more than there can be within a year is blocked, ₹1,500 is sent
   await member.goto(`${orgUrl}/my/upad`);
   await expect(member.getByText("Available in the Mandal")).toBeVisible();
   await member.getByRole("button", { name: "Request upad" }).click();
   const dlg = member.getByRole("dialog");
   await expect(dlg.getByText("₹2,000.00")).toBeVisible();
-  await dlg.getByLabel("Amount needed (₹)").fill("2500");
-  await expect(dlg.getByText("More than what's available")).toBeVisible();
+  await dlg.getByLabel("Amount needed (₹)").fill("9900000");
+  await expect(dlg.getByText("more than the Mandal can have")).toBeVisible();
   await expect(dlg.getByRole("button", { name: "Send request" })).toBeDisabled();
   await dlg.getByLabel("Amount needed (₹)").fill("1500");
   await dlg.getByLabel("Purpose (optional)").fill("School fees");
@@ -326,14 +326,14 @@ test("Upad request: a member asks within the available cash and the admin approv
   // admin sees it on the dashboard and approves on the Upad screen at 10%
   await page.goto(orgUrl);
   await page.getByRole("link", { name: /Upad requests/ }).click();
-  await expect(page.getByText("Requests waiting (1)")).toBeVisible();
+  await expect(page.getByText("Upad queue (1)")).toBeVisible();
   await page.getByRole("button", { name: "Approve" }).click();
   const ap = page.getByRole("dialog");
   await ap.getByLabel("Interest (% per month)").fill("10");
   await expect(ap.getByText("₹150.00 interest a month")).toBeVisible();
   await ap.getByRole("button", { name: "Approve and give upad" }).click();
   await expect(page.getByText(/UPAD\/\d{4}-\d{2}\/\d{6}/).first()).toBeVisible();
-  await expect(page.getByText("Requests waiting")).toHaveCount(0);
+  await expect(page.getByText("Upad queue")).toHaveCount(0);
 
   // member sees the request approved and the upad
   await member.goto(`${orgUrl}/my/upad`);

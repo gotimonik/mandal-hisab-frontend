@@ -42,6 +42,11 @@ export function formatDate(d: string | Date | null | undefined): string {
   return format(utc, "dd MMM yyyy");
 }
 
+/** The day a moment in time fell on, in India ("30 Dec 2026"): formatDate is for calendar dates, this is for timestamps. */
+export function formatDayOf(d: string | Date): string {
+  return formatDate(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(toDate(d)));
+}
+
 export function formatDateTime(d: string | Date | null | undefined): string {
   if (!d) return "—";
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(toDate(d));

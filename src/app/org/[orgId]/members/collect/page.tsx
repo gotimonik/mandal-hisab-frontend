@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { getT } from "@/i18n/server";
 import { monthName as monthNameL } from "@/i18n/core";
 import { CollectMonthSelect } from "@/features/monthly/collect-month-select";
+import { getRoutine } from "@/features/monthly/routine";
 import { WhatsAppReminders } from "@/features/members/whatsapp-reminders";
 
 export const metadata = { title: "Collection sheet" };
@@ -63,7 +64,8 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
   const { orgId } = await params;
   const sp = await searchParams;
   const want = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : undefined;
-  const [org, s, money, { t, lang }] = await Promise.all([getOrg(orgId), api<CollectionSheet>(`/orgs/${orgId}/collection-sheet${qs({ month: want })}`), getMoney(orgId), getT()]);
+  const openOne = sp.wa1 === "1";
+  const [org, s, money, { t, lang }, routine] = await Promise.all([getOrg(orgId), api<CollectionSheet>(`/orgs/${orgId}/collection-sheet${qs({ month: want })}`), getMoney(orgId), getT(), getRoutine(orgId)]); // routine: who was reminded, and when
   const monthName = (x: string) => monthNameL(lang, x);
   const month = monthName(s.month);
   const date = formatDate(s.asOf);
@@ -181,7 +183,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
 
       {/* WhatsApp: the whole list for the group, or each member's own message */}
       {can(org, "payments.record") && (
-        <WhatsAppReminders orgId={orgId} rows={s.rows} ctx={{ mandal: s.mandal, month: s.month, haptaDueDay: s.haptaDueDay, upadDueDay: s.upadDueDay, asOf: s.asOf }} />
+        <WhatsAppReminders orgId={orgId} rows={s.rows} reminded={routine?.reminded} openOne={openOne} ctx={{ mandal: s.mandal, month: s.month, haptaDueDay: s.haptaDueDay, upadDueDay: s.upadDueDay, asOf: s.asOf }} />
       )}
 
       <div className="pb-2">

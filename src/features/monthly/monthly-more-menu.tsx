@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { BarChart3, CalendarClock, Ellipsis, Lock, Pencil } from "lucide-react";
+import { BarChart3, CalendarClock, Ellipsis, ListChecks, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ChangeDueDayDialog, ChangeHaptaDialog } from "@/features/monthly/hapta-setup";
@@ -40,7 +40,7 @@ export function MonthlyMoreMenu({
           )}
           {closeHref && (
             <DropdownMenuItem render={<Link href={closeHref} />}>
-              <Lock /> {t("mclose.button")}
+              <ListChecks /> {t("routine.title")}
             </DropdownMenuItem>
           )}
           {hapta && (summaryHref || closeHref) && <DropdownMenuSeparator />}

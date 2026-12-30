@@ -646,10 +646,29 @@ export interface UpadRequest {
   loanId?: string | null;
   createdAt: string;
   withinAvailable?: boolean;
+  /** its place among the waiting requests (missing from an API not updated yet) */
+  queue?: QueuePlace | null;
+  moved?: { from: number; to: number; reason: string; byName: string; at: string } | null;
+  /** each time someone was put before it */
+  passedBy?: { at: string; reason: string; byName: string }[];
+}
+export interface QueuePlace {
+  place: number;
+  of: number;
+  aheadPaise: number;
+  readyNow: boolean;
+  readyOn: string | null;
+}
+/** Money expected in the Mandal: the running total by day, if everyone pays on time. */
+export interface ComingMoney {
+  date: string;
+  totalPaise: number;
 }
 
 export interface MyUpadRequests {
   items: UpadRequest[];
+  /** the queue as a whole, for someone about to ask */
+  waiting?: { count: number; askedPaise: number; coming: ComingMoney[] };
   availablePaise: number;
   /** upad already given out (part of the fund, but not cash in hand) */
   upadOutPaise?: number;
@@ -676,4 +695,21 @@ export interface UpadPaymentClaim {
   createdAt: string;
   /** the admin already recorded this money with Receive */
   alreadyRecorded?: { paymentId: string; date: string; interestPaise: number; principalPaise: number; receiptId: string } | null;
+}
+
+export type RoutineKey = "collect" | "remind" | "verify" | "cash" | "summary" | "close";
+/** GET /orgs/:id/month-routine */
+export interface MonthRoutine {
+  month: string;
+  current: string;
+  ended: boolean;
+  empty: boolean;
+  steps: { key: RoutineKey; state: "done" | "todo" | "later" }[];
+  next: RoutineKey | null;
+  collect: { asked: number; paid: number; leftMembers: number; leftPaise: number; duePaise: number; paidPaise: number };
+  remind: { toRemind: number; names: string[]; lastAt: string | null };
+  reminded: Record<string, string>;
+  cash: { bookPaise: number; counted: { countedPaise: number; bookPaise: number; at: string; byName: string } | null; fresh: boolean } | null;
+  summaryAt: string | null;
+  close: { isClosed: boolean; ended: boolean; toVerify: number; toVerifyUpad: number; closedThrough: string | null; canClose: boolean; canReopen: boolean };
 }

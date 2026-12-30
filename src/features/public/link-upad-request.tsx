@@ -31,7 +31,7 @@ export interface LinkUpadLabels {
  * "Need upad?" on the member's private hisab page: they enter how much and why; the admins are
  * told and approve it in the app. While it waits they can take it back.
  */
-export function LinkUpadRequest({ token, latest, labels: l, symbol }: { token: string; latest: { status: string; amount: string; purpose: string | null; when: string; reason: string | null } | null; labels: LinkUpadLabels; symbol: string }) {
+export function LinkUpadRequest({ token, latest, labels: l, symbol }: { token: string; latest: { status: string; amount: string; purpose: string | null; when: string; reason: string | null; /** their place in the queue */ place?: string | null } | null; labels: LinkUpadLabels; symbol: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
@@ -77,6 +77,7 @@ export function LinkUpadRequest({ token, latest, labels: l, symbol }: { token: s
           {latest.status === "approved" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : latest.status === "rejected" ? <XCircle className="mt-0.5 size-4 shrink-0" /> : <Loader2 className={`mt-0.5 size-4 shrink-0 ${waiting ? "animate-spin" : "hidden"}`} />}
           <span className="min-w-0 flex-1">
             <b className="tabular-nums">{latest.amount}</b> · {status}
+            {latest.place && <span className="block font-semibold">{latest.place}</span>}
             <span className="block text-xs opacity-75">
               {latest.when}
               {latest.purpose ? ` · ${latest.purpose}` : ""}

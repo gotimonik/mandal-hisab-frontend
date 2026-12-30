@@ -15,7 +15,11 @@ import { monthName } from "@/i18n/core";
 import { useLang, useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { apiMutate } from "@/lib/api-client";
+import { formatDayOf } from "@/lib/format";
 import { site } from "@/config/site";
+
+/** Kept on the Mandal, so the month routine (and the other admins) know who was reminded. Not worth an error message if it fails. */
+const noteReminded = (orgId: string, ids: string[]) => (ids.length ? apiMutate({ path: `/orgs/${orgId}/month-routine`, body: { reminded: ids } }) : Promise.resolve());
 
 type Ctx = Omit<ReminderContext, "t" | "lang" | "money">;
 
@@ -32,7 +36,7 @@ async function copyText(text: string) {
 }
 
 /** The message, as it will look, with Share / Open WhatsApp / Copy under it. */
-function MessageBox({ text, phone }: { text: string; phone?: string | null }) {
+export function MessageBox({ text, phone, onSent }: { text: string; phone?: string | null; /** shared, opened in WhatsApp or copied */ onSent?: () => void }) {
   const t = useT();
   const canShare = typeof navigator !== "undefined" && "share" in navigator;
   return (
@@ -41,14 +45,18 @@ function MessageBox({ text, phone }: { text: string; phone?: string | null }) {
       {text.length > LONG && <FormNote tone="warn">{t("remind.long")}</FormNote>}
       <div className="flex flex-wrap gap-2">
         {canShare && (
-          <Button type="button" onClick={() => navigator.share({ text }).catch(() => undefined)}>
+          <Button type="button" onClick={() => navigator.share({ text }).then(onSent, () => undefined)}>
             <Share2 /> {t("remind.share")}
           </Button>
         )}
-        <a href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold", canShare ? "text-emerald-700 ring-1 ring-emerald-500/30 hover:bg-emerald-500/8 dark:text-emerald-300" : "bg-emerald-600 text-white hover:bg-emerald-700")}>
+        <a href={waLink(phone, text)} onClick={onSent} target="_blank" rel="noopener noreferrer" className={cn("inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold", canShare ? "text-emerald-700 ring-1 ring-emerald-500/30 hover:bg-emerald-500/8 dark:text-emerald-300" : "bg-emerald-600 text-white hover:bg-emerald-700")}>
           <WhatsAppIcon /> {t("remind.openWa")}
         </a>
-        <Button type="button" variant="outline" onClick={async () => (await copyText(text)) && toast.success(t("remind.copied"))}>
+        <Button type="button" variant="outline" onClick={async () => {
+            if (!(await copyText(text))) return;
+            toast.success(t("remind.copied"));
+            onSent?.();
+          }}>
           <Copy /> {t("remind.copy")}
         </Button>
       </div>
@@ -60,7 +68,7 @@ function MessageBox({ text, phone }: { text: string; phone?: string | null }) {
  * WhatsApp reminders from the collection sheet: the whole list for the Mandal's group, and each
  * member's own sectioned message (earlier dues, this month, total), one after another.
  */
-export function WhatsAppReminders({ orgId, rows, ctx }: { orgId: string; rows: ReminderRow[]; ctx: Ctx }) {
+export function WhatsAppReminders({ orgId, rows, ctx, reminded, openOne = false }: { orgId: string; rows: ReminderRow[]; ctx: Ctx; /** member id → when they were last reminded */ reminded?: Record<string, string>; /** open the one-by-one list straight away */ openOne?: boolean }) {
   const t = useT();
   const lang = useLang();
   const money = useMoney();
@@ -91,7 +99,8 @@ export function WhatsAppReminders({ orgId, rows, ctx }: { orgId: string; rows: R
           <input type="checkbox" className="size-4 accent-primary" checked={namePaid} onChange={(e) => setNamePaid(e.target.checked)} />
           {t("remind.namePaid")}
         </label>
-        <MessageBox text={group} />
+        {/* sent to the group: everyone on the list has been reminded */}
+        <MessageBox text={group} onSent={() => void noteReminded(orgId, due.map((r) => r.memberId))} />
       </FormDialog>
 
       <FormDialog
@@ -108,8 +117,9 @@ export function WhatsAppReminders({ orgId, rows, ctx }: { orgId: string; rows: R
         tone="emerald"
         wide
         openParam="wa1"
+        defaultOpen={openOne}
       >
-        <OneByOne orgId={orgId} due={due} c={c} month={month} />
+        <OneByOne orgId={orgId} due={due} c={c} month={month} reminded={reminded} />
       </FormDialog>
     </div>
   );
@@ -119,11 +129,15 @@ export function WhatsAppReminders({ orgId, rows, ctx }: { orgId: string; rows: R
  * The one-by-one list (mounted when the dialog opens). Each message can end with the member's own
  * private hisab link, so they can see every entry behind the amount; links are made as needed.
  */
-function OneByOne({ orgId, due, c, month }: { orgId: string; due: ReminderRow[]; c: ReminderContext; month: string }) {
+function OneByOne({ orgId, due, c, month, reminded = {} }: { orgId: string; due: ReminderRow[]; c: ReminderContext; month: string; reminded?: Record<string, string> }) {
   const t = useT();
   const lang = useLang();
   const money = useMoney();
   const [sent, setSent] = useState<Set<string>>(new Set());
+  const markSent = (id: string) => {
+    setSent((s) => new Set(s).add(id));
+    void noteReminded(orgId, [id]);
+  };
   const [openRow, setOpenRow] = useState<string | null>(null);
   const [withLink, setWithLink] = useState(true);
   const [links, setLinks] = useState<Record<string, string> | null>(null);
@@ -174,12 +188,13 @@ function OneByOne({ orgId, due, c, month }: { orgId: string; due: ReminderRow[];
                           <span className="block text-xs text-muted-foreground tabular-nums">
                             {money.fmt(r.totalPaise)}
                             {r.earlierPaise > 0 && <span className="text-rose-700 dark:text-rose-300"> · {t("collectSheet.colEarlier")} {money.short(r.earlierPaise)}</span>}
+                            {!done && reminded[r.memberId] && <span className="block text-emerald-700">{t("routine.remindedOn", { date: formatDayOf(reminded[r.memberId]) })}</span>}
                           </span>
                         </span>
                         <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} aria-label={t("remind.preview")} />
                       </button>
                       {phone ? (
-                        <span onClickCapture={() => setSent((s) => new Set(s).add(r.memberId))}>
+                        <span onClickCapture={() => markSent(r.memberId)}>
                           <WhatsAppButton phone={r.phone} text={text} label={done ? t("remind.sent") : t("wa.remind")} iconOnly={false} size="xs" variant={done ? "ghost" : "outline"} />
                         </span>
                       ) : (
@@ -190,7 +205,7 @@ function OneByOne({ orgId, due, c, month }: { orgId: string; due: ReminderRow[];
                     </div>
                     {isOpen && (
                       <div className="px-3 pb-3">
-                        <MessageBox text={text} phone={r.phone} />
+                        <MessageBox text={text} phone={r.phone} onSent={() => markSent(r.memberId)} />
                       </div>
                     )}
                   </li>

@@ -10,14 +10,16 @@ import { Money } from "@/components/app/money";
 import { useMoney } from "@/components/app/currency";
 import { FormDialog, useDialogClose } from "@/components/app/form-dialog";
 import { apiMutate } from "@/lib/api-client";
-import { newIdempotencyKey } from "@/lib/format";
+import { formatDate, newIdempotencyKey } from "@/lib/format";
+import type { MyUpadRequests } from "@/lib/types";
+import { readyWhen } from "@/lib/upad-queue";
 import { rupees } from "@/lib/schemas";
 import { useT } from "@/i18n/client";
 import { AmountInput, FormNote, SubmitButton } from "@/components/app/form-bits";
 import { isTouchDevice } from "@/lib/touch";
 
 /** Member asks for upad. Can't be more than the cash the Mandal has available. */
-function Form({ availablePaise, upadOutPaise = 0 }: { availablePaise: number; upadOutPaise?: number }) {
+function Form({ availablePaise, upadOutPaise = 0, waiting }: { availablePaise: number; upadOutPaise?: number; waiting?: MyUpadRequests["waiting"] }) {
   const money = useMoney();
   const { orgId } = useParams<{ orgId: string }>();
   const router = useRouter();
@@ -29,11 +31,15 @@ function Form({ availablePaise, upadOutPaise = 0 }: { availablePaise: number; up
   const [key] = useState(() => newIdempotencyKey("ur"));
   const [pending, start] = useTransition();
   const parsed = rupees.safeParse(amount);
-  const over = parsed.success && Math.round(Number(parsed.data) * 100) > availablePaise;
+  const wanted = parsed.success ? Math.round(Number(parsed.data) * 100) : 0;
+  // the most there can be within the months the server worked out (without them: what there is now)
+  const most = availablePaise + (waiting?.coming.at(-1)?.totalPaise ?? 0);
+  const over = wanted > most;
+  const when = waiting && wanted > 0 && !over ? readyWhen(waiting.askedPaise + wanted, availablePaise, waiting.coming) : undefined;
 
   const save = () => {
     if (!parsed.success) return setError(parsed.error.issues[0].message);
-    if (over) return setError(t("upad.overAvailable"));
+    if (over) return setError(waiting ? t("uq.tooMuch") : t("upad.overAvailable"));
     start(async () => {
       setError(null);
       const res = await apiMutate({ path: `/orgs/${orgId}/me/upad-requests`, body: { amount: parsed.data, purpose: purpose || undefined, idempotencyKey: key } });
@@ -61,25 +67,31 @@ function Form({ availablePaise, upadOutPaise = 0 }: { availablePaise: number; up
         </div>
         {upadOutPaise > 0 && <p className="mt-1 text-xs text-white/85">{t("upad.availableWhy", { fund: money.fmt(availablePaise + upadOutPaise), out: money.fmt(upadOutPaise) })}</p>}
       </div>
-      <Field label={t("upad.amountNeeded")} htmlFor="ur-amt" error={over ? t("upad.moreThanAvailable") : undefined}>
+      <Field label={t("upad.amountNeeded")} htmlFor="ur-amt" error={over ? (waiting ? t("uq.tooMuch") : t("upad.moreThanAvailable")) : undefined}>
         <AmountInput id="ur-amt" autoFocus={!isTouchDevice()} aria-invalid={over || undefined} value={amount} onChange={(e) => setAmount(e.target.value)} />
       </Field>
+      {waiting && (
+        <div aria-live="polite" className="rounded-2xl bg-sky-500/8 px-3.5 py-3 text-sm ring-1 ring-sky-500/20">
+          <p>{waiting.count > 0 ? t("uq.askAhead", { n: waiting.count, amount: money.short(waiting.askedPaise) }) : t("uq.askFirst")}</p>
+          {when !== undefined && <p className="mt-0.5 font-semibold">{when === "now" ? t("uq.askNow") : when ? t("uq.askOn", { date: formatDate(when) }) : t("uq.askNoDate")}</p>}
+        </div>
+      )}
       <Field label={t("upad.purposeOptional")} htmlFor="ur-purpose">
         <Input id="ur-purpose" maxLength={300} placeholder={t("upad.purposePh")} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
       </Field>
-      <FormNote>{t("upad.requestNote")}</FormNote>
-      <SubmitButton pending={pending} disabled={pending || over || availablePaise <= 0} icon={<Send />}>
+      <FormNote>{waiting ? t("uq.request") : t("upad.requestNote")}</FormNote>
+      <SubmitButton pending={pending} disabled={pending || over || most <= 0} icon={<Send />}>
         {t("upad.sendRequest")}
       </SubmitButton>
     </form>
   );
 }
 
-export function RequestUpadDialog({ availablePaise, upadOutPaise, size = "default", variant = "default", defaultOpen }: { availablePaise: number; upadOutPaise?: number; size?: "default" | "sm"; variant?: "default" | "outline"; defaultOpen?: boolean }) {
+export function RequestUpadDialog({ availablePaise, upadOutPaise, waiting, size = "default", variant = "default", defaultOpen }: { availablePaise: number; upadOutPaise?: number; waiting?: MyUpadRequests["waiting"]; size?: "default" | "sm"; variant?: "default" | "outline"; defaultOpen?: boolean }) {
   const t = useT();
   return (
     <FormDialog defaultOpen={defaultOpen} trigger={<><HandCoins /> {t("upad.request")}</>} triggerSize={size} triggerVariant={variant} title={t("upad.request")} description={t("upad.requestDesc")} icon={<HandCoins />} tone="orange">
-      <Form availablePaise={availablePaise} upadOutPaise={upadOutPaise} />
+      <Form availablePaise={availablePaise} upadOutPaise={upadOutPaise} waiting={waiting} />
     </FormDialog>
   );
 }

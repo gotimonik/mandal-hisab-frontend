@@ -1,118 +1,110 @@
 import Link from "next/link";
-import { CheckCircle2, ClipboardCheck, FileSpreadsheet, HandCoins, Lock, LockOpen, ReceiptText, Wallet } from "lucide-react";
-import type { ReactNode } from "react";
-import { api, qs } from "@/lib/server/api";
+import { CheckCircle2, Lock, LockOpen } from "lucide-react";
+import { api } from "@/lib/server/api";
 import { can, getMoney, getOrg } from "@/lib/server/data";
 import { PageHeader } from "@/components/app/page-header";
 import { ActionButton } from "@/components/app/action-button";
-import { IconChip } from "@/components/app/bits";
+import { EmptyState } from "@/components/app/empty-state";
+import { ProgressBar } from "@/components/app/bits";
 import { MonthSwitcher } from "@/features/monthly/month-list";
-import { cn } from "@/lib/utils";
+import { getRoutine, StepBody, stepHref, stepText } from "@/features/monthly/routine";
+import { SummaryShare } from "@/features/monthly/summary-share";
+import { monthSummaryText, type MonthCash } from "@/lib/month-summary-text";
+import { addMonthsYM } from "@/lib/months";
 import { getT } from "@/i18n/server";
 import { monthName } from "@/i18n/core";
-import type { Tone } from "@/lib/tones";
 
-export const metadata = { title: "Month close" };
-
-interface CloseStatus {
-  month: string;
-  current: string;
-  closedThrough: string | null;
-  isClosed: boolean;
-  ended: boolean;
-  blockers: string[];
-  toVerify: number;
-  haptaUnpaid: { paise: number; members: number };
-  collected: { paise: number; receipts: number };
-  cashPaise: number;
-  canReopen: boolean;
-  canClose: boolean;
-}
-
-const addMonths = (m: string, n: number) => {
-  const [y, mo] = m.split("-").map(Number);
-  return new Date(Date.UTC(y, mo - 1 + n, 1)).toISOString().slice(0, 7);
-};
-
-function Item({ tone, icon, title, sub, ok, href, cta }: { tone: Tone; icon: ReactNode; title: string; sub?: string; ok?: boolean; href?: string; cta?: string }) {
-  return (
-    <li className="flex items-center gap-3 rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06]">
-      <IconChip tone={ok ? "emerald" : tone}>{ok ? <CheckCircle2 /> : icon}</IconChip>
-      <span className="min-w-0 flex-1 text-sm">
-        <b className="block">{title}</b>
-        {sub && <span className="block text-xs text-muted-foreground">{sub}</span>}
-      </span>
-      {href && cta && (
-        <Link href={href} className="shrink-0 text-sm font-medium text-primary hover:underline">
-          {cta}
-        </Link>
-      )}
-    </li>
-  );
-}
+export const metadata = { title: "Month routine" };
 
 /**
- * Month-end close: a short checklist for a month that has ended, then Close — nothing dated in it
- * (or earlier) can be recorded, changed or reversed after that, until an admin reopens it.
+ * The month, step by step: collect, remind, check payments, match the cash, send the summary,
+ * close. The steps tick themselves off from the hisab. Closing locks the month (and every month
+ * before it) until an admin reopens it.
  */
-export default async function MonthClosePage({ params, searchParams }: PageProps<"/org/[orgId]/month-close">) {
+export default async function MonthRoutinePage({ params, searchParams }: PageProps<"/org/[orgId]/month-close">) {
   const { orgId } = await params;
   const sp = await searchParams;
   const want = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : undefined;
-  const [org, s, money, { t, lang }] = await Promise.all([getOrg(orgId), api<CloseStatus>(`/orgs/${orgId}/month-close${qs({ month: want })}`), getMoney(orgId), getT()]);
-  const name = monthName(lang, s.month);
-  const base = `/org/${orgId}/month-close`;
-  const admin = can(org, "org.settings.manage") && org.status === "active";
+  const [org, r, money, { t, lang }] = await Promise.all([getOrg(orgId), getRoutine(orgId, want), getMoney(orgId), getT()]);
+  if (!r) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <PageHeader title={t("routine.title")} />
+        <EmptyState icon={<Lock />} title={t("routine.title")} description={t("routine.notReady")} />
+      </div>
+    );
+  }
+  const name = monthName(lang, r.month);
+  const live = org.status === "active";
+  const admin = can(org, "org.settings.manage") && live;
+  const report = can(org, "reports.view") && can(org, "payments.record") && live ? await api<{ cash: MonthCash }>(`/orgs/${orgId}/monthly-report?month=${r.month}`).catch(() => null) : null;
+  const message = report && monthSummaryText({ t, lang, money, mandal: org.name, month: r.month, cash: report.cash, left: { members: r.collect.leftMembers, paise: r.collect.leftPaise } });
+  const done = r.steps.filter((s) => s.state === "done").length;
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title={t("mclose.title")} description={t("mclose.desc")} />
-      <div className="mb-4">
-        <MonthSwitcher month={s.month} label={name} base={base} prev={addMonths(s.month, -1)} next={addMonths(s.month, 1)} />
+      <PageHeader title={t("routine.title")} description={t("routine.desc")} />
+      <div className="mb-3">
+        <MonthSwitcher month={r.month} label={name} base={`/org/${orgId}/month-close`} prev={addMonthsYM(r.month, -1)} next={addMonthsYM(r.month, 1)} />
+      </div>
+      <div className="mb-4 px-1">
+        <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+          {done === r.steps.length && <CheckCircle2 className="size-5 text-success" />}
+          {done === r.steps.length ? t("routine.allDone", { month: name }) : t("routine.progress", { a: done, b: r.steps.length })}
+        </p>
+        <ProgressBar value={(done / r.steps.length) * 100} className="h-2" barClassName="bg-emerald-500" label={t("routine.progress", { a: done, b: r.steps.length })} />
       </div>
 
-      <section className={cn("mb-4 flex items-center gap-3 rounded-2xl p-4 ring-1", s.isClosed ? "bg-emerald-500/10 ring-emerald-500/25" : "bg-amber-500/10 ring-amber-500/25")}>
-        {s.isClosed ? <Lock className="size-6 text-emerald-700" /> : <LockOpen className="size-6 text-amber-700" />}
-        <div className="min-w-0 flex-1 text-sm">
-          <b className="block text-[15px]">{s.isClosed ? t("mclose.closed", { month: name }) : s.ended ? t("mclose.open", { month: name }) : t("mclose.notEnded", { month: name })}</b>
-          <span className="text-xs text-muted-foreground">{s.closedThrough ? t("mclose.closedThrough", { month: monthName(lang, s.closedThrough) }) : t("mclose.noneClosed")}</span>
-        </div>
-      </section>
+      <ol className="mb-5 divide-y overflow-hidden rounded-2xl bg-card shadow-card ring-1 ring-foreground/[0.06]">
+        {r.steps.map((s) => {
+          const href = stepHref(s.key, r, orgId);
+          const share = s.key === "summary" && message;
+          const body = <StepBody step={s} r={r} next={r.next === s.key} text={stepText(s.key, r, { t, lang, money })} opens={!!href || !!share} />;
+          return (
+            <li key={s.key} aria-current={r.next === s.key ? "step" : undefined}>
+              {href ? (
+                <Link href={href} className="block active:bg-muted">
+                  {body}
+                </Link>
+              ) : share ? (
+                <SummaryShare orgId={orgId} month={r.month} text={message}>
+                  {body}
+                </SummaryShare>
+              ) : (
+                body
+              )}
+            </li>
+          );
+        })}
+      </ol>
 
-      {!s.isClosed && (
-        <ul className="mb-4 flex flex-col gap-2">
-          <Item tone="indigo" icon={<ClipboardCheck />} ok={s.toVerify === 0} title={s.toVerify ? t("mclose.toVerify", { n: s.toVerify }) : t("mclose.verified")} sub={s.toVerify ? t("mclose.toVerifySub") : undefined} href={s.toVerify ? `/org/${orgId}/collections?status=pending` : undefined} cta={t("mclose.verify")} />
-          <Item tone="rose" icon={<HandCoins />} ok={s.haptaUnpaid.paise === 0} title={s.haptaUnpaid.paise ? t("mclose.unpaid", { amount: money.fmt(s.haptaUnpaid.paise), n: s.haptaUnpaid.members }) : t("mclose.allPaid")} sub={s.haptaUnpaid.paise ? t("mclose.unpaidSub") : undefined} href={`/org/${orgId}/monthly?month=${s.month}`} cta={t("mclose.see")} />
-          <Item tone="sky" icon={<ReceiptText />} title={t("mclose.collected", { amount: money.fmt(s.collected.paise), n: s.collected.receipts })} />
-          <Item tone="emerald" icon={<Wallet />} title={t("mclose.cash", { amount: money.fmt(s.cashPaise) })} sub={t("mclose.cashSub")} href={`/org/${orgId}/tools/cash-count`} cta={t("mclose.count")} />
-          <Item tone="violet" icon={<FileSpreadsheet />} title={t("mclose.share")} sub={t("mclose.shareSub")} href={`/org/${orgId}/members/sheet`} cta={t("mclose.open2")} />
-        </ul>
-      )}
-
-      {admin && s.canClose && (
+      {admin && r.close.canClose && (
         <ActionButton
           path={`/orgs/${orgId}/month-close`}
-          body={{ month: s.month }}
-          variant="default"
-          size="default"
+          body={{ month: r.month }}
+          variant={r.next === "close" ? "default" : "outline"}
+          size="lg"
+          className="w-full"
           successMessage={t("mclose.done", { month: name })}
           confirm={{ title: t("mclose.confirmQ", { month: name }), description: t("mclose.confirmD"), confirmLabel: t("mclose.close", { month: name }) }}
         >
           <Lock /> {t("mclose.close", { month: name })}
         </ActionButton>
       )}
-      {admin && !s.isClosed && !s.canClose && s.ended && <p className="text-sm text-muted-foreground">{t("mclose.cantYet")}</p>}
-      {admin && s.canReopen && (
+      {admin && r.close.canReopen && (
         <ActionButton
           path={`/orgs/${orgId}/month-close/reopen`}
-          body={{ month: s.month }}
+          body={{ month: r.month }}
           successMessage={t("mclose.reopened", { month: name })}
           confirm={{ title: t("mclose.reopenQ", { month: name }), description: t("mclose.reopenD"), confirmLabel: t("mclose.reopen"), reason: "required" }}
         >
           <LockOpen /> {t("mclose.reopen")}
         </ActionButton>
       )}
-      {!admin && <p className="text-sm text-muted-foreground">{t("mclose.adminOnly")}</p>}
+      <p className="mt-3 px-1 text-[13px] text-muted-foreground">
+        {r.close.closedThrough ? t("mclose.closedThrough", { month: monthName(lang, r.close.closedThrough) }) : t("mclose.noneClosed")}
+        {!admin && ` · ${t("mclose.adminOnly")}`}
+      </p>
     </div>
   );
 }
