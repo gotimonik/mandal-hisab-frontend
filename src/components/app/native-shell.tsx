@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
+import { shortcutPath } from "@/lib/app-shortcuts";
 import { onSharedImage } from "@/lib/native-plugins";
 import { SHARED_PAGE, putSharedImage } from "@/lib/shared-image";
 import { APP_START, appLinkTarget, isWebOnlyPath } from "@/lib/native";
@@ -77,7 +78,11 @@ export function NativeShell() {
       // listens, so a link that launched the app is caught too; each link is opened once.)
       const opened = await App.addListener("appUrlOpen", ({ url }) => {
         const target = appLinkTarget(url);
-        if (!target || sessionStorage.getItem(LAST_LINK) === url) return;
+        if (!target) return;
+        // a shortcut on the app's icon: every tap counts, even when its page is already open
+        const page = shortcutPath(target);
+        if (page) return window.location.assign(page);
+        if (sessionStorage.getItem(LAST_LINK) === url) return;
         sessionStorage.setItem(LAST_LINK, url);
         if (target !== window.location.pathname + window.location.search) window.location.assign(target);
       });

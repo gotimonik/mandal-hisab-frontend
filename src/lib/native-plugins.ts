@@ -21,6 +21,21 @@ let wp: { print(opts: { title?: string }): Promise<unknown> } | undefined;
 /** Print / Save as PDF of the current page (the app's own native plugin). Call only inside the app. */
 export const webPrint = () => (wp ??= registerPlugin<{ print(opts: { title?: string }): Promise<unknown> }>("WebPrint"));
 
+interface AppShortcutsPlugin {
+  set(opts: { items: { id: string; label: string; path: string }[] }): Promise<void>;
+}
+let sc: AppShortcutsPlugin | undefined;
+/** Shortcuts shown when the app's icon is pressed and held (lib/app-shortcuts). False in versions without them, and on the website. */
+export async function setAppShortcuts(items: { id: string; label: string; path: string }[]): Promise<boolean> {
+  if (!isNativeApp() || !Capacitor.isPluginAvailable("AppShortcuts")) return false;
+  try {
+    await (sc ??= registerPlugin<AppShortcutsPlugin>("AppShortcuts")).set({ items });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 interface SharedImagePlugin {
   /** the picture waiting, once (base64 JPEG); empty when there's none */
   take(): Promise<{ data?: string }>;

@@ -16,6 +16,12 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#4f39d6",
     lang: "en-IN",
     categories: ["finance", "productivity", "business"],
+    // press and hold the icon (the app itself sets its own, in the person's language: lib/app-shortcuts)
+    shortcuts: [
+      { name: "Add spending", url: "/personal?add=expense", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "Payment screenshot", url: "/personal/shared", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "My Mandal", url: "/start", icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }] },
+    ],
     // Android: "Share → MandalHisab" for a payment screenshot (public/sw.js answers /share-in)
     share_target: { action: "/share-in", method: "POST", enctype: "multipart/form-data", params: { files: [{ name: "file", accept: ["image/*"] }] } },
     icons: [

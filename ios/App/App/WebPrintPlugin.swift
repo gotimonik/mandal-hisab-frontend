@@ -43,9 +43,44 @@ public class WebPrintPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// The shortcuts shown when the app's icon is pressed and held. The page sets them (in the app's
+/// language, for the person's own Mandal: src/lib/app-shortcuts.ts); a tap is handled in SceneDelegate.
+@objc(AppShortcutsPlugin)
+public class AppShortcutsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AppShortcutsPlugin"
+    public let jsName = "AppShortcuts"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)
+    ]
+    static let site = "https://mandalhisab.com"
+    private static let icons = ["collect": "indianrupeesign.circle", "upad": "banknote", "paid": "paperplane", "spend": "plus.circle", "shot": "doc.viewfinder"]
+
+    @objc func set(_ call: CAPPluginCall) {
+        let items = call.getArray("items", JSObject.self) ?? []
+        let shortcuts = items.prefix(4).compactMap { item -> UIApplicationShortcutItem? in
+            // only pages of this app
+            guard let id = item["id"] as? String, let label = item["label"] as? String, let path = item["path"] as? String,
+                  path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
+            let icon = AppShortcutsPlugin.icons[id].map { UIApplicationShortcutIcon(systemImageName: $0) }
+            return UIApplicationShortcutItem(type: id, localizedTitle: label, localizedSubtitle: nil, icon: icon, userInfo: ["path": path as NSString])
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.shortcutItems = shortcuts
+            call.resolve()
+        }
+    }
+
+    /// The address a shortcut opens.
+    static func url(for item: UIApplicationShortcutItem) -> URL? {
+        guard let path = item.userInfo?["path"] as? String else { return nil }
+        return URL(string: site + path)
+    }
+}
+
 /// The app's web view controller: registers the app's own plugins (set in Main.storyboard).
 class AppViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(WebPrintPlugin())
+        bridge?.registerPluginInstance(AppShortcutsPlugin())
     }
 }

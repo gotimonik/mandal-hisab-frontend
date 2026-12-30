@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         // app-only plugins must be registered before the bridge starts
         registerPlugin(WebPrintPlugin.class);
         registerPlugin(SharedImagePlugin.class);
+        registerPlugin(AppShortcutsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

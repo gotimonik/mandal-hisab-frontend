@@ -2065,6 +2065,14 @@ export const en = {
     },
   },
   /** Personal Hisab, day to day */
+  sc: {
+    collect: "Collect hapta",
+    upad: "Upad",
+    paid: "I have paid",
+    myUpad: "My upad",
+    spend: "Add spending",
+    shot: "Payment screenshot",
+  },
   guar: {
     guarantor: "Guarantor",
     what: "Another member who gives their word that this upad will be returned.",

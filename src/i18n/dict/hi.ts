@@ -2067,6 +2067,14 @@ export const hi: Dict = {
     },
   },
   /** Personal Hisab, day to day */
+  sc: {
+    collect: "हफ़्ता लें",
+    upad: "उपाड़",
+    paid: "मैंने भुगतान किया",
+    myUpad: "मेरा उपाड़",
+    spend: "खर्च लिखें",
+    shot: "भुगतान का स्क्रीनशॉट",
+  },
   guar: {
     guarantor: "ज़मानती",
     what: "दूसरे सदस्य, जो भरोसा देते हैं कि यह उपाड़ लौटाया जाएगा।",

@@ -14,6 +14,32 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
+
+        // The app was opened by a shortcut on its icon. Its plugins aren't loaded yet: wait for the
+        // first screen, as SceneDelegateProxy does for links.
+        if let item = connectionOptions.shortcutItem {
+            var token: NSObjectProtocol?
+            token = NotificationCenter.default.addObserver(forName: .capacitorViewDidAppear, object: nil, queue: .main) { [weak self] _ in
+                if let token = token {
+                    NotificationCenter.default.removeObserver(token)
+                }
+                self?.open(item)
+            }
+        }
+    }
+
+    // A shortcut on the app's icon, with the app already running
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(open(shortcutItem))
+    }
+
+    /// Hands the shortcut's address to the page like a link that opened the app ("appUrlOpen").
+    @discardableResult
+    private func open(_ item: UIApplicationShortcutItem) -> Bool {
+        guard let url = AppShortcutsPlugin.url(for: item) else { return false }
+        let object: [String: Any] = ["url": url, "options": [UIApplication.OpenURLOptionsKey: Any]()]
+        NotificationCenter.default.post(name: .capacitorOpenURL, object: object)
+        return true
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

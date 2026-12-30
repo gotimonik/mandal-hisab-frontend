@@ -1,3 +1,4 @@
+import { AppShortcuts } from "@/components/app/app-shortcuts";
 import { LiveRefresh } from "@/components/app/live-refresh";
 import { NO_INDEX } from "@/lib/seo";
 import { Suspense } from "react";
@@ -124,6 +125,7 @@ async function MobileHeader({ params }: P) {
   return (
     <I18nProvider lang={data.lang} dict={clientDict(data.lang)}>
       <MobileHeaderContent data={data} />
+      <AppShortcuts org={{ id: data.org.id, collects: data.quick.some((q) => q.key === "collect") }} />
     </I18nProvider>
   );
 }

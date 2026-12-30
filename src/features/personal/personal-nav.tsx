@@ -6,6 +6,7 @@ import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar, type AccountUser } from "@/components/app/account-menu";
 import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, ScanLine, CalendarRange, PiggyBank, ChevronDown, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, Wallet } from "lucide-react";
+import { AppShortcuts } from "@/components/app/app-shortcuts";
 import { BottomSheet } from "@/components/app/bottom-sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { hapticTap } from "@/lib/native-plugins";
@@ -263,6 +264,7 @@ export function PersonalShell({ switcher, bottomBar, children }: { switcher?: Re
       {children}
       {/* said once, at the end: the page starts with the money */}
       <PrivateNote />
+      <AppShortcuts />
       {bottomBar}
     </div>
   );
