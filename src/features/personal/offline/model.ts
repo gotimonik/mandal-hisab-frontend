@@ -102,7 +102,8 @@ export interface RawOccasion {
 }
 
 const shiftYear = (d: string, n: number) => `${Number(d.slice(0, 4)) + n}${d.slice(4)}`.replace(/-02-29$/, "-02-28");
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** "2026-12-30", −1 → "2026-12-29" */
+export const shiftDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
 /** Spending in an occasion's days, against the budget and against last time (in full, and by the same day). */
@@ -116,7 +117,7 @@ export function occasionStatus(o: RawOccasion, entries: RawEntry[], today: strin
   // by the same day last time: as many days into it as we are now
   const into = state === "on" ? daysBetween(o.from, today) : null;
   const lastPaise = spentIn(cf, ct);
-  const lastByNowPaise = into === null ? null : spentIn(cf, addDays(cf, into));
+  const lastByNowPaise = into === null ? null : spentIn(cf, shiftDay(cf, into));
   return { state, spentPaise, leftPaise: o.budgetPaise - spentPaise, lastPaise, lastByNowPaise, compareFrom: cf, compareTo: ct, daysToGo: state === "upcoming" ? daysBetween(today, o.from) : null };
 }
 
@@ -512,4 +513,48 @@ export function frequentEntries(entries: RawEntry[], today: string, live: { wall
     .sort((a, b) => b.times - a.times || b.last.date.localeCompare(a.last.date))
     .slice(0, max)
     .map(({ key, last, times }) => ({ key, last, times }));
+}
+
+/** Something noted before, offered while adding: one tap fills the note, the category and the wallet. */
+export interface Before {
+  note: string;
+  last: RawEntry;
+  times: number;
+}
+
+/**
+ * Notes used before for this kind of entry — the ones holding what is typed (or, with nothing
+ * typed, the ones used most in the last 90 days) — each with the entry it was last used on.
+ */
+export function notedBefore(entries: RawEntry[], type: EntryType, typed: string, today: string, live: { wallets: Set<string>; categories: Set<string> }, max = 5): Before[] {
+  const q = typed.trim().toLocaleLowerCase();
+  const from = shiftDay(today, -90);
+  const by = new Map<string, Before>();
+  for (const e of entries) {
+    const note = e.note?.trim();
+    if (!note || e.type !== type || e.source || e.udhar || !e.categoryId || !live.categories.has(e.categoryId) || !live.wallets.has(e.walletId)) continue;
+    const key = note.toLocaleLowerCase();
+    if (q ? !key.includes(q) : e.date < from) continue;
+    const b = by.get(key) ?? { note, last: e, times: 0 };
+    b.times++;
+    if (byNewest(e, b.last) < 0) {
+      b.last = e;
+      b.note = note;
+    }
+    by.set(key, b);
+  }
+  // nothing left to fill in once it is typed in full
+  if (by.size === 1 && q && by.has(q)) return [...by.values()];
+  return [...by.values()].sort((a, b) => Number(b.note.toLocaleLowerCase().startsWith(q)) - Number(a.note.toLocaleLowerCase().startsWith(q)) || b.times - a.times || byNewest(a.last, b.last)).slice(0, max);
+}
+
+/** Spending in a period, and in the same days one month earlier (1–12 Dec → 1–12 Nov). */
+export function spentAgainstLastMonth(entries: RawEntry[], from: string, to: string) {
+  const back = (d: string) => {
+    const r = monthRange(shiftMonth(d.slice(0, 7), -1));
+    // the last day of a month stands for the last day of the one before (31 Dec → 30 Nov)
+    return d === monthRange(d.slice(0, 7)).end || Number(d.slice(8, 10)) > r.last ? r.end : `${r.start.slice(0, 8)}${d.slice(8, 10)}`;
+  };
+  const sum = (a: string, b: string) => entries.reduce((t, e) => (e.type === "expense" && e.date >= a && e.date <= b ? t + e.amountPaise : t), 0);
+  return { nowPaise: sum(from, to), beforePaise: sum(back(from), back(to)) };
 }

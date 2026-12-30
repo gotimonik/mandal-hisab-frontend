@@ -425,7 +425,7 @@ function Budgets() {
               <BudgetBar label={monthName(lang, o.month)} spent={o.overallBudget.spentPaise} budget={o.overallBudget.budgetPaise} t={t} />
             </div>
           )}
-          <OverallBudgetForm key={book.settings.monthlyBudgetPaise ?? 0} budgetPaise={book.settings.monthlyBudgetPaise} />
+          <OverallBudgetForm key={book.settings.monthlyBudgetPaise ?? 0} budgetPaise={book.settings.monthlyBudgetPaise} lastPaise={o.monthTotals.previousExpensePaise} />
           <div className="mt-4">
             <BudgetAlertsToggle key={String(book.settings.budgetAlerts)} on={book.settings.budgetAlerts} />
           </div>
@@ -477,7 +477,7 @@ function Budgets() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{categoryName(t, k)}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {t("ph.thisMonth")}: <Money paise={spent.get(k._id) ?? 0} />
+                    {t("ph.thisMonth")}: <Money paise={spent.get(k._id) ?? 0} short />
                   </span>
                 </span>
                 <CategoryDialog category={k} label={t("ph.budgetsPage.setOne")} />

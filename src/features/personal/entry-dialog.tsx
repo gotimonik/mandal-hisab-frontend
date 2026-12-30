@@ -17,6 +17,7 @@ import { dropQueryParam } from "@/components/app/form-dialog";
 import { apiMutate } from "@/lib/api-client";
 import { addEntry, deleteEntry, editEntry, editMandalEntry, EntryCheckError, isGuest, personalRequest, usePersonalStore } from "./offline/store";
 import { nextDue } from "./offline/local";
+import { notedBefore, shiftDay, type Before } from "./offline/model";
 import { useVoice } from "@/features/collect-day/use-voice";
 import { bestSpokenEntry } from "./voice-entry";
 import { VoicePanel, type VoiceResult } from "./voice-panel";
@@ -69,11 +70,27 @@ const saveLast = (type: EntryType, id: string) => {
   }
 };
 
-/** Add / edit one entry. `entry` = edit, otherwise a new entry of `type`. */
-/** Pre-filled choices, e.g. "add spending" from a category's own page. */
-/** categories shown before "Show all": one row */
-const TOP_CATS = 4;
+/** "Add another" on the saved message: the bottom bar (always on the page) opens a new entry. */
+const ANOTHER = "mh:ph-another";
+export interface Another {
+  type: ManualType;
+  date: string;
+  walletId: string;
+}
+const addAnother = (d: Another) => window.dispatchEvent(new CustomEvent<Another>(ANOTHER, { detail: d }));
+export function useAddAnother(open: (d: Another) => void) {
+  useEffect(() => {
+    const on = (e: Event) => open((e as CustomEvent<Another>).detail);
+    window.addEventListener(ANOTHER, on);
+    return () => window.removeEventListener(ANOTHER, on);
+  }, [open]);
+}
 
+/** Add / edit one entry. `entry` = edit, otherwise a new entry of `type`. */
+/** categories shown before "Show all": two rows */
+const TOP_CATS = 8;
+
+/** Pre-filled choices, e.g. "add spending" from a category's own page. */
 export interface EntryDefaults {
   categoryId?: string;
   walletId?: string;
@@ -219,6 +236,19 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
   // the categories used most in this book first; only the top few until "Show all" is tapped
   const { entries: bookEntries } = usePersonalStore();
   const [showAllCats, setShowAllCats] = useState(false);
+  // what was noted before ("Tea", "Auto"): one tap fills the note, the category and the wallet
+  const before = useMemo(
+    () => (entry || type === "transfer" ? [] : notedBefore(bookEntries, type, note, todayISO(), { wallets: new Set(allWallets.filter((w) => !w.isArchived).map((w) => w._id)), categories: new Set(allCategories.filter((c) => !c.isArchived).map((c) => c._id)) })),
+    [entry, type, note, bookEntries, allWallets, allCategories],
+  );
+  const asBefore = (b: Before) => {
+    setNote(b.note);
+    setCategoryId(b.last.categoryId!);
+    setWalletId(b.last.walletId);
+    if (!amount.trim()) setAmount(paiseToRupeeInput(b.last.amountPaise));
+    setAmountError(null);
+    setError(null);
+  };
   const uses = useMemo(() => {
     const m = new Map<string, number>();
     for (const e of bookEntries) if (e.categoryId) m.set(e.categoryId, (m.get(e.categoryId) ?? 0) + 1);
@@ -266,7 +296,11 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
       });
       if (r.ok) toast.success(t("ph.entry.repeatSet", { date: formatDate(due) }));
       else toast.warning(r.error);
-    } else toast.success(navigator.onLine === false ? t("phOff.savedOffline") : entry ? t("ph.entry.updated") : t("ph.entry.saved"));
+    } else {
+      const words = navigator.onLine === false ? t("phOff.savedOffline") : entry ? t("ph.entry.updated") : t("ph.entry.saved");
+      // several bills at once: the next one starts with the same day and wallet
+      toast.success(words, entry ? undefined : { action: { label: t("pday.another"), onClick: () => addAnother({ type, date, walletId }) } });
+    }
     onDone();
   };
 
@@ -361,14 +395,22 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
           )}
         </Field>
 
-        <div className="grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)] gap-2.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3">
-          <Field label={t("common.date")} htmlFor="pe-date">
-            <Input id="pe-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </Field>
-          <Field label={t("ph.entry.note")} htmlFor="pe-note">
-            <Input id="pe-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(type === "expense" ? "ph.entry.notePhExpense" : type === "income" ? "ph.entry.notePhIncome" : "ph.entry.notePhTransfer")} />
-          </Field>
-        </div>
+        {before.length > 0 && !(before.length === 1 && before[0].note === note) && (
+          <section aria-label={t("pday.sameAsBefore")} className="min-w-0">
+            <p className="mb-1.5 text-sm font-bold">{t("pday.sameAsBefore")}</p>
+            <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-0.5">
+              {before.map((b) => {
+                const c = allCategories.find((x) => x._id === b.last.categoryId) ?? null;
+                return (
+                  <button key={b.note} type="button" onClick={() => asBefore(b)} className="flex h-11 max-w-52 shrink-0 items-center gap-2 rounded-2xl bg-card pr-3.5 pl-2.5 text-sm font-semibold ring-1 ring-border active:bg-muted">
+                    <CategoryIcon category={c} className={cn("size-5 shrink-0", TONE_TEXT[c?.tone ?? "slate"])} aria-hidden />
+                    <span className="truncate">{b.note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {type !== "transfer" && (
           <fieldset className="flex min-w-0 flex-col gap-1.5">
@@ -479,6 +521,22 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
           )
         )}
 
+        <Field label={t("ph.entry.note")} htmlFor="pe-note">
+          <Input id="pe-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t(type === "expense" ? "ph.entry.notePhExpense" : type === "income" ? "ph.entry.notePhIncome" : "ph.entry.notePhTransfer")} />
+        </Field>
+        <Field label={t("common.date")} htmlFor="pe-date">
+          <div className="grid grid-cols-[auto_auto_minmax(0,1fr)] gap-2">
+            {([0, -1] as const).map((n) => {
+              const d = shiftDay(todayISO(), n);
+              return (
+                <button key={n} type="button" aria-pressed={date === d} onClick={() => setDate(d)} className={cn("h-11 rounded-2xl px-3.5 text-sm font-semibold ring-1", date === d ? "bg-secondary font-bold ring-2 ring-primary" : "bg-card ring-border active:bg-muted")}>
+                  {t(n ? "pday.yesterday" : "pday.today")}
+                </button>
+              );
+            })}
+            <Input id="pe-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </div>
+        </Field>
 
         {!entry && type !== "transfer" && (
           <label className="flex items-start gap-2.5 rounded-2xl bg-muted/60 p-3 text-sm">
@@ -671,7 +729,7 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
       ) : (
         <label
           className={cn(
-            "flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-foreground/20 p-2.5 transition-colors hover:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+            "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-foreground/20 px-2.5 py-1 transition-colors hover:bg-muted/50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
             (busy || none) && "pointer-events-none opacity-70",
           )}
         >
@@ -690,12 +748,12 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
           <IconChip tone="amber" size="sm">
             {busy ? <Loader2 className="animate-spin" /> : <Camera />}
           </IconChip>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
+            <span className="text-sm font-semibold">
               {!busy ? t("ph.bill.scan") : stage?.s === "loading" ? t("ph.bill.preparing") : stage?.s === "reading" ? t("ph.bill.readingPct", { pct: Math.round(stage.p * 100) }) : t("ph.bill.reading")}
             </span>
-            <span className="block text-xs text-muted-foreground">
-              {none ? t("ph.bill.noneLeft", { n: usage.limit }) : usage ? t("ph.bill.hintLeft", { left: usage.left, n: usage.limit }) : t("ph.bill.hint")}
+            <span className="text-xs text-muted-foreground">
+              {none ? t("ph.bill.noneLeft", { n: usage.limit }) : usage ? t("ph.bill.left", { left: usage.left, n: usage.limit }) : null}
             </span>
           </span>
         </label>
@@ -952,7 +1010,7 @@ function EntryAmount({ entry }: { entry: PEntry }) {
   return (
     <span className={cn("shrink-0 text-sm font-bold tabular-nums", entry.type === "income" && "text-success", entry.type === "expense" && "text-foreground", (entry.type === "transfer" || entry.type === "in" || entry.type === "out") && "text-muted-foreground")}>
       {sign}
-      <Money paise={entry.amountPaise} />
+      <Money paise={entry.amountPaise} short />
     </span>
   );
 }

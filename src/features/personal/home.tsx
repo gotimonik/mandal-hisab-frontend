@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, Bell, Building2, Calculator, CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Mic, NotebookPen, PiggyBank, Plus, Target } from "lucide-react";
+import { Bell, Building2, Calculator, CalendarClock, CalendarRange, ChevronLeft, ChevronRight, Mic, NotebookPen, PiggyBank, Plus, Target } from "lucide-react";
 import { toast } from "sonner";
 import { Money } from "@/components/app/money";
 import { EmptyState } from "@/components/app/empty-state";
@@ -22,7 +22,9 @@ import { categoryName, type CategoryTotal } from "./types";
 import { CategoryIcon } from "./icons";
 import { Card } from "./server-bits";
 import { ReminderCard } from "./reminders";
-import { frequentEntries, netWorth, occasionStatus, overview, shiftMonth, udharTotals, type Frequent, type MandalSnapshot, type RawEntry } from "./offline/model";
+import { frequentEntries, monthRange, netWorth, occasionStatus, overview, shiftDay, shiftMonth, udharTotals, type Frequent, type MandalSnapshot, type RawEntry } from "./offline/model";
+import { PageTiles } from "./personal-nav";
+import { VsLastMonth } from "./vs-last-month";
 import { MonthCardButton, NudgeControl } from "./month-card";
 import { OccasionCard } from "./occasions";
 import { monthBill } from "./offline/household";
@@ -57,7 +59,7 @@ function CategoryBars({ rows, total, t, empty, budgets = false }: { rows: Catego
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <Money paise={r.totalPaise} className="font-semibold" />
+                  <Money paise={r.totalPaise} short className="font-semibold" />
                   {budget > 0 && <span className="block text-[11px] text-muted-foreground">{t("ph.bars.budgetOf", { amount: formatINR(budget, { decimals: false }) })}</span>}
                 </span>
               </div>
@@ -172,6 +174,9 @@ function Home() {
   const budgetLeft = budget ? budget.budgetPaise - budget.spentPaise : 0;
   const budgetPct = budget && budget.budgetPaise > 0 ? Math.min(100, Math.round((budget.spentPaise / budget.budgetPaise) * 100)) : 0;
   const due = comingUp.length;
+  const perDay = budget && budgetLeft > 0 && daysLeft > 0 ? Math.floor(budgetLeft / daysLeft / 100) * 100 : 0;
+  const yesterday = shiftDay(today, -1);
+  const yesterdayPaise = s.entries.reduce((a, e) => (e.type === "expense" && e.date === yesterday ? a + e.amountPaise : a), 0);
 
   return (
     <>
@@ -190,7 +195,7 @@ function Home() {
       {/* the money you have */}
       <section aria-label={t("ph.home.have")} className="bg-hero mb-3 flex flex-col gap-3.5 rounded-3xl p-5">
         <p className="text-[15px] text-white/80">{t("ph.home.have")}</p>
-        <Money paise={o.totalBalancePaise} className="text-[40px] leading-none font-extrabold" />
+        <Money paise={o.totalBalancePaise} short className="text-[40px] leading-none font-extrabold" />
         <div className="flex flex-wrap gap-2 text-sm">
           <Link href="/personal/wallets" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/15">
             {t("ph.home.cash")} <Money paise={cashPaise} short className="font-bold" />
@@ -215,6 +220,24 @@ function Home() {
 
       {isThisMonth && <AddAgain entries={s.entries} book={book} today={today} />}
 
+      {/* today: what the day has cost so far, and what the budget still allows a day */}
+      {isThisMonth && !nothingYet && (
+        <Link href="/personal/entries" className="mb-3 flex items-center gap-3 rounded-[20px] bg-card p-4 ring-1 ring-border active:bg-muted">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-muted-foreground">{t("pday.spentToday")}</span>
+            <Money paise={o.todayTotals.expensePaise} short className="block text-2xl leading-tight font-extrabold" />
+            <span className="block text-[13px] text-muted-foreground">{t("pday.spentYesterday", { amount: formatINR(yesterdayPaise, { decimals: yesterdayPaise % 100 !== 0 }) })}</span>
+          </span>
+          {perDay > 0 && (
+            <span className="shrink-0 rounded-2xl bg-emerald-500/10 px-3 py-2 text-right text-emerald-800">
+              <b className="block text-[15px] tabular-nums">{t("pday.todayCan", { amount: formatINR(perDay, { decimals: false }) })}</b>
+              <span className="block text-xs">{t("pday.todayCanSub")}</span>
+            </span>
+          )}
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        </Link>
+      )}
+
       {/* bills and rent due soon: before the totals */}
       {comingUp.length > 0 && (
         <section className="mb-4" aria-label={t("ph.rem.comingUp")}>
@@ -234,9 +257,9 @@ function Home() {
         <AddEntryTiles book={book} openType={sp.get("add") ?? undefined} />
       </div>
 
-      {/* this month: money in / out, with the month switcher */}
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
+      {/* the month: in, out and what is left of it, against last month and the budget */}
+      <section aria-label={monthName(lang, o.month)} className="mb-4 rounded-[20px] bg-card p-4 ring-1 ring-border">
+        <div className="-mt-1.5 mb-2 -ml-2 flex items-center">
           <button type="button" onClick={() => goMonth(-1)} aria-label={t("ph.prevMonth")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <ChevronLeft />
           </button>
@@ -246,81 +269,68 @@ function Home() {
               <ChevronRight />
             </button>
           )}
+          {!nothingYet && <MonthCardButton o={o} className="ms-auto -mr-1.5" iconOnly />}
         </div>
-        {!nothingYet && <MonthCardButton o={o} />}
-      </div>
-      <section className="mb-3 grid grid-cols-2 gap-2.5">
-        <Link href="/personal/entries" className="flex flex-col gap-1.5 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99]">
-          <span className="flex size-10 items-center justify-center rounded-[13px] bg-emerald-500/12 text-emerald-700">
-            <ArrowDownToLine className="size-[22px]" strokeWidth={2.4} />
-          </span>
-          <span className="text-[15px] font-semibold">{t("ph.home.in")}</span>
-          <Money paise={m.incomePaise} short className="text-xl font-extrabold text-[#0e6b4a]" />
-        </Link>
-        <Link href="/personal/entries" className="flex flex-col gap-1.5 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99]">
-          <span className="flex size-10 items-center justify-center rounded-[13px] bg-[#fbecea] text-destructive">
-            <ArrowUpFromLine className="size-[22px]" strokeWidth={2.4} />
-          </span>
-          <span className="text-[15px] font-semibold">{t("ph.home.out")}</span>
-          <Money paise={m.expensePaise} short className="text-xl font-extrabold text-destructive" />
-        </Link>
+        <div className="grid grid-cols-3 divide-x divide-border">
+          {[
+            { label: t("pday.inShort"), paise: m.incomePaise, cls: "text-[#0e6b4a]", href: `/personal/entries?month=${o.month}&type=income` },
+            { label: t("pday.outShort"), paise: m.expensePaise, cls: "text-destructive", href: `/personal/entries?month=${o.month}&type=expense` },
+            { label: m.netPaise < 0 ? t("pday.overShort") : t("pday.savedShort"), paise: Math.abs(m.netPaise), cls: m.netPaise < 0 ? "text-destructive" : "", href: `/personal/entries?month=${o.month}` },
+          ].map((x) => (
+            <Link key={x.label} href={x.href} className="min-w-0 px-2 py-1 first:pl-0 last:pr-0 active:opacity-70">
+              <span className="block text-[13px] text-muted-foreground">{x.label}</span>
+              <Money paise={Math.round(x.paise / 100) * 100} short className={cn("text-[17px] font-extrabold tracking-tight min-[380px]:text-lg", x.cls)} />
+            </Link>
+          ))}
+        </div>
+        {m.expensePaise > 0 && <VsLastMonth entries={s.entries} month={o.month} today={today} className="mt-2.5" />}
+        {budget ? (
+          <Link href="/personal/budgets" className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
+            <span className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-bold">{t("ph.home.budget")}</span>
+              <span className="font-bold tabular-nums">
+                <Money paise={budget.spentPaise} short /> <span className="font-medium text-muted-foreground">{t("ph.home.of", { amount: formatINR(budget.budgetPaise, { decimals: false }) })}</span>
+              </span>
+            </span>
+            <ProgressBar value={budgetPct} className="h-2.5" barClassName={budgetLeft < 0 ? "bg-destructive" : budgetPct >= 90 ? "bg-gold" : "bg-primary"} label={t("ph.home.budget")} />
+            <b className={cn("text-sm", budgetLeft < 0 ? "text-destructive" : "text-[#0e6b4a]")}>{t(budgetLeft < 0 ? "ph.home.over" : "ph.home.left", { amount: formatINR(Math.abs(budgetLeft), { decimals: false }) })}</b>
+          </Link>
+        ) : (
+          <Link href="/personal/budgets" className="mt-3 -mb-1.5 flex min-h-11 items-center gap-2 border-t border-border pt-1.5 text-sm font-semibold text-primary">
+            <Target className="size-[18px]" /> {t("ph.budget.setOne")}
+            <ChevronRight className="ms-auto size-5 text-muted-foreground" />
+          </Link>
+        )}
       </section>
 
-      {/* the budget, in plain words */}
-      {budget ? (
-        <Link href="/personal/budgets" className="mb-3 flex flex-col gap-2.5 rounded-[20px] bg-card p-4 ring-1 ring-border">
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="text-[17px] font-extrabold">{t("ph.home.budget")}</span>
-            <span className="text-[15px] font-bold tabular-nums">
-              <Money paise={budget.spentPaise} short /> <span className="font-medium text-muted-foreground">{t("ph.home.of", { amount: formatINR(budget.budgetPaise, { decimals: false }) })}</span>
-            </span>
-          </span>
-          <ProgressBar value={budgetPct} className="h-3" barClassName={budgetLeft < 0 ? "bg-destructive" : budgetPct >= 90 ? "bg-gold" : "bg-primary"} label={t("ph.home.budget")} />
-          <span className="text-[15px]">
-            {budgetLeft < 0 ? (
-              <b className="text-destructive">{t("ph.home.over", { amount: formatINR(-budgetLeft, { decimals: false }) })}</b>
-            ) : (
-              <>
-                <b className="text-[#0e6b4a]">{t("ph.home.left", { amount: formatINR(budgetLeft, { decimals: false }) })}</b>
-                {daysLeft > 0 && <> {t("ph.home.perDay", { n: daysLeft, amount: formatINR(Math.floor(budgetLeft / daysLeft / 100) * 100, { decimals: false }) })}</>}
-              </>
-            )}
-          </span>
-        </Link>
-      ) : (
-        <Link href="/personal/budgets" className="mb-3 flex min-h-12 items-center gap-2 rounded-[20px] bg-card px-4 py-3 text-[15px] font-semibold text-primary ring-1 ring-border">
-          <Target className="size-5" /> {t("ph.budget.setOne")}
-          <ChevronRight className="ms-auto size-5 text-muted-foreground" />
-        </Link>
-      )}
+      {/* every page, one tap away */}
+      <section className="mb-4 lg:hidden" aria-label={t("pday.openAnything")}>
+        <SectionTitle>{t("pday.openAnything")}</SectionTitle>
+        <div className="rounded-[20px] bg-card px-1 py-2 ring-1 ring-border">
+          <PageTiles keys={["wallets", "report", "budgets", "household", "reminders", "goals", "passbook", "tools"]} label={t("pday.openAnything")} />
+        </div>
+      </section>
 
-      {/* udhar and household, one tap away */}
-      <section className="mb-4 grid grid-cols-2 gap-2.5">
-        <Link href="/personal/udhar" className="flex flex-col gap-1 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99]">
-          <span className="text-[15px] font-bold">{t("ph.tabs.udhar")}</span>
-          {ud.getPaise || ud.givePaise ? (
-            <>
-              <span className="text-[13px] text-muted-foreground">{t("ph.home.willGet")}</span>
-              <Money paise={ud.getPaise} short className="text-xl font-extrabold text-[#0e6b4a]" />
-              {ud.givePaise > 0 && <span className="text-[13px] text-muted-foreground">{t("ph.home.willGive")} <Money paise={ud.givePaise} short className="font-bold text-destructive" /></span>}
-            </>
-          ) : (
-            <span className="text-[13px] text-muted-foreground">{t("ph.sections.udhar")}</span>
+      {/* udhar and household: once there is something in them */}
+      {(ud.getPaise > 0 || ud.givePaise > 0 || hhSoFar !== null) && (
+        <section className="mb-4 grid grid-cols-2 gap-2.5">
+          {(ud.getPaise > 0 || ud.givePaise > 0) && (
+            <Link href="/personal/udhar" className="flex flex-col gap-1 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99] only:col-span-2">
+              <span className="text-[15px] font-bold">{t("ph.tabs.udhar")}</span>
+              {ud.getPaise > 0 && <span className="text-[13px] text-muted-foreground">{t("ph.home.willGet")} <Money paise={ud.getPaise} short className="block text-xl font-extrabold text-[#0e6b4a]" /></span>}
+              {ud.givePaise > 0 && <span className="text-[13px] text-muted-foreground">{t("ph.home.willGive")} <Money paise={ud.givePaise} short className={cn("font-extrabold text-destructive", ud.getPaise > 0 ? "" : "block text-xl")} /></span>}
+            </Link>
           )}
-        </Link>
-        <Link href="/personal/household" className="flex flex-col gap-1 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99]">
-          <span className="text-[15px] font-bold">{t("ph.tabs.household")}</span>
-          <span className="text-[13px] text-muted-foreground">{t("ph.home.hhSub")}</span>
           {hhSoFar !== null && (
-            <>
+            <Link href="/personal/household" className="flex flex-col gap-1 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99] only:col-span-2">
+              <span className="text-[15px] font-bold">{t("ph.tabs.household")}</span>
+              <span className="text-[13px] text-muted-foreground">{t("ph.home.hhSub")}</span>
               <Money paise={hhSoFar} short className="text-xl font-extrabold" />
               <span className="text-[13px] text-muted-foreground">{t("ph.hh.soFar")}</span>
-            </>
+            </Link>
           )}
-        </Link>
-      </section>
-
-      {s.book!.isMain && !s.book!.settings.nudgeTime && !nothingYet && <NudgeControl time={null} card />}
+        </section>
+      )}
 
       {/* the savings goal closest to done, or a nudge to start one */}
       {(() => {
@@ -364,15 +374,18 @@ function Home() {
           <Card className="lg:col-span-2">
             <SectionTitle action={<Link href="/personal/entries" className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.recent")}</SectionTitle>
             <div className="-mx-2 flex flex-col">
-              {o.recent.map((e) => (
-                <EntryRow key={e._id} entry={e} book={book} showDate />
+              {o.recent.slice(0, 6).map((e, i, all) => (
+                <Fragment key={e._id}>
+                  {e.date !== all[i - 1]?.date && <h3 className="px-2 pt-2 text-xs font-bold text-muted-foreground first:pt-0">{e.date === today ? t("pday.today") : e.date === yesterday ? t("pday.yesterday") : formatDate(e.date)}</h3>}
+                  <EntryRow entry={e} book={book} />
+                </Fragment>
               ))}
             </div>
           </Card>
 
           <Card>
-            <SectionTitle action={<Link href="/personal/categories" className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.spendingBy")}</SectionTitle>
-            <CategoryBars rows={o.spending} total={m.expensePaise} t={t} empty={t("ph.noSpending")} budgets />
+            <SectionTitle action={<Link href={`/personal/report?from=${o.month}-01&to=${isThisMonth ? today : monthRange(o.month).end}`} className="text-sm font-semibold text-primary hover:underline">{t("ph.seeAll")}</Link>}>{t("ph.spendingBy")}</SectionTitle>
+            <CategoryBars rows={o.spending.slice(0, 5)} total={m.expensePaise} t={t} empty={t("ph.noSpending")} budgets />
           </Card>
 
           {(o.income.length > 0 || m.expensePaise > 0) && (
@@ -393,6 +406,8 @@ function Home() {
           )}
         </div>
       )}
+
+      <div className="mt-4 empty:hidden">{s.book!.isMain && !s.book!.settings.nudgeTime && !nothingYet && <NudgeControl time={null} card />}</div>
 
       {sync && !sync.enabled && sync.mandals.some((x) => x.supported) && (
         <Link href="/personal/wallets#mandal" className="mt-4 flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-border transition-colors hover:bg-muted/50">

@@ -149,15 +149,16 @@ export function drawMonthCard(canvas: HTMLCanvasElement, o: Overview, t: T, lang
 }
 
 /** "Share this month" — the month's card as a picture. */
-export function MonthCardButton({ o, className }: { o: Overview; className?: string }) {
+export function MonthCardButton({ o, className, iconOnly = false }: { o: Overview; className?: string; iconOnly?: boolean }) {
   const t = useT();
   const lang = useLang();
   const [busy, setBusy] = useState(false);
   return (
     <Button
-      variant="outline"
-      size="sm"
+      variant={iconOnly ? "ghost" : "outline"}
+      size={iconOnly ? "icon" : "sm"}
       className={className}
+      aria-label={t("ph.card.share")}
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -173,7 +174,7 @@ export function MonthCardButton({ o, className }: { o: Overview; className?: str
         }
       }}
     >
-      {busy ? <Loader2 className="animate-spin" /> : <Share2 />} {t("ph.card.share")}
+      {busy ? <Loader2 className="animate-spin" /> : <Share2 />} {!iconOnly && t("ph.card.share")}
     </Button>
   );
 }

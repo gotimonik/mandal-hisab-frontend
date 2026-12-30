@@ -201,6 +201,8 @@ export interface EntryFilter {
   walletId?: string;
   categoryId?: string;
   q?: string;
+  /** what the search also looks in besides the note (the category's and wallet's names, in the person's language) */
+  words?: (e: RawEntry) => string;
 }
 
 /** Entries matching a filter, newest first, a page at a time, with totals for all that match. */
@@ -214,7 +216,7 @@ export function entryList(b: BookData, entries: RawEntry[], f: EntryFilter, page
         (!f.type || (f.type === "mandal" ? !!e.source : e.type === f.type)) &&
         (!f.walletId || e.walletId === f.walletId || e.toWalletId === f.walletId) &&
         (!f.categoryId || e.categoryId === f.categoryId) &&
-        (!q || (e.note ?? "").toLocaleLowerCase().includes(q)),
+        (!q || `${e.note ?? ""} ${f.words?.(e) ?? ""}`.toLocaleLowerCase().includes(q) || (/^\d+(\.\d+)?$/.test(q) && e.amountPaise === rupeesToPaise(q))),
     )
     .sort(byNewest);
   const sum = (t: EntryType) => rows.filter((e) => e.type === t).reduce((a, e) => a + e.amountPaise, 0);

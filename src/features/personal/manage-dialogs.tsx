@@ -12,7 +12,7 @@ import { ChoicePills, SubmitButton } from "@/components/app/form-bits";
 import { Button } from "@/components/ui/button";
 import { localMutate as apiMutate } from "./offline/store";
 import { optionalRupees, rupeesOrZero } from "@/lib/schemas";
-import { paiseToRupeeInput } from "@/lib/format";
+import { formatINR, paiseToRupeeInput } from "@/lib/format";
 import { TONE_CHIP, TONE_SOLID } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { useT } from "@/i18n/client";
@@ -247,7 +247,7 @@ export function CategoryDialog({ category, kind = "expense", label, variant }: {
 }
 
 /** The overall monthly budget (empty = none). */
-export function OverallBudgetForm({ budgetPaise }: { budgetPaise: number | null }) {
+export function OverallBudgetForm({ budgetPaise, lastPaise = 0 }: { budgetPaise: number | null; /** last month's spending: offered as a starting point */ lastPaise?: number }) {
   const t = useT();
   const [value, setValue] = useState(budgetPaise ? paiseToRupeeInput(budgetPaise) : "");
   const [error, setError] = useState<string | null>(null);
@@ -270,6 +270,11 @@ export function OverallBudgetForm({ budgetPaise }: { budgetPaise: number | null 
     >
       <Field label={t("ph.settings.budget")} htmlFor="ph-overall" error={error ?? undefined} className="sm:w-56">
         <Input id="ph-overall" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="—" />
+        {!budgetPaise && lastPaise > 0 && !value && (
+          <button type="button" onClick={() => setValue(paiseToRupeeInput(Math.ceil(lastPaise / 10_000) * 10_000))} className="flex min-h-10 w-fit items-center rounded-full bg-secondary px-3.5 text-sm font-semibold text-primary active:opacity-80">
+            {t("pday.lastMonthSpent", { amount: formatINR(Math.ceil(lastPaise / 10_000) * 10_000, { decimals: false }) })}
+          </button>
+        )}
       </Field>
       <SubmitButton pending={pending} className="sm:w-auto" size="default">
         {t("ph.settings.saveBudget")}
