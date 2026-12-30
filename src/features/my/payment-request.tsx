@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CalendarDays, Check, HandCoins, Heart, Loader2, Send } from "lucide-react";
+import { CalendarDays, Check, HandCoins, Heart, ImagePlus, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DuplicateNotice, isRepeat } from "@/components/app/duplicate-notice";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { apiRead } from "@/app/actions/api";
 import { apiMutate } from "@/lib/api-client";
 import { METHOD_LABEL, formatDate, label, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { rupees, rupeesOrZero } from "@/lib/schemas";
+import { takePaid, type PaidDetails } from "@/lib/shared-image";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/i18n/client";
 import { intlLocale, type Key, type Lang } from "@/i18n/core";
@@ -71,8 +72,60 @@ function Form({ first }: { methods: string[]; first?: Purpose }) {
   const [dup, setDup] = useState<string | null>(null);
   const [key] = useState(() => newIdempotencyKey("req"));
   const [pending, start] = useTransition();
+  /** filled in from a payment screenshot: what to say about it (and no "pay by UPI" panel: it's paid) */
+  const [shot, setShot] = useState<{ text: string; warn: boolean } | null>(null);
+  /** a screenshot is being read, in % */
+  const [reading, setReading] = useState<number | null>(null);
+  // handed over by the "Payment screenshot" page (features/personal/shared)
+  const handed = useRef<PaidDetails | null>(null);
+
+  /** Put what a payment screenshot says into the form, for this Mandal's dues. */
+  const fillPaid = (p: PaidDetails, o: Options, now: Purpose, warning?: string) => {
+    const paid = p.amount ? Math.round(Number(p.amount) * 100) : 0;
+    const upadDue = Math.max(0, o.upads.reduce((s, u) => s + u.interestDuePaise, 0) - (o.upadAdvancePaise ?? 0));
+    const s0 = o.schemes?.find((x) => x.duePaise === paid) ?? o.schemes?.find((x) => x.nextPaise === paid);
+    // exactly the upad interest, and not a hapta: it's for the upad
+    const forUpad = o.upads.length > 0 && (now === "upad" || (now === "hapta" && paid > 0 && paid === upadDue && paid !== o.hapta.duePaise && !s0));
+    if (paid) {
+      if (forUpad) {
+        setPurpose("upad");
+        // one upad: its interest first, the rest is upad returned
+        const due = o.upads[0].interestDuePaise;
+        const one = o.upads.length === 1 && paid > due;
+        setInterest(one ? (due ? paiseToRupeeInput(due) : "") : paiseToRupeeInput(paid));
+        setPrincipal(one ? paiseToRupeeInput(paid - due) : "");
+      }
+      if (s0) setSchemeId(s0._id);
+      setAmount(paiseToRupeeInput(paid));
+    }
+    if (p.date && p.date <= todayISO()) setDate(p.date);
+    const cashOnly = !o.upi;
+    if (!cashOnly) setMethod("upi");
+    if (p.reference) {
+      if (cashOnly) setNotes(`UPI ${p.reference}`);
+      else setReference(p.reference);
+    }
+    setError(null);
+    setDup(null);
+    const words = [warning, !paid && t("shot.typeIt"), cashOnly && p.reference ? t("shot.cashOnly") : t("shot.filled")].filter(Boolean).join(" ");
+    setShot({ text: words, warn: !!warning || !paid });
+  };
+
+  const readShot = async (file: File) => {
+    if (!opts) return;
+    if (!file.type.startsWith("image/")) return setError(t("shot.picturesOnly"));
+    setError(null);
+    setShot(null);
+    setReading(0);
+    const { readPayment } = await import("@/features/personal/payment-read");
+    const r = await readPayment(file, lang, [], (s, p) => s === "reading" && setReading(Math.round(p * 100))).catch(() => null);
+    setReading(null);
+    if (!r || (!r.amount && !r.reference && !r.date)) return setShot({ text: t("shot.notRead"), warn: true });
+    fillPaid(r, opts, purpose, r.problem ? t(r.problem === "failed" ? "shot.failed" : "shot.pending") : undefined);
+  };
 
   useEffect(() => {
+    handed.current ??= takePaid(orgId);
     apiRead<Options>(`/orgs/${orgId}/me/payment-options`).then((r) => {
       if (!r.ok) return setLoadError(r.error);
       setOpts(r.data);
@@ -92,7 +145,10 @@ function Form({ first }: { methods: string[]; first?: Purpose }) {
         setLoanId(first._id);
         setInterest(first.interestDuePaise ? paiseToRupeeInput(first.interestDuePaise) : "");
       }
+      if (handed.current) fillPaid(handed.current, r.data, "hapta");
     });
+    // once per Mandal: filling in again would undo what was typed since
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orgId]);
 
   const upad = opts?.upads.find((u) => u._id === loanId);
@@ -182,6 +238,24 @@ function Form({ first }: { methods: string[]; first?: Purpose }) {
       }}
     >
       <FormError message={error} />
+      <label className={cn("flex min-h-12 cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-foreground/20 px-2.5 py-1.5 hover:bg-muted/50 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/40", reading !== null && "pointer-events-none opacity-70")}>
+        <input
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          disabled={reading !== null}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void readShot(f);
+          }}
+        />
+        <IconChip tone="sky" size="sm">
+          {reading !== null ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+        </IconChip>
+        <span className="text-sm font-semibold">{reading === null ? t("shot.fill") : reading ? t("shot.reading", { pct: reading }) : t("shot.preparing")}</span>
+      </label>
+      {shot && <FormNote tone={shot.warn ? "warn" : "good"}>{shot.text}</FormNote>}
       <fieldset>
         <legend className="mb-1.5 text-sm font-medium">{t("pay.whatFor")}</legend>
         <div className="grid grid-cols-3 gap-2" role="radiogroup">
@@ -366,7 +440,7 @@ function Form({ first }: { methods: string[]; first?: Purpose }) {
           </div>
           {method === "upi" && opts.upi && (
             <>
-              <UpiPayPanel upi={opts.upi} amountPaise={payPaise} note={payNote} />
+              {!shot && <UpiPayPanel upi={opts.upi} amountPaise={payPaise} note={payNote} />}
               <Field label={t("pay.utr")} htmlFor="pr-ref" hint={t("pay.utrHint")}>
                 <Input id="pr-ref" inputMode="numeric" autoComplete="off" maxLength={20} placeholder="412345678901" value={reference} onChange={(e) => setReference(e.target.value)} />
               </Field>

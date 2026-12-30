@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { Capacitor } from "@capacitor/core";
+import { onSharedImage } from "@/lib/native-plugins";
+import { SHARED_PAGE, putSharedImage } from "@/lib/shared-image";
 import { APP_START, appLinkTarget, isWebOnlyPath } from "@/lib/native";
 
 /**
@@ -12,10 +14,11 @@ import { APP_START, appLinkTarget, isWebOnlyPath } from "@/lib/native";
  * - Status bar text follows light / dark mode.
  * - Adds `native-app` / `native-ios` / `native-android` classes to <html> for app-only styling.
  * - A tapped mandalhisab.com link that opened the app (Universal / App Links) opens that screen.
+ * - A picture shared to the app from another one (Android: "Share → MandalHisab") opens its page.
  * - Keeps Personal Hisab ready for opening without internet and without an account (public/sw.js).
  */
-const GUEST_WARMED = "mh-guest-warmed-2";
-const GUEST_SCREENS = ["/personal", "/personal/entries", "/personal/report", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/goals", "/personal/occasions", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/year", "/personal/tools", "/personal/passbook", "/personal/books", `/personal/wallets/${"0".repeat(24)}`, `/personal/categories/${"0".repeat(24)}`];
+const GUEST_WARMED = "mh-guest-warmed-3";
+const GUEST_SCREENS = ["/personal", "/personal/entries", "/personal/report", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/goals", "/personal/occasions", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/year", "/personal/tools", "/personal/passbook", "/personal/books", "/personal/shared", `/personal/wallets/${"0".repeat(24)}`, `/personal/categories/${"0".repeat(24)}`];
 
 /** In the app, online: keep every Personal Hisab screen as drawn without an account (at most every 12 hours). */
 function keepGuestScreens() {
@@ -79,6 +82,14 @@ export function NativeShell() {
         if (target !== window.location.pathname + window.location.search) window.location.assign(target);
       });
       cleanups.push(() => void opened.remove());
+
+// a payment screenshot shared from Google Pay, PhonePe …
+      cleanups.push(
+        await onSharedImage(async (blob) => {
+          await putSharedImage(blob);
+          window.location.assign(SHARED_PAGE);
+        }),
+      );
 
       const back = await App.addListener("backButton", ({ canGoBack }) => {
         const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');

@@ -21,6 +21,27 @@ let wp: { print(opts: { title?: string }): Promise<unknown> } | undefined;
 /** Print / Save as PDF of the current page (the app's own native plugin). Call only inside the app. */
 export const webPrint = () => (wp ??= registerPlugin<{ print(opts: { title?: string }): Promise<unknown> }>("WebPrint"));
 
+interface SharedImagePlugin {
+  /** the picture waiting, once (base64 JPEG); empty when there's none */
+  take(): Promise<{ data?: string }>;
+  addListener(event: "shared", fn: () => void): Promise<{ remove: () => Promise<void> }>;
+}
+/** Can this app receive pictures shared from other apps? (Android, from the version with the plugin) */
+export const canReceiveShares = () => isNativeApp() && Capacitor.isPluginAvailable("SharedImage");
+let si: SharedImagePlugin | undefined;
+/** Runs when a picture is shared to the app (also when that opened it). Does nothing in older versions and on iOS. */
+export async function onSharedImage(fn: (picture: Blob) => void | Promise<void>): Promise<() => void> {
+  if (!canReceiveShares()) return () => {};
+  const plugin = (si ??= registerPlugin<SharedImagePlugin>("SharedImage"));
+  const sub = await plugin.addListener("shared", async () => {
+    const { data } = await plugin.take();
+    if (!data) return;
+    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+    await fn(new Blob([bytes], { type: "image/jpeg" }));
+  });
+  return () => void sub.remove();
+}
+
 /** The phone's own speech recognition (@capacitor-community/speech-recognition): Android's speech
  * service and Apple's Speech framework, since the app's web view has no voice typing of its own. */
 export interface NativeSpeechPlugin {

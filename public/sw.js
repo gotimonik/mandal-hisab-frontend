@@ -33,6 +33,8 @@ const GUEST = "mh-guest-pages-v1";
 const PERSONAL = /^\/personal(\/|$)/;
 /** the rest of the signed-in app: kept as last seen, for showing offline */
 const APP = /^\/(org|onboarding|my-mandals|all-members|account)(\/|$)/;
+/** a picture shared from another app, until its page has used it (src/lib/shared-image.ts) */
+const SHARED = "mh-shared-v1";
 /** where the app was last (one small entry in the pages cache) */
 const LAST = "/__mh-last-page";
 
@@ -51,7 +53,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       // caches of older versions of this worker
-      for (const name of await caches.keys()) if (name.startsWith("mh-") && name !== PAGES && name !== ASSETS && name !== GUEST && name !== OCR) await caches.delete(name);
+      for (const name of await caches.keys()) if (name.startsWith("mh-") && name !== PAGES && name !== ASSETS && name !== GUEST && name !== OCR && name !== SHARED) await caches.delete(name);
       await self.clients.claim();
     })(),
   );
@@ -133,6 +135,18 @@ async function appPage(request) {
   }
 }
 
+/** "Share → MandalHisab" on the installed website (manifest share_target): keep the picture here, then open its page. */
+async function sharedIn(request) {
+  try {
+    const file = (await request.formData()).get("file");
+    if (file && typeof file !== "string" && file.type.startsWith("image/"))
+      await (await caches.open(SHARED)).put("/__mh-shared", new Response(file, { headers: { "Content-Type": file.type, "X-At": String(Date.now()) } }));
+  } catch {
+    // the page then asks for the picture
+  }
+  return Response.redirect("/personal/shared", 303);
+}
+
 /** The screen as drawn without an account (or its home), if kept. */
 async function guestPage(url) {
   const cache = await caches.open(GUEST);
@@ -162,9 +176,10 @@ async function startPage(request) {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-  if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (request.method === "POST" && url.pathname === "/share-in") return event.respondWith(sharedIn(request));
+  if (request.method !== "GET") return;
   if (url.pathname.startsWith("/_next/static/")) return event.respondWith(fromAssets(request));
   if (url.pathname.startsWith("/ocr/")) return event.respondWith(fromOcr(request));
   if (request.mode !== "navigate") return;
@@ -220,5 +235,5 @@ self.addEventListener("message", (event) => {
       })(),
     );
   // signing out: this person's screens go; the ones without an account hold nobody's data and stay
-  if (data.type === "forget") event.waitUntil(caches.delete(PAGES));
+  if (data.type === "forget") event.waitUntil(Promise.all([caches.delete(PAGES), caches.delete(SHARED)]));
 });

@@ -16,6 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#4f39d6",
     lang: "en-IN",
     categories: ["finance", "productivity", "business"],
+    // Android: "Share → MandalHisab" for a payment screenshot (public/sw.js answers /share-in)
+    share_target: { action: "/share-in", method: "POST", enctype: "multipart/form-data", params: { files: [{ name: "file", accept: ["image/*"] }] } },
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

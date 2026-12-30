@@ -20,6 +20,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Share → MandalHisab" for a payment screenshot (SharedImagePlugin.java). -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
             <!-- App Links: mandalhisab.com links to a Mandal, invitations and sign-in emails open the app
                  (verified by /.well-known/assetlinks.json; keep the paths in sync with APP_LINK_PREFIXES). -->
             <intent-filter android:autoVerify="true">

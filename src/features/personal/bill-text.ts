@@ -1,3 +1,4 @@
+import type { AmountLook } from "./amount-look";
 import type { BillReading, UpiApp } from "./types";
 
 /**
@@ -215,9 +216,37 @@ export function findUpiApp(text: string): UpiApp | null {
   return UPI_APP_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
 }
 
+/** A payment app's own screen (Google Pay, PhonePe …), not a shop's bill that mentions UPI. */
+export function isPaymentScreen(rawText: string): boolean {
+  const text = normalizeBillText(rawText);
+  if (!UPI.test(text)) return false;
+  if (/(grand total|sub ?-?total|gstin|\bcgst\b|\bsgst\b|tax invoice|invoice no|bill no|\bqty\b|\bmrp\b|cash memo)/i.test(text)) return false;
+  return /(paid to|sent to|payment to|^\s*to\b|received from|money (sent|received)|transaction|utr\b|ref(erence)? ?(no|number|id)|completed|successful|paid successfully)/im.test(text);
+}
+
+/** The UPI reference (UTR): the 12 digits on or just after a line that names it. Never guessed from other numbers. */
+export function findUpiReference(rawText: string): string | null {
+  const lines = normalizeBillText(rawText).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const twelve = (l: string | undefined) => /(?:^|\D)(\d{4} ?\d{4} ?\d{4})(?!\d)/.exec(l ?? "")?.[1].replace(/ /g, "") ?? null;
+  for (let i = 0; i < lines.length; i++) {
+    if (!/(\butr\b|upi (transaction|txn|ref)|(bank )?ref(erence)?\.? ?(no|number|id)|\brrn\b)/i.test(lines[i])) continue;
+    const found = twelve(lines[i]) ?? twelve(lines[i + 1]);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** A payment that didn't go through, or hasn't yet, says so on its screen. */
+export function paymentProblem(rawText: string): "failed" | "pending" | null {
+  const text = normalizeBillText(rawText);
+  if (/(payment|transaction|transfer|money)[^\n]{0,20}(failed|declined|unsuccessful|cancell?ed)|^\s*(failed|declined|unsuccessful)\b/im.test(text)) return "failed";
+  if (/(payment|transaction|transfer)[^\n]{0,20}(pending|processing|in progress)|^\s*(pending|processing)\b/im.test(text)) return "pending";
+  return null;
+}
+
 /* ------------------------------------------------------------------ all together */
 
-export function parseBillText(rawText: string, opts: { today: string; categories: BillCategory[] }): BillReading {
+export function parseBillText(rawText: string, opts: { today: string; categories: BillCategory[]; /** a payment screenshot: the closer look at its amount */ look?: AmountLook | null }): BillReading {
   const text = normalizeBillText(rawText);
   const lines = text
     .split(/\r?\n/)
@@ -242,7 +271,9 @@ export function parseBillText(rawText: string, opts: { today: string; categories
   }
   name ??= findName(lines);
 
-  const total = findTotal(lines, upi);
+  // a payment screenshot: only an amount we're sure of ("₹1,000" can be misread as "31,000");
+  // otherwise it's left empty for the person to type. "Rs. 500" has no sign to misread.
+  const total = opts.look === undefined ? findTotal(lines, upi) : opts.look?.sure ? opts.look.value : !opts.look && /\b(rs\.?|inr)\s*\d/i.test(text) ? findTotal(lines, upi) : null;
   const amount = total !== null && total >= 1 && total <= 10_000_000 ? total.toFixed(2) : null;
   const looksLikeBill = amount !== null || /(total|invoice|bill|receipt|gst|amount|payable|કુલ|बिल|कुल)/i.test(text) || upi;
 

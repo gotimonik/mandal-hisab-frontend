@@ -28,6 +28,7 @@ import { prepareBill } from "./bill-image";
 import { SwipeRow } from "@/components/app/swipe-row";
 import { canReadOnDevice, readBillOnDevice, type OcrStage } from "./bill-ocr";
 import { parseBillText } from "./bill-text";
+import { walletFor } from "./payment-read";
 import { formatDate, formatINR, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { rupees } from "@/lib/schemas";
 import { TONE_TEXT, type Tone } from "@/lib/tones";
@@ -160,16 +161,8 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
     setCategoryId(r.categoryId && kindCats.some((c) => c._id === r.categoryId) ? r.categoryId : k !== type ? (defaultCategory(k) ?? "") : categoryId);
     if (r.amount) setAmount(r.amount);
     if (r.date) setDate(r.date);
-    if (r.walletKind) {
-      const live = wallets.filter((w) => !w.isArchived);
-      // a screenshot from PhonePe → the PhonePe wallet, then any UPI wallet; UPI money usually
-      // sits in a bank account, so a bank wallet after that
-      const match =
-        (r.walletKind === "upi" && r.upiApp ? live.find((w) => w.kind === "upi" && w.upiApp === r.upiApp) : undefined) ??
-        live.find((w) => w.kind === r.walletKind) ??
-        (r.walletKind === "upi" ? live.find((w) => w.kind === "bank") : undefined);
-      if (match) setWalletId(match._id);
-    }
+    const paidFrom = walletFor(r, wallets);
+    if (paidFrom) setWalletId(paidFrom._id);
     if (r.merchant && !note.trim()) setNote(r.merchant);
     setError(null);
     setAmountError(null);
@@ -634,8 +627,8 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
     if (bill && bill._id !== originalBillId) discard(bill._id);
     fresh.current.add(kept._id);
     onChange(kept);
-    const text = canReadOnDevice(prepared) ? await readBillOnDevice(prepared, lang, (s, p) => setStage({ s, p })) : null;
-    const reading = text && text.trim().length >= 4 ? { ...parseBillText(text, { today: todayISO(), categories }), isBill: true } : null;
+    const read = canReadOnDevice(prepared) ? await readBillOnDevice(prepared, lang, (s, p) => setStage({ s, p })) : null;
+    const reading = read && read.text.trim().length >= 4 ? { ...parseBillText(read.text, { today: todayISO(), categories, look: read.look }), isBill: true } : null;
     onScanned({ bill: kept, reading, readError: reading ? null : prepared.type === "application/pdf" ? "pdf" : "local_failed", usage: usage ?? { used: 0, limit: 10, left: 10, reads: false } });
   };
 
@@ -658,10 +651,10 @@ function BillBox({ bill, originalBillId, initialFile, categories, onChange, onSc
       if (!res.ok) return setError(res.code === "BILL_LIMIT" ? t("ph.bill.limitReached", { n: usage?.limit ?? 10 }) : res.code === "BILL_TOO_BIG" ? t("ph.bill.tooBig") : res.error);
       let result: BillScan = res.data;
       if (!result.reading && result.readError !== "unavailable") {
-        const text = local ? await local : null;
-        if (text && text.trim().length >= 4) {
+        const read = local ? await local : null;
+        if (read && read.text.trim().length >= 4) {
           // whatever the phone found is a suggestion to check, so never "not a bill" here
-          result = { ...result, reading: { ...parseBillText(text, { today: todayISO(), categories }), isBill: true }, readError: null };
+          result = { ...result, reading: { ...parseBillText(read.text, { today: todayISO(), categories, look: read.look }), isBill: true }, readError: null };
         } else {
           result = { ...result, readError: prepared.type === "application/pdf" ? "pdf" : "local_failed" };
         }

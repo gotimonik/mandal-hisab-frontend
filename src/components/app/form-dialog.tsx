@@ -12,12 +12,13 @@ const CloseCtx = createContext<() => void>(() => {});
 export const useDialogClose = () => useContext(CloseCtx);
 
 /** Remove a one-shot query param (e.g. ?new=1 from a quick action) so a refresh doesn't reopen the dialog. */
+// (state null: Next.js then follows the new address; otherwise its next refresh brings the old one back)
 export function dropQueryParam(name: string) {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
   if (!url.searchParams.has(name)) return;
   url.searchParams.delete(name);
-  window.history.replaceState(window.history.state, "", url.pathname + (url.search ? url.search : "") + url.hash);
+  window.history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
 }
 
 export function FormDialog({

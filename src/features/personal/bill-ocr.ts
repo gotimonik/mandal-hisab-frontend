@@ -9,6 +9,9 @@
  * English is always read; Gujarati or Hindi are added when the app is in that language.
  */
 
+import { isPaymentScreen } from "./bill-text";
+import type { AmountLook } from "./amount-look";
+
 export type OcrStage = "loading" | "reading";
 
 const LANGS: Record<string, string[]> = { en: ["eng"], gu: ["eng", "guj"], hi: ["eng", "hin"] };
@@ -19,7 +22,13 @@ const TIME_LIMIT_MS = 90_000;
 
 export const canReadOnDevice = (file: File) => READABLE.includes(file.type) && typeof Worker !== "undefined" && typeof WebAssembly !== "undefined";
 
-export async function readBillOnDevice(file: File, lang: string, onStage?: (stage: OcrStage, progress: number) => void): Promise<string | null> {
+/** What was read: the words, and for a payment screenshot a closer look at its amount (./amount-look; null: none found). */
+export interface DeviceRead {
+  text: string;
+  look?: AmountLook | null;
+}
+
+export async function readBillOnDevice(file: File, lang: string, onStage?: (stage: OcrStage, progress: number) => void): Promise<DeviceRead | null> {
   if (!canReadOnDevice(file)) return null;
   const { createWorker, OEM } = await import("tesseract.js");
   onStage?.("loading", 0);
@@ -34,8 +43,13 @@ export async function readBillOnDevice(file: File, lang: string, onStage?: (stag
     });
     try {
       await worker.setParameters({ preserve_interword_spaces: "1" });
-      const { data } = await worker.recognize(file);
-      return data.text ?? "";
+      const { data } = await worker.recognize(file, {}, { text: true, blocks: true });
+      const text = data.text ?? "";
+      if (!isPaymentScreen(text)) return { text };
+      const { lookAtAmount } = await import("./amount-look");
+      // couldn't look (e.g. offline without the Hindi reader kept): not found, so the person types it
+      const look = await lookAtAmount(worker, file, data.blocks).catch(() => null);
+      return { text, look };
     } finally {
       // always stop it, even when the time limit already gave up on it
       void worker.terminate().catch(() => {});
@@ -62,7 +76,7 @@ export async function readBillOnDevice(file: File, lang: string, onStage?: (stag
  */
 export async function ocrFilesFor(lang: string): Promise<string[]> {
   // load the reader's own code once now (it's loaded only when a bill is read), so it's kept for offline
-  await import("tesseract.js").catch(() => null);
+  await Promise.allSettled([import("tesseract.js"), import("./amount-look")]);
   let engine = "tesseract-core-lstm.wasm.js";
   try {
     const { simd, relaxedSimd } = await import("wasm-feature-detect");
@@ -71,5 +85,6 @@ export async function ocrFilesFor(lang: string): Promise<string[]> {
   } catch {
     /* can't tell: the plain one */
   }
-  return [OCR_FILES.worker, `${OCR_FILES.core}/${engine}`, ...(LANGS[lang] ?? LANGS.en).map((l) => `${OCR_FILES.lang}/${l}.traineddata.gz`)];
+  return [OCR_FILES.worker, `${OCR_FILES.core}/${engine}`, // Hindi always: it knows the ₹ sign in payment screenshots (./amount-look)
+    ...[...new Set([...(LANGS[lang] ?? LANGS.en), "hin"])].map((l) => `${OCR_FILES.lang}/${l}.traineddata.gz`)];
 }

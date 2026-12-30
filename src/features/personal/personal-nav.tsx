@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { logoutAction } from "@/app/actions/auth";
 import { UserAvatar, type AccountUser } from "@/components/app/account-menu";
-import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, CalendarRange, PiggyBank, ChevronDown, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, Wallet } from "lucide-react";
+import { BarChart3, BellRing, BookOpen, BookText, Building2, Calculator, ScanLine, CalendarRange, PiggyBank, ChevronDown, Ellipsis, HandCoins, Home, LayoutDashboard, Layers, ListOrdered, Loader2, Lock, LogOut, Milk, Plus, Settings, Sparkles, Tags, Target, Wallet } from "lucide-react";
 import { BottomSheet } from "@/components/app/bottom-sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { hapticTap } from "@/lib/native-plugins";
@@ -47,6 +47,7 @@ const MORE_LINKS: { href: string; key: string; icon: typeof Wallet }[] = [
   { href: "/personal/tools", key: "tools", icon: Calculator },
   { href: "/personal/passbook", key: "passbook", icon: BookText },
   { href: "/personal/books", key: "books", icon: BookOpen },
+  { href: "/personal/shared", key: "shared", icon: ScanLine },
 ];
 
 function TopTabs() {
@@ -97,11 +98,11 @@ function TopTabs() {
 
 /** The More sheet's cards (keys of SECTIONS, plus two more pages). */
 const MORE_GROUPS: { title: Key; keys: string[] }[] = [
-  { title: "ph.more.money", keys: ["entries", "wallets", "report", "passbook", "udhar", "household", "categories", "year"] },
+  { title: "ph.more.money", keys: ["entries", "wallets", "report", "passbook", "udhar", "household", "categories", "year", "shared"] },
   { title: "ph.more.plan", keys: ["budgets", "goals", "reminders", "occasions", "tools", "books"] },
 ];
-const PAGES: { href: string; key: string; icon: typeof Wallet; tone: Tone }[] = [...SECTIONS, { href: "/personal/passbook", key: "passbook", icon: BookText, tone: "slate" }, { href: "/personal/books", key: "books", icon: BookOpen, tone: "emerald" }];
-const pageName = (t: T, key: string) => (key === "passbook" ? t("ph.passbook.title") : key === "books" ? t("ph.books.title") : t(`ph.tabs.${key}` as Key));
+const PAGES: { href: string; key: string; icon: typeof Wallet; tone: Tone }[] = [...SECTIONS, { href: "/personal/passbook", key: "passbook", icon: BookText, tone: "slate" }, { href: "/personal/books", key: "books", icon: BookOpen, tone: "emerald" }, { href: "/personal/shared", key: "shared", icon: ScanLine, tone: "sky" }];
+const pageName = (t: T, key: string) => (key === "passbook" ? t("ph.passbook.title") : key === "books" ? t("ph.books.title") : key === "shared" ? t("shot.tile") : t(`ph.tabs.${key}` as Key));
 
 /** Personal Hisab pages as icons, four in a row (the More sheet and the home page). */
 export function PageTiles({ keys, onPick, label }: { keys: string[]; onPick?: () => void; label: string }) {
@@ -240,9 +241,19 @@ function SignOutButton() {
   );
 }
 
+/** "Only you can see this" — not on the payment screenshot page, where a payment can go to a Mandal. */
+function PrivateNote() {
+  const t = useT();
+  if (usePathname() === "/personal/shared") return null;
+  return (
+    <p className="no-print mt-6 flex justify-center items-center gap-1.5 px-1 text-xs text-muted-foreground">
+      <Lock className="size-3.5 shrink-0" /> {t("ph.private")}
+    </p>
+  );
+}
+
 /** Around every Personal Hisab page: tabs (desktop) or the bottom bar (phones), and the privacy note. */
 export function PersonalShell({ switcher, bottomBar, children }: { switcher?: ReactNode; bottomBar: ReactNode; children: ReactNode }) {
-  const t = useT();
   return (
     <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="lg:flex lg:flex-wrap lg:items-center lg:gap-3">
@@ -251,9 +262,7 @@ export function PersonalShell({ switcher, bottomBar, children }: { switcher?: Re
       </div>
       {children}
       {/* said once, at the end: the page starts with the money */}
-      <p className="no-print mt-6 flex justify-center items-center gap-1.5 px-1 text-xs text-muted-foreground">
-        <Lock className="size-3.5 shrink-0" /> {t("ph.private")}
-      </p>
+      <PrivateNote />
       {bottomBar}
     </div>
   );
