@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarCheck, ChevronRight, UsersRound, ListOrdered, ScanLine, Sparkles, X } from "lucide-react";
+import { CalendarCheck, ChevronRight, UsersRound, Vote, ListOrdered, ScanLine, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/app/bits";
 import { useT } from "@/i18n/client";
@@ -16,6 +16,7 @@ import { track } from "@/lib/analytics";
  * id where the card is placed. The oldest can go once their date has passed.
  */
 const FEATURES = {
+  voting: { icon: Vote, tone: "violet", until: "2027-04-30", href: (b: string) => `${b}/votes` },
   meeting: { icon: UsersRound, tone: "sky", until: "2027-04-30", href: (b: string) => `${b}/meetings` },
   byShot: { icon: ScanLine, tone: "emerald", until: "2027-03-31", href: (b: string) => `${b}/collect/screenshot` },
   routine: { icon: CalendarCheck, tone: "indigo", until: "2027-03-31", href: (b: string) => `${b}/month-close` },

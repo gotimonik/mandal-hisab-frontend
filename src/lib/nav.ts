@@ -21,6 +21,7 @@ export type NavIcon =
   | "cashbook"
   | "fundloans"
   | "meetings"
+  | "votes"
   | "collect"
   | "sheet"
   | "insights"
@@ -75,6 +76,7 @@ export function buildNav(orgId: string, perms: string[], role: string, t: T = tr
     { href: `${base}/reports`, label: t("nav.reports"), icon: "reports", when: can("reports.view") },
     { href: `${base}/notifications`, label: t("nav.notifications"), short: t("nav.short.alerts"), icon: "notifications", when: true },
     { href: `${base}/meetings`, label: t("nav.meetings"), icon: "meetings", when: true },
+    { href: `${base}/votes`, label: t("nav.votes"), icon: "votes", when: true },
     { href: `${base}/users`, label: t("nav.users"), icon: "users", when: can("memberships.manage") },
     { href: `${base}/settings`, label: t("nav.settings"), icon: "settings", when: can("org.settings.manage") },
     // Less-used tools

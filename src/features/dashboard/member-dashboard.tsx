@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Building2, Calculator, CalendarDays, CheckCircle2, ChevronRight, Clock, FileText, HandCoins, PiggyBank, ReceiptText } from "lucide-react";
 import { api } from "@/lib/server/api";
@@ -12,6 +12,7 @@ import { PushStatus } from "@/components/app/push-status";
 import { WhatsNew } from "@/components/app/whats-new";
 import { StatusBadge } from "@/components/app/status-badge";
 import { buttonVariants } from "@/components/ui/button";
+import { VoteWaiting } from "@/features/votes/vote-waiting";
 import { NextMeeting } from "@/features/meetings/next-meeting";
 import { Rows } from "@/features/my/frame";
 import type { MySchemeRow } from "@/features/my/my-schemes";
@@ -134,6 +135,12 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
           </div>
         )}
       </section>
+
+      {live && (
+        <Suspense fallback={null}>
+          <VoteWaiting orgId={orgId} className="mb-3" />
+        </Suspense>
+      )}
 
       {live && <WhatsNew ids={["payShot", ...(org.settings.fundLoans?.allowMemberRequests ? (["myQueue"] as const) : [])]} base={base} className="mb-3" />}
 

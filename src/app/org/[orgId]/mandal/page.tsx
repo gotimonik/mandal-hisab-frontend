@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarCheck, History, MapPin, Phone } from "lucide-react";
+import { CalendarCheck, History, MapPin, Phone, Vote } from "lucide-react";
 import { api } from "@/lib/server/api";
 import { getMoney, getOrg } from "@/lib/server/data";
 import type { MyUpadRequests } from "@/lib/types";
@@ -85,6 +85,7 @@ export default async function MandalPage({ params }: PageProps<"/org/[orgId]/man
       </section>
       <div className={`${card} p-1.5`}>
         <ActionRow href={`/org/${orgId}/meetings`} tone="sky" icon={<CalendarCheck />} title={t("nav.meetings")} />
+        <ActionRow href={`/org/${orgId}/votes`} tone="violet" icon={<Vote />} title={t("nav.votes")} />
         <ActionRow href={`/org/${orgId}/changes`} tone="violet" icon={<History />} title={t("chg.title")} />
       </div>
     </div>

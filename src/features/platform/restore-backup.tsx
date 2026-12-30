@@ -29,6 +29,7 @@ const LABEL: Record<string, string> = {
   withdrawals: "Withdrawals",
   financialTransactions: "Cash book entries",
   meetings: "Meetings",
+  polls: "Votes",
 };
 
 function Body() {
