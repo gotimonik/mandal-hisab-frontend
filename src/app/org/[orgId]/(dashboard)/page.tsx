@@ -34,7 +34,7 @@ import { ActionRow, CountPill, IconChip, ProgressBar, SectionTitle } from "@/com
 import { QuickGrid } from "@/components/app/app-shell";
 import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { formatDate, label } from "@/lib/format";
+import { formatDate, label, todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Tone } from "@/lib/tones";
 import { MonthlyChart } from "@/features/dashboard/monthly-chart";
@@ -482,7 +482,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
       </div>
 
       {org.status === "active" && !noMoneyYet && !setupOpen && !org.platformView && can(org, "payments.record") && (
-        <WhatsNew ids={["byShot", ...(org.settings.settlement ? [] : (["routine"] as const)), ...(can(org, "withdrawals.record") ? (["queue"] as const) : [])]} base={base} className="mt-4" />
+        <WhatsNew ids={["meeting", "byShot", ...(org.settings.settlement ? [] : (["routine"] as const)), ...(can(org, "withdrawals.record") ? (["queue"] as const) : [])]} base={base} className="mt-4" />
       )}
 
       {/* ---- the month's routine: how far it is and what comes next */}
@@ -521,7 +521,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
       )}
 
       <div className="mt-4 empty:hidden [&>*]:mb-0">
-        <NextMeeting orgId={orgId} meeting={d.nextMeeting} />
+        <NextMeeting orgId={orgId} meeting={d.nextMeeting} runToday={org.status === "active" && can(org, "payments.record") ? todayISO(org.settings.timezone) : undefined} />
         <PushStatus variant="nudge" />
       </div>
       {backupTitle && (

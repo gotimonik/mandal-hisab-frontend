@@ -8,6 +8,8 @@ export interface Meeting {
   time: string;
   place: string;
   events?: string;
+  /** attendance, once taken: how many came of those marked, and whether you did */
+  came?: { here: number; of: number; you: boolean | null } | null;
   status: "scheduled" | "cancelled";
   cancelReason?: string;
   /** what happened (written after the meeting), what was decided, and photos */

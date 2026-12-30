@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, CheckSquare, Clock, MapPin, NotebookPen, Sparkles } from "lucide-react";
+import { CalendarCheck, CheckSquare, Clock, MapPin, NotebookPen, Sparkles, UsersRound } from "lucide-react";
 import { IconChip } from "@/components/app/bits";
 import { cn } from "@/lib/utils";
 import type { Lang, T } from "@/i18n/core";
@@ -35,6 +35,15 @@ export function MeetingCard({ m, lang, tr, today, actions, className }: { m: Mee
               )}
             </span>
           </p>
+          {m.came && !cancelled && (
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+              <UsersRound className="size-3.5 shrink-0" />
+              <span>
+                {tr("mmode.cameN", { n: m.came.here, of: m.came.of })}
+                {m.came.you !== null && <b className="font-semibold text-foreground"> · {tr(m.came.you ? "mmode.youCame" : "mmode.youAway")}</b>}
+              </span>
+            </p>
+          )}
           {m.events && (
             <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-muted/60 px-2.5 py-1.5 text-sm">
               <Sparkles className="mt-0.5 size-3.5 shrink-0 text-amber-500" />

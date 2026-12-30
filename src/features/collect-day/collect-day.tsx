@@ -61,7 +61,7 @@ type Recorded = { state: "ok" } | { state: "queued" } | { state: "repeat"; messa
  * few seconds to undo (it waits in the phone's queue meanwhile, so it is never lost). The top shows what has come in today, by cash and UPI.
  * If the internet drops, entries wait on this phone and are sent when it's back.
  */
-export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, methods }: { orgId: string; mandalName: string; monthLabel: string; rows: DayRow[]; summary: DaySummary; methods: string[] }) {
+export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, methods, absent }: { orgId: string; mandalName: string; monthLabel: string; rows: DayRow[]; summary: DaySummary; methods: string[]; /** meeting mode: members marked absent, said on their row */ absent?: Set<string> }) {
   const t = useT();
   const lang = useLang();
   const money = useMoney();
@@ -414,6 +414,7 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
           <DayRowItem
             key={r.memberId}
             r={r}
+            absent={absent?.has(r.memberId)}
             owing={owing(r)}
             left={left(r)}
             paidNow={paid[r.memberId] ?? 0}
@@ -441,6 +442,7 @@ export function CollectDay({ orgId, mandalName, monthLabel, rows, summary, metho
 
 function DayRowItem({
   r,
+  absent = false,
   owing,
   left,
   paidNow,
@@ -458,6 +460,7 @@ function DayRowItem({
   onDone,
 }: {
   r: DayRow;
+  absent?: boolean;
   owing: number;
   left: Parts;
   paidNow: number;
@@ -529,6 +532,7 @@ function DayRowItem({
           <span className="block truncate font-semibold">{r.name}</span>
           <span className="block text-xs text-muted-foreground">
             {r.membershipNumber}
+            {absent && <b className="font-semibold text-foreground"> · {t("mmode.away")}</b>}
             {earlier > 0 && <span className="text-rose-700 dark:text-rose-300"> · {t("cday.earlier", { amount: money.short(earlier) })}</span>}
           </span>
         </span>

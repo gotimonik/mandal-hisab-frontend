@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, ClipboardList } from "lucide-react";
+import { CalendarCheck, ClipboardList, Play, UsersRound } from "lucide-react";
 import { api } from "@/lib/server/api";
 import { can, getOrg } from "@/lib/server/data";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { todayISO } from "@/lib/format";
 import { getT } from "@/i18n/server";
 import { MeetingDialog } from "@/features/meetings/meeting-dialog";
 import { MeetingCard } from "@/features/meetings/meeting-card";
+import { StartMeeting } from "@/features/meetings/start-meeting";
 import { MinutesDialog } from "@/features/meetings/minutes-dialog";
 import type { Meeting } from "@/features/meetings/format";
 
@@ -22,6 +23,9 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
   const [org, data, { t: tr, lang }] = await Promise.all([getOrg(orgId), api<{ upcoming: Meeting[]; past: Meeting[]; defaultPlace: string; canManage: boolean }>(`/orgs/${orgId}/meetings`), getT()]);
   const canManage = data.canManage && org.status !== "archived";
   const today = todayISO(org.settings.timezone);
+  // meeting mode: attendance, hapta and the summary, for whoever may record payments
+  const canRun = can(org, "payments.record") && org.status === "active";
+  const isOn = (m: Meeting) => m.status === "scheduled" && m.date.slice(0, 10) === today;
 
   return (
     <>
@@ -30,6 +34,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
         description={tr("meetings.desc")}
         actions={
           <div className="flex flex-wrap gap-2">
+            {canRun && !data.upcoming.some(isOn) && <StartMeeting orgId={orgId} />}
             {can(org, "payments.view") && (
               <Link href={`/org/${orgId}/meetings/day-sheet`} className={buttonVariants({ variant: "outline" })}>
                 <ClipboardList /> {tr("dsheet.button")}
@@ -53,7 +58,14 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
                 tr={tr}
                 today={today}
                 actions={
-                  canManage && m.status === "scheduled" ? (
+                  (canManage || canRun) && m.status === "scheduled" ? (
+                    <>
+                    {canRun && isOn(m) && (
+                      <Link href={`/org/${orgId}/meetings/${m._id}`} className={buttonVariants({ className: "mr-auto" })}>
+                        <Play /> {tr("mmode.open")}
+                      </Link>
+                    )}
+                    {canManage && (
                     <>
                     <MinutesDialog orgId={orgId} m={m} />
                     <ActionButton
@@ -65,6 +77,8 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
                     >
                       {tr("meetings.cancel")}
                     </ActionButton>
+                    </>
+                    )}
                     </>
                   ) : null
                 }
@@ -78,7 +92,18 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
           <SectionTitle>{tr("meetings.past")}</SectionTitle>
           <div className="grid gap-3 md:grid-cols-2">
             {data.past.map((m) => (
-              <MeetingCard key={m._id} m={m} lang={lang} tr={tr} className={m.minutes || m.decisions?.length ? undefined : "opacity-80"} actions={canManage && m.status === "scheduled" ? <MinutesDialog orgId={orgId} m={m} /> : null} />
+              <MeetingCard key={m._id} m={m} lang={lang} tr={tr} className={m.minutes || m.decisions?.length ? undefined : "opacity-80"} actions={
+                  m.status === "scheduled" && (canManage || canRun) ? (
+                    <>
+                      {canRun && (
+                        <Link href={`/org/${orgId}/meetings/${m._id}`} className={buttonVariants({ size: "xs", variant: "ghost" })}>
+                          <UsersRound /> {tr("mmode.attendance")}
+                        </Link>
+                      )}
+                      {canManage && <MinutesDialog orgId={orgId} m={m} />}
+                    </>
+                  ) : null
+                } />
             ))}
           </div>
         </section>

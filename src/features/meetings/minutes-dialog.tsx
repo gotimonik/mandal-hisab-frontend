@@ -30,7 +30,7 @@ async function shrink(file: File): Promise<File> {
 }
 
 /** Write what happened at the meeting, what was decided (one per line), and add photos. */
-export function MinutesDialog({ orgId, m }: { orgId: string; m: Meeting }) {
+export function MinutesDialog({ orgId, m, big = false }: { orgId: string; m: Meeting; /** a full button instead of a small one */ big?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -80,7 +80,7 @@ export function MinutesDialog({ orgId, m }: { orgId: string; m: Meeting }) {
 
   return (
     <>
-      <Button size="xs" variant="ghost" onClick={() => setOpen(true)}>
+      <Button size={big ? "lg" : "xs"} variant={big ? "outline" : "ghost"} onClick={() => setOpen(true)}>
         <NotebookPen /> {m.minutes || m.decisions?.length ? t("meetings.editMinutes") : t("meetings.addMinutes")}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
