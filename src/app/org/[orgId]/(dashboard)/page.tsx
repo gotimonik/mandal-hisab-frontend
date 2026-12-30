@@ -53,6 +53,7 @@ import { OrgLogo } from "@/components/app/org-logo";
 import { NextMeeting } from "@/features/meetings/next-meeting";
 import { PersonalHisabCard } from "@/features/personal/personal-card";
 import { PushStatus } from "@/components/app/push-status";
+import { WhatsNew } from "@/components/app/whats-new";
 import { ExportCsvButton } from "@/components/app/export-csv-button";
 
 export const metadata = { title: "Dashboard" };
@@ -479,6 +480,10 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
           </CardContent>
         </Card>
       </div>
+
+      {org.status === "active" && !noMoneyYet && !setupOpen && !org.platformView && can(org, "payments.record") && (
+        <WhatsNew ids={["byShot", ...(org.settings.settlement ? [] : (["routine"] as const)), ...(can(org, "withdrawals.record") ? (["queue"] as const) : [])]} base={base} className="mt-4" />
+      )}
 
       {/* ---- the month's routine: how far it is and what comes next */}
       {org.status === "active" && !noMoneyYet && !org.settings.settlement && can(org, "payments.record") && (

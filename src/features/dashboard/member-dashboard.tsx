@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/app/empty-state";
 import { OrgLogo } from "@/components/app/org-logo";
 import { PageHeader } from "@/components/app/page-header";
 import { PushStatus } from "@/components/app/push-status";
+import { WhatsNew } from "@/components/app/whats-new";
 import { StatusBadge } from "@/components/app/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { NextMeeting } from "@/features/meetings/next-meeting";
@@ -133,6 +134,8 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
           </div>
         )}
       </section>
+
+      {live && <WhatsNew ids={["payShot", ...(org.settings.fundLoans?.allowMemberRequests ? (["myQueue"] as const) : [])]} base={base} className="mb-3" />}
 
       {waiting.length > 0 && (
         <section aria-label={t("mine.waiting")} className="mb-3 rounded-2xl bg-card p-1.5 shadow-card ring-2 ring-amber-400/40">

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Building2, ChevronRight, ImagePlus, Loader2, Lock, LogIn, RefreshCw, TriangleAlert } from "lucide-react";
+import { Building2, ChevronDown, ChevronRight, HandCoins, ImagePlus, Loader2, Lock, LogIn, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconChip, SectionTitle } from "@/components/app/bits";
 import { Field } from "@/components/app/field";
@@ -29,8 +29,12 @@ interface MandalOption {
   status: string;
   linked: boolean;
   payNowPaise?: number;
+  /** may record what members pay */
+  canCollect?: boolean;
 }
 
+/** more Mandals than this wait behind "Other Mandals" */
+const FIRST_MANDALS = 2;
 const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{M}\d]+/gu, " ").trim();
 /** The Mandal this payment is most likely for comes first: its name is the payee's, else its due is the amount. */
 function likeliest(list: MandalOption[], r: PaymentRead | null, paise: number): MandalOption[] {
@@ -52,6 +56,9 @@ function Shared() {
   const [amountError, setAmountError] = useState<string | null>(null);
   const [entryOpen, setEntryOpen] = useState(false);
   const [mandals, setMandals] = useState<MandalOption[] | "failed" | null>(null);
+  const [allMandals, setAllMandals] = useState(false);
+  /** "A member paid", for an admin of several Mandals: which one */
+  const [whichOpen, setWhichOpen] = useState(false);
   const guest = isGuest();
   /** only the picture chosen last fills the page */
   const turn = useRef(0);
@@ -89,7 +96,7 @@ function Shared() {
   const loadMandals = useCallback(() => {
     if (isGuest()) return;
     void apiRead<{ items: MandalOption[] }>("/me/mandals")
-      .then((r) => setMandals(r.ok ? r.data.items.filter((m) => m.linked && m.status === "active") : "failed"))
+      .then((r) => setMandals(r.ok ? r.data.items.filter((m) => m.status === "active" && (m.linked || m.canCollect)) : "failed"))
       .catch(() => setMandals("failed"));
   }, []);
   useEffect(loadMandals, [loadMandals]);
@@ -149,6 +156,17 @@ function Shared() {
     handOverPaid(m._id, { amount, date: read?.date ?? null, reference: read?.reference ?? null });
     router.push(`/org/${m._id}/my?pay=1`);
   };
+  /** an admin: a member paid, and sent this screenshot */
+  const fromMember = (m: MandalOption) => {
+    if (!ready()) return;
+    void dropSharedImage();
+    handOverPaid(m._id, { amount, date: read?.date ?? null, reference: read?.reference ?? null, payer: read?.payer ?? null });
+    router.push(`/org/${m._id}/collect/screenshot`);
+  };
+  const list = Array.isArray(mandals) ? likeliest(mandals, read, paise) : [];
+  const mine = income ? [] : list.filter((m) => m.linked);
+  const run = list.filter((m) => m.canCollect);
+  const mineShown = allMandals || mine.length <= FIRST_MANDALS + 1 ? mine : mine.slice(0, FIRST_MANDALS);
   const choice = "flex min-h-16 w-full items-center gap-3 rounded-2xl bg-card p-3 text-left shadow-card ring-1 ring-foreground/[0.06] transition-colors hover:bg-muted/60 active:bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
   const facts = [read?.merchant && [t(income ? "shot.gotFrom" : "shot.paidTo"), read.merchant], read?.date && [t("shot.date"), formatDate(read.date)], read?.reference && [t("shot.ref"), read.reference]].filter((x): x is string[] => !!x);
 
@@ -212,7 +230,7 @@ function Shared() {
                     <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
                   </Link>
                 )}
-                {!income && mandals === "failed" && (
+                {mandals === "failed" && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-muted/60 p-3 text-sm">
                     <span>{t("shot.mandalsFailed")}</span>
                     <Button type="button" variant="outline" size="sm" onClick={loadMandals}>
@@ -220,22 +238,49 @@ function Shared() {
                     </Button>
                   </div>
                 )}
-                {!income &&
-                  Array.isArray(mandals) &&
-                  likeliest(mandals, read, paise).map((m) => (
-                    <button key={m._id} type="button" onClick={() => toMandal(m)} className={choice}>
-                      <IconChip tone="violet">
-                        <Building2 />
-                      </IconChip>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-bold break-words">{t("shot.toMandal", { name: m.name })}</span>
-                        <span className="block text-sm text-muted-foreground">{m.payNowPaise ? t("shot.dueNow", { amount: formatINR(m.payNowPaise) }) : t("shot.nothingDue")}</span>
-                      </span>
-                      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-                    </button>
-                  ))}
+                {mineShown.map((m) => (
+                  <button key={m._id} type="button" onClick={() => toMandal(m)} className={choice}>
+                    <IconChip tone="violet">
+                      <Building2 />
+                    </IconChip>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold break-words">{t("shot.toMandal", { name: m.name })}</span>
+                      <span className="block text-sm text-muted-foreground">{m.payNowPaise ? t("shot.dueNow", { amount: formatINR(m.payNowPaise) }) : t("shot.nothingDue")}</span>
+                    </span>
+                    <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+                  </button>
+                ))}
+                {mineShown.length < mine.length && (
+                  <Button type="button" variant="ghost" className="self-start text-primary" onClick={() => setAllMandals(true)}>
+                    <ChevronDown /> {t("byshot.others", { n: mine.length - mineShown.length })}
+                  </Button>
+                )}
+                {run.length > 0 && (
+                  <button type="button" onClick={() => (run.length === 1 ? fromMember(run[0]) : setWhichOpen(!whichOpen))} aria-expanded={run.length > 1 ? whichOpen : undefined} className={choice}>
+                    <IconChip tone="emerald">
+                      <HandCoins />
+                    </IconChip>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">{t("byshot.aMember")}</span>
+                      <span className="block text-sm break-words text-muted-foreground">{run.length === 1 ? t("byshot.recordIn", { name: run[0].name }) : t("byshot.which")}</span>
+                    </span>
+                    {run.length === 1 ? <ChevronRight className="size-5 shrink-0 text-muted-foreground" /> : <ChevronDown className={cn("size-5 shrink-0 text-muted-foreground transition-transform", whichOpen && "rotate-180")} />}
+                  </button>
+                )}
+                {whichOpen && run.length > 1 && (
+                  <ul className="ml-5 flex flex-col divide-y divide-border rounded-2xl bg-card shadow-card ring-1 ring-foreground/[0.06]">
+                    {run.map((m) => (
+                      <li key={m._id}>
+                        <button type="button" onClick={() => fromMember(m)} className="flex min-h-12 w-full items-center gap-3 px-3.5 text-left font-semibold active:bg-muted">
+                          <span className="min-w-0 flex-1 break-words">{m.name}</span>
+                          <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              {!income && Array.isArray(mandals) && mandals.length > 0 && <p className="mt-2 text-sm text-muted-foreground">{t("shot.mandalNote")}</p>}
+              {mine.length > 0 && <p className="mt-2 text-sm text-muted-foreground">{t("shot.mandalNote")}</p>}
             </section>
           </>
         )}

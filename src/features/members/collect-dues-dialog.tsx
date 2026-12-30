@@ -20,6 +20,14 @@ import { useLang, useT } from "@/i18n/client";
 import { monthName } from "@/i18n/core";
 import { useMoney } from "@/components/app/currency";
 import { cn } from "@/lib/utils";
+import { splitPayment } from "@/features/collect-day/queue";
+
+/** A payment already read from a screenshot: the form opens with it filled in. */
+export interface PaidShot {
+  paise: number;
+  date: string | null;
+  reference: string | null;
+}
 
 interface Dues {
   member: { _id: string; name: string; membershipNumber: string; status: string };
@@ -44,14 +52,15 @@ const toPaise = (v: string): number | null => {
  * Collect a member's hapta and upad interest (and the upad installment, where the Mandal has fixed
  * installments) from one screen: the amounts start at what is due, one date and one way of paying;
  * saved as a hapta receipt, an interest receipt and an upad-returned receipt.
+ * With `paid` it has no button: it is open while shown, filled in from a payment screenshot.
  */
-export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm", onDone }: { memberId: string; memberName: string; duePaise: number; size?: "xs" | "sm"; /** saved (for lists the page refresh does not reach) */ onDone?: () => void }) {
+export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm", onDone, paid, onClose }: { memberId: string; memberName: string; duePaise: number; size?: "xs" | "sm"; /** saved (for lists the page refresh does not reach) */ onDone?: () => void; paid?: PaidShot; onClose?: () => void }) {
   const money = useMoney();
   const { orgId } = useParams<{ orgId: string }>();
   const router = useRouter();
   const t = useT();
   const lang = useLang();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!paid);
   const [d, setD] = useState<Dues | null>(null);
   const [hapta, setHapta] = useState("");
   const [interest, setInterest] = useState("");
@@ -59,6 +68,7 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm",
   const [date, setDate] = useState(todayISO());
   const [method, setMethod] = useState("cash");
   const [note, setNote] = useState("");
+  const [reference, setReference] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey("mc"));
   const [waive, setWaive] = useState(false);
@@ -72,6 +82,19 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm",
       if (!alive) return;
       if (!r.ok) return setError(r.error);
       setD(r.data);
+      if (paid) {
+        // hapta first, then upad interest, then the installment; anything more pays hapta ahead
+        const split = splitPayment(paid.paise, { hapta: r.data.hapta.duePaise, interest: r.data.interest?.toPayPaise ?? 0, installment: r.data.installment?.duePaise ?? 0 });
+        setHapta(split.hapta ? paiseToRupeeInput(split.hapta) : "");
+        setInterest(split.interest ? paiseToRupeeInput(split.interest) : "");
+        setInst(split.installment ? paiseToRupeeInput(split.installment) : "");
+        if (paid.date && paid.date <= todayISO()) setDate(paid.date);
+        if (r.data.methods.includes("upi")) {
+          setMethod("upi");
+          setReference(paid.reference ?? "");
+        } else if (paid.reference) setNote(`UPI ${paid.reference}`);
+        return;
+      }
       setHapta(r.data.hapta.duePaise ? paiseToRupeeInput(r.data.hapta.duePaise) : "");
       setInterest(r.data.interest?.toPayPaise ? paiseToRupeeInput(r.data.interest.toPayPaise) : "");
       setInst(r.data.installment?.duePaise ? paiseToRupeeInput(r.data.installment.duePaise) : "");
@@ -79,6 +102,8 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm",
     return () => {
       alive = false;
     };
+    // `paid` stays the same while the form is open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, orgId, memberId]);
 
   const h = toPaise(hapta);
@@ -106,6 +131,7 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm",
     setDate(todayISO());
     setMethod("cash");
     setNote("");
+    setReference("");
     setError(null);
     setDup(null);
     setWaive(false);
@@ -118,7 +144,7 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm",
       setError(null);
       const res = await apiMutate({
         path: `/orgs/${orgId}/members/${memberId}/collect`,
-        body: { hapta: paiseToRupeeInput(h ?? 0) || "0", interest: paiseToRupeeInput(i ?? 0) || "0", interestWaive: waived ? paiseToRupeeInput(waived) : undefined, installment: paiseToRupeeInput(k ?? 0) || "0", date, method, note: note.trim() || undefined, idempotencyKey: key, confirmDuplicate: confirmDuplicate || undefined },
+        body: { hapta: paiseToRupeeInput(h ?? 0) || "0", interest: paiseToRupeeInput(i ?? 0) || "0", interestWaive: waived ? paiseToRupeeInput(waived) : undefined, installment: paiseToRupeeInput(k ?? 0) || "0", date, method, reference: (method === "upi" && reference.replace(/[\s-]/g, "")) || undefined, note: note.trim() || undefined, idempotencyKey: key, confirmDuplicate: confirmDuplicate || undefined },
       });
       if (!res.ok && isRepeat(res)) return setDup(res.error);
       setDup(null);
@@ -135,15 +161,18 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm",
 
   return (
     <>
-      <Button size={size} onClick={() => setOpen(true)} aria-label={t("collect.collectFrom", { name: memberName })} className="shrink-0">
+      {!paid && <Button size={size} onClick={() => setOpen(true)} aria-label={t("collect.collectFrom", { name: memberName })} className="shrink-0">
         <HandCoins /> {t("collect.collect")}
         {duePaise > 0 && <span className="tabular-nums opacity-90">· {money.short(duePaise)}</span>}
-      </Button>
+      </Button>}
       <Dialog
         open={open}
         onOpenChange={(o) => {
           setOpen(o);
-          if (!o) reset();
+          if (!o) {
+            reset();
+            onClose?.();
+          }
         }}
       >
         <DialogContent className="sm:max-w-md">
@@ -261,6 +290,12 @@ export function CollectDuesDialog({ memberId, memberName, duePaise, size = "sm",
                 </Field>
                 <MethodField methods={d.methods} value={method} onChange={setMethod} label={t("pay.paidBy")} cashLabel={t("pay.method.cash")} upiLabel={t("pay.method.upi")} />
               </div>
+              {paid && method === "upi" && (
+                <Field label={t("shot.ref")} htmlFor="md-ref">
+                  <Input id="md-ref" inputMode="numeric" autoComplete="off" maxLength={20} value={reference} onChange={(e) => setReference(e.target.value)} />
+                </Field>
+              )}
+              {paid && !d.methods.includes("upi") && <FormNote>{t("shot.cashOnly")}</FormNote>}
               <MoreOptions bare icon={<NotebookPen />} title={t("common.noteOptional")}>
                 <Field label={t("common.noteOptional")} htmlFor="md-note">
                   <Input id="md-note" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />

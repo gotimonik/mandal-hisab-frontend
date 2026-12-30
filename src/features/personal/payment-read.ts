@@ -1,13 +1,15 @@
 import { todayISO } from "@/lib/format";
 import { canReadOnDevice, readBillOnDevice, type OcrStage } from "./bill-ocr";
 import { prepareBill } from "./bill-image";
-import { findUpiReference, isPaymentScreen, parseBillText, paymentProblem, type BillCategory } from "./bill-text";
+import { findPayer, findUpiReference, isPaymentScreen, parseBillText, paymentProblem, type BillCategory } from "./bill-text";
 import type { BillReading, PWallet } from "./types";
 
 /** What a payment screenshot says. Read on the phone; the picture isn't sent anywhere. */
 export interface PaymentRead extends BillReading {
   /** the 12-digit UPI reference */
   reference: string | null;
+  /** who paid, when the screen says */
+  payer: string | null;
   /** the screen says it failed, or hasn't gone through yet */
   problem: "failed" | "pending" | null;
 }
@@ -21,6 +23,7 @@ export async function readPayment(file: File, lang: string, categories: BillCate
   return {
     ...parseBillText(read.text, { today: todayISO(), categories, look: read.look }),
     reference: findUpiReference(read.text),
+    payer: findPayer(read.text),
     problem: payment ? paymentProblem(read.text) : null,
   };
 }

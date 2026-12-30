@@ -34,11 +34,13 @@ export async function dropSharedImage() {
   await (await store()?.catch(() => null))?.delete(KEY);
 }
 
-/** What a screenshot said, handed to a Mandal's "I have paid" form (this tab only, used once). */
+/** What a screenshot said, handed to a Mandal's "I have paid" form, or to the admin's "Payment by screenshot" page (this tab only, used once). */
 export interface PaidDetails {
   amount: string | null;
   date: string | null;
   reference: string | null;
+  /** who paid, for an admin recording it */
+  payer?: string | null;
 }
 const PAID = "mh:paid";
 export function handOverPaid(orgId: string, p: PaidDetails) {
@@ -54,7 +56,7 @@ export function takePaid(orgId: string): PaidDetails | null {
     if (!raw) return null;
     sessionStorage.removeItem(PAID);
     const v = JSON.parse(raw) as PaidDetails & { orgId: string };
-    return v.orgId === orgId ? { amount: v.amount, date: v.date, reference: v.reference } : null;
+    return v.orgId === orgId ? { amount: v.amount, date: v.date, reference: v.reference, payer: v.payer } : null;
   } catch {
     return null;
   }

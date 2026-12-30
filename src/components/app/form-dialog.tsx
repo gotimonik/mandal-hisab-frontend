@@ -1,7 +1,7 @@
 "use client";
 
 import { OutOfMenu, useFromMenu } from "@/components/app/more-menu";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -61,6 +61,12 @@ export function FormDialog({
   /** in a page's More menu: opened from there, with no button of its own */
   const menu = useFromMenu();
   const open = openProp ?? menu?.open ?? openState;
+  // the same link opened again (e.g. …?pay=1): Next.js shows the page it kept, with this dialog
+  // closed as it was left. Effects run again then, so open it if the address still asks for it.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known on the device
+    if (defaultOpen && new URLSearchParams(window.location.search).has(openParam)) setOpen(true);
+  }, [defaultOpen, openParam]);
   const change = (o: boolean) => {
     setOpen(o);
     onOpenChange?.(o);

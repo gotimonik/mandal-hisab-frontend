@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, ScanLine } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { api, qs } from "@/lib/server/api";
 import { can, getOrg } from "@/lib/server/data";
@@ -32,9 +32,14 @@ export default async function CollectDayPage({ params }: PageProps<"/org/[orgId]
         title={t("cday.title")}
         description={t("cday.desc")}
         actions={
-          <Link href={`/org/${orgId}/meetings/day-sheet`} className={buttonVariants({ variant: "outline" })}>
-            <ClipboardList /> {t("dsheet.button")}
-          </Link>
+          <>
+            <Link href={`/org/${orgId}/collect/screenshot`} className={buttonVariants({ variant: "outline" })}>
+              <ScanLine /> {t("byshot.button")}
+            </Link>
+            <Link href={`/org/${orgId}/meetings/day-sheet`} className={buttonVariants({ variant: "outline" })}>
+              <ClipboardList /> {t("dsheet.button")}
+            </Link>
+          </>
         }
       />
       {/* several people collect at the meeting: show each other's entries */}

@@ -236,6 +236,19 @@ export function findUpiReference(rawText: string): string | null {
   return null;
 }
 
+/** Who paid: the name on a "From: …" or "Received from …" line (a member's screenshot shows their own name there). */
+export function findPayer(rawText: string): string | null {
+  const lines = normalizeBillText(rawText).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(?:money |payment )?(?:received from|from|paid by|sent by)\b\s*:?\s*(.*)$/i.exec(lines[i]);
+    if (!m) continue;
+    // "From: RAMESH SHAH (State Bank of India)", or the name on the next line
+    const name = tidy((/\p{L}{2}/u.test(m[1]) ? m[1] : (lines[i + 1] ?? "")).replace(/\(.*$/, ""));
+    if (/\p{L}{2}/u.test(name) && !/[@\d]|\b(bank|upi|account|a\/c)\b/i.test(name)) return name.slice(0, 60);
+  }
+  return null;
+}
+
 /** A payment that didn't go through, or hasn't yet, says so on its screen. */
 export function paymentProblem(rawText: string): "failed" | "pending" | null {
   const text = normalizeBillText(rawText);

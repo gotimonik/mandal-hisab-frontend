@@ -24,6 +24,7 @@ import { Card } from "./server-bits";
 import { ReminderCard } from "./reminders";
 import { frequentEntries, monthRange, netWorth, occasionStatus, overview, shiftDay, shiftMonth, udharTotals, type Frequent, type MandalSnapshot, type RawEntry } from "./offline/model";
 import { PageTiles } from "./personal-nav";
+import { WhatsNew, type FeatureId } from "@/components/app/whats-new";
 import { VsLastMonth } from "./vs-last-month";
 import { MonthCardButton, NudgeControl } from "./month-card";
 import { OccasionCard } from "./occasions";
@@ -141,6 +142,8 @@ export function PersonalHome() {
   );
 }
 
+const PERSONAL_NEW: FeatureId[] = ["personalShot"];
+
 function Home() {
   const t = useT();
   const lang = useLang();
@@ -217,6 +220,8 @@ function Home() {
         {(ud.getPaise > 0 || ud.givePaise > 0) && <p className="-mt-1.5 text-xs text-white/70">{t("ph.ud.heroNote")}</p>}
         <VoiceQuickAdd book={book} />
       </section>
+
+      {!nothingYet && <WhatsNew ids={PERSONAL_NEW} className="mb-3" />}
 
       {isThisMonth && <AddAgain entries={s.entries} book={book} today={today} />}
 
