@@ -1,0 +1,7 @@
+{
+  "images" : [
+    { "filename" : "splash-plain.png", "idiom" : "universal" },
+    { "appearances" : [ { "appearance" : "luminosity", "value" : "dark" } ], "filename" : "splash-plain-dark.png", "idiom" : "universal" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}

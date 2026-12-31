@@ -34,13 +34,12 @@ const config: CapacitorConfig = {
     errorPath: "offline.html",
   },
   plugins: {
-    // The app icon on the brand purple stays up until the website has loaded and calls
-    // SplashScreen.hide() (components/app/native-shell.tsx), or the offline page does.
-    // 15 s is only a safety cap — a shorter one hid the splash before a slow first load had
-    // drawn anything, leaving a black screen.
+    // Capacitor's own launch splash is off (duration 0): the apps play the opening animation over the
+    // page while it loads and take it down themselves (android: LaunchAnimation.java, ios:
+    // LaunchAnimationView.swift; both give up after 15 s). SplashScreen.hide() then does nothing.
     SplashScreen: {
       launchAutoHide: true,
-      launchShowDuration: 15000,
+      launchShowDuration: 0,
       launchFadeOutDuration: 300,
       backgroundColor: "#5E36D3",
       androidScaleType: "CENTER_CROP",

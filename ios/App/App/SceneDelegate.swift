@@ -10,8 +10,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         window = UIWindow(windowScene: windowScene)
         // AppViewController (WebPrintPlugin.swift) registers the app's own plugins, e.g. printing
-        window?.rootViewController = AppViewController()
+        let page = AppViewController()
+        window?.rootViewController = page
         window?.makeKeyAndVisible()
+        // the opening animation, over the page while it loads
+        if let window = window { LaunchAnimationView.show(in: window, over: page.webView) }
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
 

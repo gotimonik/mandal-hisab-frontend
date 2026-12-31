@@ -38,6 +38,11 @@ In the web app: `src/components/app/logo-mark.tsx`. Store uploads: `MH-store-ass
 - Android: `mipmap-*` icons, `drawable/ic_launcher_monochrome.xml` (themed icon), `drawable/splash_icon.xml` + `drawable-xxxhdpi/splash_logo.png`
   (Android 12+ launch screen), `drawable*/splash.png` (older Android), `drawable/ic_stat_notify.xml` (notifications).
 
+**Opening animation** (1.7 s): `android/…/LaunchAnimation.java` with `res/raw/launch_logo.webp`, and
+`ios/App/App/LaunchAnimationView.swift` with `LaunchLogo` and `SplashPlain` in the assets. Both cover the page until it has
+loaded (15 s at most) and show only the still logo when the phone has animations turned off. Capacitor's own launch
+splash is off (`launchShowDuration: 0`), so run `npm run cap:sync` after changing `capacitor.config.ts`.
+
 Don't run `npx @capacitor/assets generate`: it would drop the dark, tinted and themed icons.
 
 ## App-only code
