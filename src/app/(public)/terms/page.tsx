@@ -46,13 +46,17 @@ export default function TermsPage() {
             </li>
             <li>Interest, balances and schedules are calculated from the rules and entries the Mandal sets up. They are not financial, legal or tax advice.</li>
             <li>
-              The money tools (EMI, SIP, FD, byaj and split a bill), savings goals and year summaries are estimates for your own planning. Real returns, bank rates and charges can differ, and
+              The money tools (EMI, SIP, FD, byaj and split a bill), the loan tracker, &quot;You can spend today&quot;, savings goals and year summaries are estimates for your own planning. Real returns, bank rates and charges can differ, and
               they are not financial, tax or investment advice.
             </li>
-            <li>Entries filled in from your voice or from a scanned bill may be read wrongly. Check them before saving; you are responsible for what you save.</li>
+            <li>Entries filled in from your voice, a scanned bill or a payment screenshot may be read wrongly. Check them before saving; you are responsible for what you save.</li>
             <li>
               An upad request — from the app or from a private hisab link — is only a request. It is not a loan until the Mandal&apos;s admin approves it, and the Mandal decides whether to
               approve it.
+            </li>
+            <li>
+              Votes, meeting notes and a member&apos;s answer to being named guarantor are recorded as the Mandal&apos;s members give them. {site.name} is not a party to them and does not enforce
+              them; what they mean is for the Mandal and its members to decide.
             </li>
             <li>Each Mandal is responsible for complying with any laws that apply to how it collects, lends and manages money.</li>
           </ul>
@@ -66,6 +70,13 @@ export default function TermsPage() {
           <h2>3. Your account</h2>
           <ul>
             <li>Give accurate information and keep it up to date.</li>
+            <li>
+              You can sign up with an email and password, or with Google or Apple. If you use Google or Apple, their own terms also apply to that sign-in.
+            </li>
+            <li>
+              You can use Personal Hisab without an account. It is then kept only on your device: we have no copy and can&apos;t restore it if you lose the device or clear its data. These terms
+              apply to that use too.
+            </li>
             <li>Keep your password private. You are responsible for activity on your account. Tell us straight away if you think someone else has used it.</li>
             <li>Use &quot;Sign out everywhere&quot; on your Account page if you lose a phone or shared a device.</li>
           </ul>
@@ -87,7 +98,7 @@ export default function TermsPage() {
             </li>
           </ul>
           <p>
-            The Mandal owns the records it enters, and you own your Personal Hisab. We store and process them to provide the Service as described in our <Link href="/privacy">Privacy policy</Link>.
+            The Mandal owns the records it enters, and you own your Personal Hisab. If you make a family book, everyone you invite can see everything in it, so invite only people you trust. We store and process them to provide the Service as described in our <Link href="/privacy">Privacy policy</Link>.
           </p>
 
           <h2>5. Acceptable use</h2>
@@ -113,7 +124,11 @@ export default function TermsPage() {
 
           <h2>8. Suspension and ending</h2>
           <ul>
-            <li>You can stop using the Service at any time. A Mandal&apos;s admin can close the Mandal using Close &amp; settle, and can ask us to delete its data (see the Privacy policy).</li>
+            <li>
+              You can stop using the Service at any time, and delete your account from your Account page. What is deleted and what stays in a Mandal&apos;s records is explained in our{" "}
+              <Link href="/privacy">Privacy policy</Link>.
+            </li>
+            <li>A Mandal&apos;s admin can close the Mandal using Close &amp; settle, and can ask us to delete its data (see the Privacy policy).</li>
             <li>
               We may suspend or close an account or Mandal that breaks these terms, puts others at risk, or where the law requires it. Where reasonable we will warn you first and give you a chance to
               export your records.

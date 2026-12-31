@@ -30,13 +30,15 @@ export default function PrivacyPage() {
           <ul>
             <li>
               <b>Your account information</b>, which you give us when you sign up: your name, email address, and optionally your phone number, plus your password (stored only as a one-way hash —
-              we can never see it).
+              we can never see it). If you sign up or sign in with Google or Apple instead, they send us
+              your name, your email address (with Apple this can be a private relay address, if you choose to hide yours) and an ID for your account with them — never your Google or Apple
+              password. For Apple we also keep a token that is used only to end that sign-in when you delete your account.
             </li>
             <li>
               <b>Mandal records</b>, which a Mandal&apos;s admins and managers enter: members&apos; names, membership numbers and contact details, and the money the Mandal collects and pays out —
               hapta, savings balances, upad and loans, interest, withdrawals, donations, expenses (including photos or PDFs of bills), receipts and notes. If the Mandal accepts UPI, this also
               includes the Mandal&apos;s own UPI ID and the UPI transaction IDs (UTR) of the payments members report. It also includes upad requests — the amount and, if the
-              member gives one, the purpose — whether made in the app or from the member&apos;s private hisab link; who came to a meeting; the questions put to members and their votes (in a
+              member gives one, the purpose — whether made in the app or from the member&apos;s private hisab link; who came to a meeting, and the notes, decisions and photos an admin adds to it; the questions put to members and their votes (in a
               secret vote the others are shown only the totals); and, if the Mandal uses guarantors, who was asked to stand guarantor for an upad and their answer.
             </li>
             <li>
@@ -97,7 +99,17 @@ export default function PrivacyPage() {
             </li>
             <li>
               <b>A copy on your device.</b> So Personal Hisab works without internet, a copy of your book is kept in your phone&apos;s or browser&apos;s own storage, together with changes not yet
-              sent. Collection-day payments recorded offline also wait there until they are sent. Signing out removes this copy from the device.
+              sent. The last copy of each Mandal page you open is kept too, so you can still read it without internet, and collection-day payments recorded offline wait there until they are
+              sent. Signing out removes these copies; only changes not yet sent stay, until you sign in again.
+            </li>
+            <li>
+              <b>Personal Hisab without an account.</b> If you start without signing in, what you enter stays only on your device and is not sent to us. When you later sign in or create an
+              account on that device, it moves into your account and is stored with us from then on. If you clear the app&apos;s or browser&apos;s data before that, it is lost and we can&apos;t
+              bring it back. A small cookie remembers that you chose to start this way.
+            </li>
+            <li>
+              <b>A notification ID.</b> If you allow notifications in the Android or iOS app, we keep the ID that Google or Apple gives your phone for them, so we can send yours to it. It is
+              removed when you sign out on that phone.
             </li>
             <li>
               <b>Basic security logs</b>: the IP address and device/browser type used to sign in, the time of each session, and an audit log of changes made inside a Mandal (who did what, and when).
@@ -123,12 +135,16 @@ export default function PrivacyPage() {
               receives names, contact details, amounts, any Mandal&apos;s records or your Personal Hisab.
             </li>
           </ul>
-          <h3>Voice, app lock and sharing</h3>
+          <h3>Voice, contacts, app lock and sharing</h3>
           <ul>
             <li>
               <b>Voice entry.</b> When you tap the microphone, your phone or browser turns what you say into text using its own voice service — in Google Chrome and on Android this is
               Google&apos;s speech service, and on iPhone Apple&apos;s speech recognition, which may receive the audio under their own terms. {site.name} never receives or keeps the audio. In Personal Hisab the text is read on your device
               to fill in the form and is saved only if you save the entry. On collection day the text is sent to our server only to find the matching member; it isn&apos;t stored.
+            </li>
+            <li>
+              <b>Contacts.</b> When an admin adds members&apos; phone numbers, some browsers let them pick people from the phone&apos;s contact list. We get only the names and numbers of the people
+              picked, and keep them only if the admin saves them. {site.name} never reads the rest of the contact list.
             </li>
             <li>
               <b>App lock.</b> If you turn on the app lock, your fingerprint or face is checked by your phone itself. {site.name} never receives it.
@@ -191,7 +207,8 @@ export default function PrivacyPage() {
           <h2>4. Who can see what</h2>
           <ul>
             <li>
-              <b>Members</b> see only their own records: their balance, hapta, interest, withdrawals, upad, payments and receipts. A member&apos;s private hisab link shows the same kind of
+              <b>Members</b> see their own records: their balance, hapta, interest, withdrawals, upad, payments and receipts. They also see what the Mandal shares with everyone: meetings with
+              their notes and photos, votes (who voted for what, unless the vote is secret), and the list of corrections, which shows what was changed, for whom, how much and why. A member&apos;s private hisab link shows the same kind of
               information about that one member to whoever opens the link, as described in section 1.
             </li>
             <li>
@@ -214,10 +231,12 @@ export default function PrivacyPage() {
           <p>We use a small number of trusted providers to run {site.name}. They process data only to provide their service to us:</p>
           <ul>
             <li>
-              <b>Vercel</b> — hosts the website and app pages, and stores files you upload such as Mandal expense bills and Personal Hisab bills (Vercel Blob).
+              <b>Vercel</b> — hosts the website, the app pages and the server (API) that processes requests, and stores files you upload, such as Mandal expense bills, meeting photos and
+              Personal Hisab bills, and our encrypted backups (Vercel Blob).
             </li>
             <li>
-              <b>Render</b> — hosts the server (API) that processes requests.
+              <b>Google and Apple sign-in</b> — only if you choose to sign up or sign in with them. They confirm who you are and learn that you use {site.name}, under their own privacy
+              policies. We never send them your Mandal&apos;s records or your Personal Hisab.
             </li>
             <li>
               <b>MongoDB Atlas</b> — the database, located in the Mumbai (India) region.
@@ -227,10 +246,6 @@ export default function PrivacyPage() {
             </li>
             <li>
               <b>Google Analytics and Firebase</b> (Google) — measure how the website and apps are used, as described in section 2.
-            </li>
-            <li>
-              <b>jsDelivr</b> (a public file network) — the first time you scan a bill, your phone or browser downloads the free, open-source bill-reading software (Tesseract) and its
-              language files from jsDelivr. Like any download, jsDelivr sees your IP address. Your bill is never sent to it.
             </li>
             <li>
               <b>Firebase Cloud Messaging</b> (Google), and Apple&apos;s push service on iPhones — deliver notifications to the Android and iOS apps. The text of a notification passes through
@@ -259,9 +274,19 @@ export default function PrivacyPage() {
           <p>
             We keep account information while your account is active. Mandal records are kept while the Mandal uses {site.name}, because financial records must stay complete and auditable. When a
             Mandal is closed or asks us to delete its data, we delete or anonymise it within a reasonable time, except where we must keep some records to meet legal, tax or dispute-resolution
-            obligations. Your Personal Hisab is kept while your account is active; entries, wallets, categories and reminders you delete are removed, and if you ask us to delete your
-            account, your Personal Hisab is deleted with it. A bill&apos;s file is deleted when you remove it from its entry or delete the entry, and a bill you scanned but never saved
-            is deleted within a day. Security logs and expired sessions are removed automatically after they are no longer needed.
+            obligations. Your Personal Hisab is kept while your account is active; entries, wallets, categories and reminders you delete are removed, and when your
+            account is deleted, your Personal Hisab is deleted with it. A bill&apos;s file is deleted when you remove it from its entry or delete the entry, and a bill you scanned but never saved
+            is deleted within a day. Expired sessions are removed automatically. A Mandal&apos;s audit log is kept with its records.
+          </p>
+          <p>
+            <b>Deleting your account.</b> You can delete your account yourself, in the app or on the website, from your Account page. This removes your login, sessions, notifications and
+            Personal Hisab with its bills, and ends a Sign in with Apple. A Mandal that nobody else can sign in to is deleted with it. In any other Mandal your login is removed, but your member
+            record (your name, contact details, hapta, savings and upad) stays, because it is part of that Mandal&apos;s accounts; ask its admin about it. If you are the only admin of a Mandal that others use,
+            make someone else an admin first. A family book you made passes to the person who has been in it longest.
+          </p>
+          <p>
+            <b>Backups.</b> We keep encrypted backups of our database for up to 30 days, so that records can be restored if something goes wrong. Data you delete can remain in those backups until
+            they expire.
           </p>
 
           <h2>8. Your choices and rights</h2>
@@ -269,7 +294,7 @@ export default function PrivacyPage() {
           <ul>
             <li>get a summary of the personal data we hold about you and how it is processed;</li>
             <li>have inaccurate or incomplete data corrected and updated (you can edit your profile yourself; your Mandal&apos;s admin can correct Mandal records);</li>
-            <li>ask for your data to be erased, where we are not required to keep it;</li>
+            <li>have your data erased, where we are not required to keep it (you can delete your account yourself: see section 7);</li>
             <li>withdraw consent you have given, which stops future processing based on that consent;</li>
             <li>nominate another person to exercise these rights if you die or become unable to;</li>
             <li>have your grievance addressed by our grievance officer (below), and if you are not satisfied, complain to the Data Protection Board of India.</li>
