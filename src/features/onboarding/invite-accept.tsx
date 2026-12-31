@@ -1,9 +1,10 @@
 "use client";
 
+import { LogoMark } from "@/components/app/logo-mark";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, HandCoins, Loader2, UserRound } from "lucide-react";
+import { CheckCircle2, Loader2, UserRound } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FormError } from "@/components/app/field";
@@ -35,9 +36,7 @@ export function InviteAccept({ token, preview, error: initialError }: { token: s
     <Card className="mx-auto max-w-md gap-0 overflow-hidden p-0">
       <div className="bg-hero flex flex-col items-center gap-2 px-6 py-7 text-center">
         <OrgLogo logoUrl={preview?.organization?.logoUrl} className="size-14 rounded-2xl ring-white/25">
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
-            <HandCoins className="size-6" />
-          </span>
+          <LogoMark className="size-14 rounded-[24%] ring-1 ring-white/25" />
         </OrgLogo>
         <p className="text-sm text-white/85">{preview?.invitedByName ? t("invite.invitedBy", { who: preview.invitedByName }) : t("invite.invited")}</p>
         <h1 className="text-2xl font-extrabold tracking-tight">{orgName}</h1>

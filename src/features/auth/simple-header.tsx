@@ -3,11 +3,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Building2, HandCoins, PiggyBank } from "lucide-react";
+import { Building2, PiggyBank } from "lucide-react";
 
 import { LanguageMenu } from "@/i18n/switcher";
 import { useT } from "@/i18n/client";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/app/logo-mark";
 import { BackButton } from "@/components/app/back-button";
 import { useScreen } from "@/components/app/screen-title";
 import { parentPath } from "@/lib/back";
@@ -30,9 +31,7 @@ export function SimpleHeader({ account }: { account?: ReactNode }) {
         </span>
       )}
       <Link href="/onboarding" className={cn("flex items-center gap-2 font-bold tracking-tight", title && "max-lg:hidden")}>
-        <span className="bg-hero flex size-8 items-center justify-center rounded-lg">
-          <HandCoins className="size-4" />
-        </span>
+        <LogoMark className="size-8 rounded-[24%]" />
         MandalHisab
       </Link>
       </div>

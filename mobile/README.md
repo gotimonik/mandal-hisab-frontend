@@ -30,8 +30,15 @@ Web changes (pages, features) need no rebuild — the app loads them from the si
 
 ## Icons & splash
 
-Sources are in `mobile/assets` (icon-only, icon-foreground, icon-background, splash, splash-dark).
-To regenerate: `npx @capacitor/assets generate --assetPath mobile/assets --iconBackgroundColor '#4f46e5' --splashBackgroundColor '#4f46e5' --splashBackgroundColorDark '#312e81'`
+The logo is an open khata: ₹ on the left page and a gold pen writing on the right, on indigo to purple (`#4F46E5` → `#5B21B6`, pen `#FFC23C`).
+Masters: `mobile/assets/logo*.svg`, and `mobile/assets/logo-full-colour.png` (transparent).
+In the web app: `src/components/app/logo-mark.tsx`. Store uploads: `MH-store-assets`.
+
+- iOS: `AppIcon.appiconset` has the normal, dark and tinted (iOS 18) icons; `Splash.imageset` the launch picture.
+- Android: `mipmap-*` icons, `drawable/ic_launcher_monochrome.xml` (themed icon), `drawable/splash_icon.xml` + `drawable-xxxhdpi/splash_logo.png`
+  (Android 12+ launch screen), `drawable*/splash.png` (older Android), `drawable/ic_stat_notify.xml` (notifications).
+
+Don't run `npx @capacitor/assets generate`: it would drop the dark, tinted and themed icons.
 
 ## App-only code
 
