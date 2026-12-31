@@ -365,7 +365,6 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
             <span aria-hidden className={cn("pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-2xl font-bold sm:text-3xl", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}>₹</span>
             <AmountInput
               id="pe-amt"
-              autoFocus={!entry && !initialBill}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0"
