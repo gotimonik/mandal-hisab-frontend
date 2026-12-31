@@ -36,16 +36,19 @@ export default function PrivacyPage() {
               <b>Mandal records</b>, which a Mandal&apos;s admins and managers enter: members&apos; names, membership numbers and contact details, and the money the Mandal collects and pays out —
               hapta, savings balances, upad and loans, interest, withdrawals, donations, expenses (including photos or PDFs of bills), receipts and notes. If the Mandal accepts UPI, this also
               includes the Mandal&apos;s own UPI ID and the UPI transaction IDs (UTR) of the payments members report. It also includes upad requests — the amount and, if the
-              member gives one, the purpose — whether made in the app or from the member&apos;s private hisab link.
+              member gives one, the purpose — whether made in the app or from the member&apos;s private hisab link; who came to a meeting; the questions put to members and their votes (in a
+              secret vote the others are shown only the totals); and, if the Mandal uses guarantors, who was asked to stand guarantor for an upad and their answer.
             </li>
             <li>
               <b>Your Personal Hisab</b>, which you enter for yourself: the amounts, dates, notes and categories of what you spend and receive, the names and starting balances of your wallets
               (and, for a UPI wallet, which UPI app it is),
               your budgets, savings goals (a target amount and date) and occasion budgets, and your reminders (including, if you add them, the name and phone number of someone who is to pay you).
               In the udhar khata you note the names (and, if you add them, phone numbers) of the people you lend to or borrow from and the amounts between you; in the household hisab, things
-              like milk or a maid&apos;s days, with quantities and rates. If you turn on &quot;Add my Mandal money to Personal
+              like milk or a maid&apos;s days, with quantities and rates. If you use the loan tracker, we keep what you type about a loan: a name, its kind, what is left, the
+              interest rate, the EMI and its day, and the EMIs you mark as paid — never a loan account number. For &quot;You can spend today&quot; we keep the day your salary comes. If you turn on &quot;Add my Mandal money to Personal
               Hisab&quot;, copies of your own transactions from your Mandals are added to it. If you scan a bill, we keep the photo or PDF (up to 5 MB) with the entry. The total, date and
-              shop name are read off the photo on your own phone or computer — the bill is not sent to any AI or text-reading service.
+              shop name are read off the photo on your own phone or computer — the bill is not sent to any AI or text-reading service. A payment screenshot is read the same way, and the
+              picture itself is never sent to us or kept.
             </li>
           </ul>
           <p>
@@ -53,7 +56,7 @@ export default function PrivacyPage() {
             a &quot;data processor&quot;. Questions about what your Mandal has recorded about you should go to your Mandal&apos;s admin first.
           </p>
           <p>
-            Your Personal Hisab is different: it belongs to you, not to any Mandal. You decide what goes in it, you can change or delete any entry, and we process it only to provide Personal
+            Your Personal Hisab is different: it belongs to you, not to any Mandal. (A family book, if you make one, is shared by the people in it: see section 4.) You decide what goes in it, you can change or delete any entry, and we process it only to provide Personal
             Hisab to you. If you add another person&apos;s name or phone number to a reminder, please do so only for your own reminders about money between you.
           </p>
 
@@ -195,7 +198,8 @@ export default function PrivacyPage() {
               <b>Admins and managers</b> of a Mandal see that Mandal&apos;s records, limited by the permissions of their role. They cannot see any other Mandal.
             </li>
             <li>
-              <b>Your Personal Hisab</b> is visible only to you. No Mandal admin, manager or member can see it, and it is never included in a Mandal&apos;s reports, exports or backup
+              <b>Your Personal Hisab</b> is visible only to you, except a <b>family book</b>: if you make one and invite people, everyone who joins sees everything in that book, with the name
+              of whoever added each entry, and you can remove a person at any time. Your other books stay yours alone. No Mandal admin, manager or member can see it, and it is never included in a Mandal&apos;s reports, exports or backup
               file. It isn&apos;t shown on the platform administrators&apos; panel either; it&apos;s stored in our database and server backups like your account, and we look at it only if you
               ask us to for support, to fix a technical problem, or where the law requires it.
             </li>

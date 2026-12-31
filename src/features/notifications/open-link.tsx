@@ -30,7 +30,7 @@ export function OpenNotificationLink({ id, href, unread }: { id: string; href: s
           if (res?.ok) router.refresh();
         });
       }}
-      className="flex items-center gap-0.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/15"
+      className="flex items-center gap-0.5 rounded-full bg-primary/10 px-2.5 min-h-9 py-1 text-xs font-semibold text-primary hover:bg-primary/15"
     >
       {t("upd.open")} {pending ? <Loader2 className="size-3.5 animate-spin" /> : <ChevronRight className="size-3.5" />}
     </Link>

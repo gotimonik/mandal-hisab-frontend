@@ -145,7 +145,7 @@ function ManageForm({ membershipId, status, role, memberId, members, isSelf, aut
 export function ManageMembershipDialog(props: ManageProps & { name: string }) {
   const t = useT();
   return (
-    <FormDialog trigger={props.status === "pending" ? t("users.review") : <UserCog />} triggerVariant={props.status === "pending" ? "default" : "ghost"} triggerSize="xs" title={props.status === "pending" ? t("users.joinReq", { name: props.name }) : t("users.manage", { name: props.name })} icon={props.status === "pending" ? <UserPlus /> : <UserCog />} tone={props.status === "pending" ? "amber" : "indigo"}>
+    <FormDialog trigger={props.status === "pending" ? t("users.review") : <><UserCog /> {t(props.memberId ? "users.change" : "users.link")}</>} triggerVariant={props.status === "pending" || !props.memberId ? "default" : "outline"} triggerSize="sm" title={props.status === "pending" ? t("users.joinReq", { name: props.name }) : t("users.manage", { name: props.name })} icon={props.status === "pending" ? <UserPlus /> : <UserCog />} tone={props.status === "pending" ? "amber" : "indigo"}>
       <ManageForm {...props} />
     </FormDialog>
   );

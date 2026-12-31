@@ -21,7 +21,7 @@ export default async function MeetingsPage({ params, searchParams }: PageProps<"
   const { orgId } = await params;
   const sp = await searchParams;
   const [org, data, { t: tr, lang }] = await Promise.all([getOrg(orgId), api<{ upcoming: Meeting[]; past: Meeting[]; defaultPlace: string; canManage: boolean }>(`/orgs/${orgId}/meetings`), getT()]);
-  const canManage = data.canManage && org.status !== "archived";
+  const canManage = data.canManage && org.status !== "archived" && !org.platformView;
   const today = todayISO(org.settings.timezone);
   // meeting mode: attendance, hapta and the summary, for whoever may record payments
   const canRun = can(org, "payments.record") && org.status === "active";

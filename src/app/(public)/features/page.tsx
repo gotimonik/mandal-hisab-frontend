@@ -29,7 +29,7 @@ import { NativeRedirect } from "@/features/public/native-redirect";
 import { pageMeta } from "@/lib/seo";
 import { Breadcrumb } from "@/features/public/json-ld";
 
-export const metadata = pageMeta({ title: "Features", description: "Everything MandalHisab does: hapta, savings, upad and interest, WhatsApp reminders, private hisab links, meeting day sheet, member insights, loans, cash book, reports — and Personal Hisab with savings goals, voice entry, udhar khata and money tools.", path: "/features" });
+export const metadata = pageMeta({ title: "Features", description: "Everything MandalHisab does: hapta, savings, upad and interest, WhatsApp reminders, private hisab links, meeting day sheet, member insights, loans, cash book, reports — and Personal Hisab with a family book, a loan tracker, savings goals and udhar khata.", path: "/features" });
 
 type Group = { id: string; tone: Tone; icon: React.ReactNode; title: string; intro: string; points: string[] };
 
@@ -86,6 +86,8 @@ const GROUPS: Group[] = [
       "Interest by days: an upad given in the middle of a hapta month is charged only for the days it was out — a Mandal setting",
       "Fixed monthly installments for an upad, if the Mandal wants them",
       "Members can ask for upad straight from their private hisab link, without signing in — the admin approves or rejects it in the app",
+      "Upad queue: requests in order, with each member's place and the date when the money may be ready",
+      "Guarantor: another member gives their word for an upad, asked and answered in the app — a Mandal setting",
       "Upad calculator: “If I take ₹50,000, how much a month?” — interest and installments month by month",
     ],
   },
@@ -96,6 +98,9 @@ const GROUPS: Group[] = [
     title: "Meeting day",
     intro: "Everything the treasurer needs on the day the Mandal meets.",
     points: [
+      "Meeting mode: attendance, hapta and the summary on one screen",
+      "Voting: ask the members a question and they vote with one tap, openly or in secret",
+      "Month routine: every month's work in one list, step by step",
       "Collection day screen: who still has to pay this month, and what has come in today by cash and UPI",
       "Say a member's name and amount — “Ramesh na 500” — in Gujarati, Hindi or English, and the right member opens with the amount filled in",
       "Keeps working when the internet drops: entries wait on the phone and are sent when it's back",
@@ -128,6 +133,7 @@ const GROUPS: Group[] = [
     points: [
       "Record hapta, membership fees, event collections and other income",
       "Live preview of which dues a payment will settle",
+      "Payment screenshots: pick the screenshot a member sends you and the amount, date and UPI reference are filled in",
       "Payments reported by members wait for an admin to verify, reject or reverse",
       "Numbered receipts with a print-friendly layout — save as PDF from the browser",
       "Donations with donor details and event tagging",
@@ -205,10 +211,15 @@ const GROUPS: Group[] = [
     tone: "emerald",
     icon: <Wallet />,
     title: "Personal Hisab",
-    intro: "A private book for your own income and spending — separate from every Mandal, and seen only by you. No Mandal needed to use it, and it keeps working without internet.",
+    intro: "A private book for your own income and spending — separate from every Mandal, and seen only by you, unless you share a family book. No Mandal needed to use it, and it keeps working without internet.",
     points: [
       "Add spending, money received, or money moved between your wallets in a few taps",
       "Scan a bill: take a photo or screenshot and the amount, date, shop and category are filled in for you to check — read right on your phone, free and private. Photos, screenshots and PDFs up to 5 MB, 10 a month, kept with the entry",
+      "You can spend today: one number for the day, with bills, EMIs and hapta before your next salary kept aside",
+      "Loan tracker: what is left, when it ends, and how much an extra payment saves",
+      "Family book: one hisab for the home, everyone adding from their own phone, with who spent how much",
+      "Your week: what you spent from Monday to Sunday, and where it went",
+      "Payment screenshots from Google Pay, PhonePe or Paytm fill in the spending for you, read on your own phone",
       "Wallets for cash, bank, UPI and card, each with its own balance and a total across all of them — just names to keep your hisab tidy, not real bank accounts, so no bank details are needed",
       "Categories with icons and colours — suggested from the name, in English, ગુજરાતી and हिन्दी",
       "Monthly budget overall and per category, with a notification at 80% and when you go over",
@@ -251,7 +262,7 @@ const GROUPS: Group[] = [
     icon: <Languages />,
     title: "Your language",
     intro: `Use MandalHisab in ${site.languages.join(", ")}.`,
-    points: ["Switch language any time from the menu or the sign-in page", "Amounts in Indian format (₹1,25,000.00) and clear dates"],
+    points: ["Switch language any time from the menu or the sign-in page", "Amounts in Indian format (₹1,25,000) and clear dates"],
   },
   {
     id: "phone",
@@ -274,7 +285,7 @@ const SECURITY = [
   "Your sign-in is kept in a secure, HttpOnly cookie that page scripts cannot read",
   "Passwords are stored only as salted hashes, and repeated sign-in attempts are rate-limited",
   "Sign out of every device at once from your account page",
-  "Personal Hisab is visible only to you — no Mandal admin, manager or member can ever see it",
+  "Personal Hisab is visible only to you, and a family book only to the people you invite — no Mandal admin, manager or member can ever see it",
   "A member's private hisab link shows only that member's own hisab, read-only, and can be renewed or turned off at any time",
   "Audit log of who did what and when",
   "Mistakes are fixed with reversals, never by editing history",
@@ -283,14 +294,14 @@ const SECURITY = [
 ];
 
 const NEW: { title: string; text: string; href: string }[] = [
-  { title: "WhatsApp reminders with a hisab link", text: "Each member's message can carry a private link to their own hisab — no sign-in needed.", href: "#hapta" },
-  { title: "Meeting day sheet", text: "Who paid, upads given, cash in hand and who still owes, on one page for the group.", href: "#meeting" },
-  { title: "Member insights", text: "Who is behind, whose upad is due, top savers and who never took upad.", href: "#members" },
-  { title: "Ask for upad from the link", text: "Members can request upad from their hisab link; the admin approves it in the app.", href: "#upad" },
-  { title: "Savings goals", text: "Put money aside for Diwali, gold or school fees and see what to save each month.", href: "#personal" },
-  { title: "Say it to add", text: "Speak an entry in Gujarati, Hindi or English and it's filled in for you.", href: "#personal" },
-  { title: "Year summary", text: "Your whole year on one page, to keep, print or share.", href: "#personal" },
-  { title: "Money tools", text: "EMI, SIP, FD, byaj and split a bill — quick answers.", href: "#personal" },
+  { title: "You can spend today", text: "One number for the day, with bills and hapta before your salary kept aside.", href: "#personal" },
+  { title: "Loan tracker", text: "What is left of a loan, when it ends, and what an extra payment saves.", href: "#personal" },
+  { title: "Family book", text: "One hisab for the home. Everyone adds their own spending.", href: "#personal" },
+  { title: "Your week", text: "What you spent this week and where it went.", href: "#personal" },
+  { title: "Meeting mode", text: "Attendance, hapta and the summary on one screen.", href: "#meeting" },
+  { title: "Member voting", text: "Ask a question; members vote with one tap, openly or in secret.", href: "#meeting" },
+  { title: "Upad queue and guarantor", text: "Requests in order, and another member's word for an upad.", href: "#upad" },
+  { title: "Payment screenshots", text: "Pick a UPI screenshot and the payment is filled in for you.", href: "#money-in" },
 ];
 
 export default function FeaturesPage() {

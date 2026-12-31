@@ -83,39 +83,29 @@ export function YearStatementView({ y, money, t, lang, base, sharePath }: { y: Y
         {y.upads.length > 0 && (
           <section className="mt-5">
             <h2 className="mb-1 font-semibold">{t("ystmt.upad")}</h2>
-            <table className="w-full text-sm">
-              <thead className="text-xs text-zinc-500">
-                <tr className="border-b">
-                  <th className="py-1.5 text-left font-medium">{t("ystmt.upadNo")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("ystmt.owedStart")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("ystmt.returned")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("ystmt.interestPaid")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("ystmt.owedEnd")}</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {y.upads.map((u) => (
-                  <tr key={u.number} className="border-b">
-                    <td className="py-1.5">
-                      {u.number}
-                      <span className="block text-xs text-zinc-500">
-                        {u.takenThisYear ? t("ystmt.taken", { amount: money.fmt(u.principalPaise), date: formatDate(u.date) }) : formatDate(u.date)} · {u.monthlyRate}%
-                      </span>
-                    </td>
-                    <td className="py-1.5 text-right">{money.fmt(u.owedAtStartPaise)}</td>
-                    <td className="py-1.5 text-right">{money.fmt(u.returnedPaise)}</td>
-                    <td className="py-1.5 text-right">{money.fmt(u.interestPaidPaise)}</td>
-                    <td className="py-1.5 text-right font-semibold">{money.fmt(u.owedAtEndPaise)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* one block each: five amounts side by side don't fit a phone (or a narrow print) */}
+            <ul className="divide-y text-sm">
+              {y.upads.map((u) => (
+                <li key={u.number} className="py-2">
+                  <p className="font-semibold">{u.number}</p>
+                  <p className="text-xs text-zinc-500">
+                    {u.takenThisYear ? t("ystmt.taken", { amount: money.fmt(u.principalPaise), date: formatDate(u.date) }) : formatDate(u.date)} · {u.monthlyRate}%
+                  </p>
+                  <dl className="mt-1.5 grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4 [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-xs [&_dt]:text-zinc-500">
+                    <div><dt>{t("ystmt.owedStart")}</dt><dd>{money.fmt(u.owedAtStartPaise)}</dd></div>
+                    <div><dt>{t("ystmt.returned")}</dt><dd>{money.fmt(u.returnedPaise)}</dd></div>
+                    <div><dt>{t("ystmt.interestPaid")}</dt><dd>{money.fmt(u.interestPaidPaise)}</dd></div>
+                    <div><dt>{t("ystmt.owedEnd")}</dt><dd>{money.fmt(u.owedAtEndPaise)}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
         <section className="mt-5">
           <h2 className="mb-1 font-semibold">{t("ystmt.byMonth")}</h2>
-          <table className="w-full text-sm">
+          <table className="w-full text-sm [&_th]:pl-2 [&_td]:pl-2 [&_th:first-child]:pl-0 [&_td:first-child]:pl-0 [&_th]:align-bottom">
             <thead className="text-xs text-zinc-500">
               <tr className="border-b">
                 <th className="py-1.5 text-left font-medium">{t("ystmt.month")}</th>
@@ -128,7 +118,7 @@ export function YearStatementView({ y, money, t, lang, base, sharePath }: { y: Y
             <tbody className="tabular-nums">
               {y.months.map((m) => (
                 <tr key={m.month} className="border-b last:border-0">
-                  <td className="py-1.5">{monthName(lang, m.month, "short")}</td>
+                  <td className="py-1.5 whitespace-nowrap">{monthName(lang, m.month, "short")}</td>
                   <td className="py-1.5 text-right">{m.haptaPaise ? money.fmt(m.haptaPaise) : "—"}</td>
                   <td className="py-1.5 text-right">{m.interestPaise ? money.fmt(m.interestPaise) : "—"}</td>
                   <td className="py-1.5 text-right">{m.upadInterestPaidPaise ? money.fmt(m.upadInterestPaidPaise) : "—"}</td>

@@ -13,7 +13,7 @@ it("has the month's totals, without the lines that are zero", () => {
   expect(s).toContain("Hapta: ₹7,000");
   expect(s).toContain("Upad given: ₹20,000");
   expect(s).not.toContain("Expenses");
-  expect(s).toContain("₹3,000.00 from 3 members");
+  expect(s).toContain("₹3,000 from 3 members");
 });
 it("says so when everyone has paid", () => {
   expect(make({ members: 0, paise: 0 })).toContain("Everyone has paid");

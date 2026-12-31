@@ -9,7 +9,8 @@ export function formatINR(paise: number | null | undefined, opts: { symbol?: boo
   const f = String(abs % 100).padStart(2, "0");
   let g = r;
   if (r.length > 3) g = `${r.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${r.slice(-3)}`;
-  const dec = opts.decimals === false ? "" : `.${f}`;
+  // whole amounts read easier without ".00"; paise are always shown when there are any
+  const dec = opts.decimals === false || (opts.decimals === undefined && abs % 100 === 0) ? "" : `.${f}`;
   return `${neg ? "-" : ""}${opts.symbol === false ? "" : "₹"}${g}${dec}`;
 }
 
@@ -19,7 +20,7 @@ export function formatINRCompact(paise: number): string {
   const abs = Math.abs(rupees);
   if (abs >= 1e7) return `₹${(rupees / 1e7).toFixed(2)} Cr`;
   if (abs >= 1e5) return `₹${(rupees / 1e5).toFixed(2)} L`;
-  return formatINR(paise, { decimals: abs < 1000 });
+  return formatINR(paise, abs < 1000 ? {} : { decimals: false });
 }
 
 export function paiseToRupeeInput(paise: number | null | undefined): string {

@@ -190,7 +190,7 @@ export function MonthList({
                 <MemberAvatar name={name} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <Link href={`/org/${orgId}/members/${r.memberId}`} className="truncate font-semibold hover:underline">
+                    <Link href={`/org/${orgId}/members/${r.memberId}`} className="-my-2 truncate py-2 font-semibold hover:underline">
                       {name}
                     </Link>
                     {(r.shares ?? 1) > 1 && <SharesChip n={r.shares!} />}

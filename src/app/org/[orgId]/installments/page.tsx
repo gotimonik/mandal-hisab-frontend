@@ -193,7 +193,7 @@ export default async function InstallmentsPage({ params, searchParams }: PagePro
                 <div className="flex items-start gap-3">
                   <MemberAvatar name={i.member?.name ?? "?"} />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/org/${orgId}/members/${i.memberId}`} className="block truncate font-semibold hover:underline">
+                    <Link href={`/org/${orgId}/members/${i.memberId}`} className="-my-2 block truncate py-2 font-semibold hover:underline">
                       {i.member?.name ?? "—"}
                     </Link>
                     <p className="truncate text-xs text-muted-foreground">

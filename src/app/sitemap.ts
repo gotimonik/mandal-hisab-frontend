@@ -20,7 +20,7 @@ const ROUTES: { path: string; priority: number; changeFrequency: MetadataRoute.S
 ];
 
 // Bump when the public pages change meaningfully (legal pages use their own "last updated" date).
-const CONTENT_UPDATED = new Date("2026-10-30");
+const CONTENT_UPDATED = new Date("2026-12-31");
 const LEGAL_UPDATED = new Date(site.legal.lastUpdated);
 
 export default function sitemap(): MetadataRoute.Sitemap {

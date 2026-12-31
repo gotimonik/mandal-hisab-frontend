@@ -159,7 +159,7 @@ export default async function MemberPage({ params, searchParams }: PageProps<"/o
             <span className="flex items-center gap-2">
               <Phone className="size-3.5 shrink-0 text-muted-foreground" />
               {m.phone ? (
-                <a href={`tel:${m.phone}`} className="hover:underline">
+                <a href={`tel:${m.phone}`} className="-my-2.5 inline-block py-2.5 font-semibold text-primary hover:underline">
                   {m.phone}
                 </a>
               ) : (

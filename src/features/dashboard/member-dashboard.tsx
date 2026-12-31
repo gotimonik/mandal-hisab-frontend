@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Building2, Calculator, CalendarDays, CheckCircle2, ChevronRight, Clock, FileText, HandCoins, PiggyBank, ReceiptText } from "lucide-react";
+import { ArrowRight, Building2, Calculator, CalendarDays, CheckCircle2, ChevronRight, Clock, FileText, HandCoins, PiggyBank, ReceiptText, Vote } from "lucide-react";
 import { api } from "@/lib/server/api";
 import type { MyUpadRequests, Org, Paged, Payment, UpadPaymentClaim } from "@/lib/types";
 import type { Tone } from "@/lib/tones";
@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/app/empty-state";
 import { OrgLogo } from "@/components/app/org-logo";
 import { PageHeader } from "@/components/app/page-header";
 import { PushStatus } from "@/components/app/push-status";
+import { WhatsAppButton } from "@/components/app/whatsapp-button";
 import { WhatsNew } from "@/components/app/whats-new";
 import { StatusBadge } from "@/components/app/status-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,7 +37,33 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
     return (
       <>
         <PageHeader title={org.name} />
-        <EmptyState title={t("mdash.notLinked")} description={t("mdash.notLinkedDesc")} />
+        <EmptyState
+          title={t("mdash.notLinked")}
+          description={t("mdash.notLinkedDesc")}
+          action={org.contactPhone ? <WhatsAppButton phone={org.contactPhone} text={t("mdash.linkAsk", { mandal: org.name })} label={t("mdash.tellAdmin")} size="default" /> : undefined}
+        />
+        {/* meanwhile: what everyone in the Mandal can see */}
+        <div className="mt-4" />
+        <Rows label={t("go.gMandal")}>
+          {[
+            { href: `/org/${orgId}/mandal`, label: t("mine.tMandal"), icon: <Building2 />, tone: "indigo" as const },
+            { href: `/org/${orgId}/meetings`, label: t("meetings.title"), icon: <CalendarDays />, tone: "sky" as const },
+            { href: `/org/${orgId}/votes`, label: t("vote.title"), icon: <Vote />, tone: "violet" as const },
+          ].map((x) => (
+            <li key={x.href}>
+              <Link href={x.href} className="flex min-h-14 items-center gap-3 px-3.5 text-[15px] font-semibold active:bg-muted">
+                <IconChip tone={x.tone} size="sm">
+                  {x.icon}
+                </IconChip>
+                <span className="flex-1">{x.label}</span>
+                <ChevronRight className="size-5 text-muted-foreground" />
+              </Link>
+            </li>
+          ))}
+        </Rows>
+        <div className="mt-4">
+          <PersonalHisabCard />
+        </div>
       </>
     );
   }
@@ -144,7 +171,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
         </Suspense>
       )}
 
-      {live && <WhatsNew ids={["payShot", ...(org.settings.fundLoans?.allowMemberRequests ? (["myQueue"] as const) : [])]} base={base} className="mb-3" />}
+      {live && <WhatsNew ids={["payShot", ...(org.settings.fundLoans?.allowMemberRequests ? (["myQueue"] as const) : []), "spend", "family"]} base={base} className="mb-3" />}
 
       {waiting.length > 0 && (
         <section aria-label={t("mine.waiting")} className="mb-3 rounded-2xl bg-card p-1.5 shadow-card ring-2 ring-amber-400/40">

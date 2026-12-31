@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 import type { Tone } from "@/lib/tones";
 
 import { getT } from "@/i18n/server";
+import { expenseCategoryName } from "@/i18n/labels";
 import type { Key, T } from "@/i18n/core";
 
 export const metadata = { title: "Transactions" };
@@ -161,7 +162,7 @@ export default async function TransactionsPage({ params, searchParams }: PagePro
   ]);
   const names: Record<string, string> = Object.fromEntries(Object.entries(SYSTEM).map(([k, v]) => [k, tr(v)]));
   for (const a of accounts) names[`fa:${a._id}`] = a.name;
-  for (const c of org.settings.expenseCategories) names[`expense:${c.key}`] = tr("txn.expenseX", { name: c.name });
+  for (const c of org.settings.expenseCategories) names[`expense:${c.key}`] = tr("txn.expenseX", { name: expenseCategoryName(tr, c) });
   const canAdjust = can(org, "transactions.adjust") && org.status === "active";
   const erasable = (t: Txn) => canAdjust && ERASABLE.has(t.type);
   const reversible = (t: Txn) => canAdjust && !t.reversedBy && ["transfer", "adjustment", "opening_balance"].includes(t.type);

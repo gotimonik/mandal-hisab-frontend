@@ -10,8 +10,8 @@ const goesTo = (r: Response) => {
 
 describe("sign in / create account when already signed in", () => {
   it("signed in: Sign in and Create account go into the app", () => {
-    expect(goesTo(proxy(req("/login", true)))).toBe("/onboarding?auto=1");
-    expect(goesTo(proxy(req("/register", true)))).toBe("/onboarding?auto=1");
+    expect(goesTo(proxy(req("/login", true)))).toBe("/start");
+    expect(goesTo(proxy(req("/register", true)))).toBe("/start");
   });
 
   it("signed in with an invitation link: straight to the invitation", () => {
@@ -20,8 +20,8 @@ describe("sign in / create account when already signed in", () => {
   });
 
   it("never follows next= off the site", () => {
-    expect(goesTo(proxy(req("/login?next=%2F%2Fevil.example", true)))).toBe("/onboarding?auto=1");
-    expect(goesTo(proxy(req("/login?next=https%3A%2F%2Fevil.example", true)))).toBe("/onboarding?auto=1");
+    expect(goesTo(proxy(req("/login?next=%2F%2Fevil.example", true)))).toBe("/start");
+    expect(goesTo(proxy(req("/login?next=https%3A%2F%2Fevil.example", true)))).toBe("/start");
   });
 
   it("signed out: the pages open as usual", () => {

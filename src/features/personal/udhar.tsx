@@ -192,7 +192,7 @@ function PersonView({ u, today }: { u: RawUdhar; today: string }) {
   }, [u]);
   return (
     <>
-      <Link href="/personal/udhar" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+      <Link href="/personal/udhar" className="-mt-1 mb-1.5 inline-flex min-h-11 items-center gap-1 pr-3 text-sm font-semibold text-primary hover:underline">
         <ArrowLeft className="size-4" /> {t("ph.ud.title")}
       </Link>
       <div className="mb-4 flex items-center gap-3">

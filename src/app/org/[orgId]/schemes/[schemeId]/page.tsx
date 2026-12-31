@@ -154,32 +154,28 @@ export default async function SchemePage({ params }: PageProps<"/org/[orgId]/sch
                 const bal = e.duePaise - e.paidPaise;
                 return (
                   <li key={e._id} className="rounded-2xl bg-card p-3.5 shadow-card ring-1 ring-foreground/[0.06]">
-                    <div className="flex items-start gap-3">
-                    <MemberAvatar name={e.member.name} />
-                    <div className="min-w-0 flex-1">
-                      <Link href={`/org/${orgId}/members/${e.member._id}`} className="block truncate font-semibold hover:underline">
-                        {e.member.name}
+                    <div className="flex items-center gap-3">
+                      <MemberAvatar name={e.member.name} />
+                      <Link href={`/org/${orgId}/members/${e.member._id}`} className="flex min-h-10 min-w-0 flex-1 items-center font-semibold hover:underline">
+                        <span className="truncate">{e.member.name}</span>
                       </Link>
-                      <p className="text-xs text-muted-foreground">
-                        <Money paise={e.amountPaise ?? s.amountPaise} /> · {t("schd.paid")} <Money paise={e.paidPaise} /> {t("schd.of")} <Money paise={e.duePaise} />
-                        {e.paidAheadPaise > 0 && (
-                          <>
-                            {" "}
-                            · <span className="font-semibold text-emerald-700 dark:text-emerald-300">+<Money paise={e.paidAheadPaise} /> {t("schd.aheadShort")}</span>
-                          </>
-                        )}
-                      </p>
+                      {bal > 0 ? <Money paise={bal} className="text-sm font-bold text-destructive" /> : <span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">{t("schd.paidUp")}</span>}
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      {bal > 0 ? <Money paise={bal} className="text-sm font-bold text-destructive" /> : <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">{t("schd.paidUp")}</span>}
-                      <div className="flex items-center gap-1">
-                        {collectBtn(e)}
-                        {removeBtn(e)}
-                      </div>
-                    </div>
-                    </div>
+                    <p className="mt-1.5 text-[13px] text-muted-foreground">
+                      {t("schd.paid")} <Money paise={e.paidPaise} /> {t("schd.of")} <Money paise={e.duePaise} />
+                      {e.paidAheadPaise > 0 && (
+                        <>
+                          {" "}
+                          · <span className="font-semibold text-emerald-700 dark:text-emerald-300">+<Money paise={e.paidAheadPaise} /> {t("schd.aheadShort")}</span>
+                        </>
+                      )}
+                    </p>
                     {/* full card width, so the month chips have room */}
                     <MemberProgress e={e} />
+                    <div className="mt-2 flex items-center justify-end gap-2">
+                      {removeBtn(e)}
+                      {collectBtn(e)}
+                    </div>
                   </li>
                 );
               })}
@@ -330,7 +326,7 @@ function Info({ k, v, sub, icon, tone }: { k: string; v: string; sub?: string; i
       </IconChip>
       <div className="min-w-0">
         <p className="text-xs text-muted-foreground">{k}</p>
-        <p className="truncate font-semibold">{v}</p>
+        <p className="font-semibold">{v}</p>
         {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
       </div>
     </div>

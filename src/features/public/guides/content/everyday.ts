@@ -8,7 +8,7 @@ export const EVERYDAY_GUIDES: Guide[] = [
     category: "everyday",
     kind: "howto",
     audience: "Admins & treasurers",
-    updated: "2026-10-30",
+    updated: "2026-12-31",
     related: ["set-up-monthly-hapta", "monthly-meeting-checklist-for-treasurers", "reports-and-month-summary"],
     body: [
       {
@@ -50,6 +50,16 @@ export const EVERYDAY_GUIDES: Guide[] = [
         tone: "note",
         title: "Already recorded it yourself?",
         text: "If you recorded the cash directly and the member also reported it, recording the same amount matches and closes their report automatically — it's never counted twice.",
+      },
+      { type: "h2", text: "Run the whole meeting on one screen" },
+      {
+        type: "p",
+        text: "Open **Meetings** and tap **Start meeting now**. Tap who is present, take the hapta as people pay, and tap **Finish** for a summary you can send to the group. If the Mandal has to decide something, ask it under **Voting**: each member votes with one tap.",
+      },
+      { type: "h2", text: "A payment made by UPI" },
+      {
+        type: "p",
+        text: "When a member sends you a payment screenshot, open **Payment screenshot** and pick it. The amount, date and UPI reference are filled in; check them against the picture and record it. The picture is read on your phone and isn't sent to anyone.",
       },
       { type: "h2", text: "End of the meeting" },
       {

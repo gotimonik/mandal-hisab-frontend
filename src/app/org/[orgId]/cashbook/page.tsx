@@ -22,6 +22,7 @@ import { CashEntryDialog } from "@/features/cashbook/cash-entry-dialog";
 import { ExportCsvButton } from "@/components/app/export-csv-button";
 
 import { getT } from "@/i18n/server";
+import { expenseCategoryName } from "@/i18n/labels";
 
 export const metadata = { title: "Cash book" };
 
@@ -113,7 +114,7 @@ export default async function CashBookPage({ params, searchParams }: PageProps<"
               <CashEntryDialog
                 defaultOpen={sp.new === "1"}
                 accounts={active.map((a) => ({ _id: a._id, name: a.name }))}
-                categories={org.settings.expenseCategories.filter((c) => c.isActive).map((c) => ({ key: c.key, name: c.name }))}
+                categories={org.settings.expenseCategories.filter((c) => c.isActive).map((c) => ({ key: c.key, name: expenseCategoryName(t, c) }))}
               />
             )}
             <MoreMenu

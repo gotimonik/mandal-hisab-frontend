@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { ExpenseDialog, ReimburseDialog } from "@/features/expenses/expense-form";
 
 import { getT } from "@/i18n/server";
+import { expenseCategoryName } from "@/i18n/labels";
 import type { Key } from "@/i18n/core";
 
 export const metadata = { title: "Expenses" };
@@ -53,7 +54,7 @@ export default async function ExpensesPage({ params, searchParams }: PageProps<"
   const f = { status: str("status"), categoryKey: str("categoryKey"), from: str("from"), to: str("to"), eventName: str("eventName") };
   const page = Number(sp.page ?? 1) || 1;
   const [org, data, accounts] = await Promise.all([getOrg(orgId), api<Paged<Expense> & { approvedTotalPaise: number }>(`/orgs/${orgId}/expenses${qs({ ...f, page })}`), getAccounts(orgId)]);
-  const cats = org.settings.expenseCategories;
+  const cats = org.settings.expenseCategories.map((c) => ({ ...c, name: expenseCategoryName(t, c) }));
   const catName = (k: string) => cats.find((c) => c.key === k)?.name ?? k;
   const active = accounts.filter((a) => a.isActive).map((a) => ({ _id: a._id, name: a.name }));
   const canApprove = can(org, "expenses.approve");

@@ -59,7 +59,8 @@ export function SectionTitle({ children, action, className }: { children: ReactN
   return (
     <div className={cn("mb-2 flex flex-wrap items-center justify-between gap-2 px-0.5", className)}>
       <h2 className="text-base font-bold tracking-tight">{children}</h2>
-      {action}
+      {/* a text link here is small: its tap area reaches past the words */}
+      {action && <div className="shrink-0 [&>a]:relative [&>a]:whitespace-nowrap [&>a]:after:absolute [&>a]:after:-inset-x-2 [&>a]:after:-inset-y-3">{action}</div>}
     </div>
   );
 }

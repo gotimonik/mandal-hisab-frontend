@@ -61,7 +61,7 @@ export default async function DonationsPage({ params, searchParams }: PageProps<
   const actions = (d: Donation) => (
     <>
       {d.receiptId && (
-        <Link href={`/org/${orgId}/receipts/${d.receiptId}`} className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">
+        <Link href={`/org/${orgId}/receipts/${d.receiptId}`} className="flex items-center gap-1 rounded-full bg-emerald-500/10 min-h-9 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">
           <Receipt className="size-3.5" /> {t("ap.receipt")}
         </Link>
       )}

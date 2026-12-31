@@ -138,6 +138,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
   if ((pend.upadRequests ?? 0) > 0 && can(org, "withdrawals.record")) todos.push({ key: "ur", href: `${base}/fund-loans`, tone: "orange", icon: <HandCoins />, title: tr("dash.upadRequests"), subtitle: tr("dash.upadRequestsSub"), trailing: <CountPill n={pend.upadRequests} tone="orange" /> });
   if ((pend.upadPayments ?? 0) > 0 && can(org, "payments.verify")) todos.push({ key: "up", href: `${base}/fund-loans`, tone: "orange", icon: <ClipboardCheck />, title: tr("dash.upadPayments"), subtitle: tr("dash.upadPaymentsSub"), trailing: <CountPill n={pend.upadPayments} tone="orange" /> });
   if (pend.payments > 0) todos.push({ key: "p", href: `${base}/collections?status=pending`, tone: "indigo", icon: <ClipboardCheck />, title: tr("dash.paymentsToVerify"), subtitle: tr("dash.paymentsToVerifySub"), trailing: <CountPill n={pend.payments} tone="indigo" /> });
+  if ((pend.unlinked ?? 0) > 0 && can(org, "memberships.manage")) todos.push({ key: "ul", href: `${base}/users`, tone: "sky", icon: <UserPlus />, title: tr("dash.unlinked"), subtitle: tr("dash.unlinkedSub"), trailing: <CountPill n={pend.unlinked} tone="sky" /> });
   if (pend.memberships > 0 && can(org, "memberships.manage")) todos.push({ key: "m", href: `${base}/users`, tone: "sky", icon: <UserPlus />, title: tr("dash.joinRequests"), subtitle: tr("dash.joinRequestsSub"), trailing: <CountPill n={pend.memberships} tone="sky" /> });
   if (pend.expenses > 0) todos.push({ key: "e", href: `${base}/expenses?status=pending`, tone: "pink", icon: <Receipt />, title: tr("dash.expensesToApprove"), trailing: <CountPill n={pend.expenses} tone="pink" /> });
   if (pend.loans > 0) todos.push({ key: "l", href: `${base}/loans?status=applied`, tone: "violet", icon: <Landmark />, title: tr("dash.loanApplications"), trailing: <CountPill n={pend.loans} tone="violet" /> });
@@ -491,7 +492,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
       )}
 
       {org.status === "active" && !noMoneyYet && !setupOpen && !org.platformView && can(org, "payments.record") && (
-        <WhatsNew ids={[...(isAdmin ? (["voting", "guarantor"] as const) : []), "meeting", "byShot", ...(org.settings.settlement ? [] : (["routine"] as const)), ...(can(org, "withdrawals.record") ? (["queue"] as const) : [])]} base={base} className="mt-4" />
+        <WhatsNew ids={[...(isAdmin ? (["voting", "guarantor"] as const) : []), "meeting", "byShot", ...(org.settings.settlement ? [] : (["routine"] as const)), ...(can(org, "withdrawals.record") ? (["queue"] as const) : []), "spend", "family"]} base={base} className="mt-4" />
       )}
 
       {/* ---- the month's routine: how far it is and what comes next */}

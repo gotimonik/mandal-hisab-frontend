@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, CalendarRange, Wallet } from "lucide-react";
 import { getOrg } from "@/lib/server/data";
@@ -33,6 +34,7 @@ export default async function ReportsPage({ params }: PageProps<"/org/[orgId]/re
   const { t } = await getT();
   const org = await getOrg(orgId);
   const list = REPORTS.filter((r) => org.myPermissions.includes(r.permission));
+  if (!list.length) notFound();
   return (
     <>
       <PageHeader title={t("rep.title")} description={t("rep.desc")} />

@@ -29,6 +29,12 @@ function lookup(d: Dict, key: string): string | undefined {
   return typeof cur === "string" ? cur : undefined;
 }
 
+/** "1 members have" → "1 member has" (English only: the other languages' words don't match). */
+const PLURAL = /(?<![\d.,/])1 (members|records|entries|installments|withdrawals|receipts|payments|requests|people|days|months|years|loans|votes|meetings|steps|changes|shares|accounts|numbers|schemes|donations|expenses|screenshots|EMIs)\b( have| are)?/g;
+export function justOne(s: string) {
+  return s.replace(PLURAL, (_, w: string, verb?: string) => `1 ${w === "people" ? "person" : w === "entries" ? "entry" : w.slice(0, -1)}${verb === " have" ? " has" : verb === " are" ? " is" : ""}`);
+}
+
 /**
  * Translator over one dictionary, falling back to English. Only English is bundled here;
  * Gujarati and Hindi are loaded by the server (./dicts) and handed to the browser only
@@ -38,7 +44,8 @@ export function translator(dict: Dict | undefined, defaults: Vars = { cur: "₹"
   return (key, vars) => {
     const raw = (dict ? lookup(dict, key) : undefined) ?? lookup(en, key) ?? key;
     const all = { ...defaults, ...vars };
-    return raw.replace(/\{(\w+)\}/g, (_, k) => (all[k] !== undefined ? String(all[k]) : `{${k}}`));
+    const text = raw.replace(/\{(\w+)\}/g, (_, k) => (all[k] !== undefined ? String(all[k]) : `{${k}}`));
+    return vars && Object.values(vars).some((v) => v === 1 || v === "1") ? justOne(text) : text;
   };
 }
 

@@ -8,7 +8,7 @@ export const PERSONAL_GUIDES: Guide[] = [
     category: "personal",
     kind: "howto",
     audience: "Everyone",
-    updated: "2026-11-03",
+    updated: "2026-12-31",
     related: ["make-a-monthly-household-budget", "for-members-check-your-savings", "what-is-a-mandal"],
     body: [
       {
@@ -114,6 +114,25 @@ export const PERSONAL_GUIDES: Guide[] = [
       {
         type: "p",
         text: "The **Overview** shows this month at a glance: money in, money spent, what you saved, spending day by day and where your money went. **Reports** show any period, month by month. On **Entries** you can search notes, filter by type, wallet or category, and download everything as a CSV file.",
+      },
+      { type: "h2", text: "You can spend today" },
+      {
+        type: "p",
+        text: "**Spend today** gives you one number for the day. It takes the money you have, keeps aside what must be paid before your next salary (bills, EMIs, hapta) and shares the rest over the days left. Set your salary day once. If the number looks wrong, correct what is in your wallets.",
+      },
+      { type: "h2", text: "Loans" },
+      {
+        type: "p",
+        text: "Open **Loans** and add what is left, the interest rate and the EMI. You see when the loan ends and how much interest is still to come. Try an extra payment to see how many months and how much interest it saves. It's a guide: your bank's figure can differ a little.",
+      },
+      { type: "h2", text: "A family book" },
+      {
+        type: "steps",
+        items: [
+          { title: "Open Family and make a book", text: "Give it a name, like Home." },
+          { title: "Send the invitation", text: "On WhatsApp or any other app. The person opens it, signs in and joins." },
+          { title: "Everyone adds their own spending", text: "You see who added each entry and the home's total. Only this book is shared: each person's own Personal Hisab stays private." },
+        ],
       },
       { type: "h2", text: "Add your Mandal money automatically (optional)" },
       {

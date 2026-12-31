@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CalendarClock, CalendarDays, DatabaseBackup, History, KeyRound, Lock, RotateCcw, UserCog } from "lucide-react";
 import { getAccounts, getMe, getOrg, getMoney } from "@/lib/server/data";
 import { api } from "@/lib/server/api";
@@ -53,6 +54,8 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
   const wanted = (await searchParams).tab;
   const money = await getMoney(orgId);
   const org = await getOrg(orgId);
+  // members have their own page with the Mandal's rules
+  if (org.myRole === "member") redirect(`/org/${orgId}/mandal`);
   const me = await getMe();
   const role = org.myRole === "admin" ? t("setp.roleAdmin") : t("setp.roleManager");
   const h = org.settings.monthlyHapta;
@@ -111,7 +114,7 @@ export default async function SettingsPage({ params, searchParams }: PageProps<"
         </SettingsPanel>
 
         <SettingsPanel tab="team">
-          {org.status === "active" && org.myRole !== "member" && (
+          {org.status === "active" && (
             <>
               <SettingBlock
                 tone="amber"

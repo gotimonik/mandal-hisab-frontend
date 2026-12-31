@@ -8,14 +8,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { T } from "@/i18n/core";
+import { monthName, type Key, type Lang, type T } from "@/i18n/core";
+import { cn } from "@/lib/utils";
 import { frequencyLabel, methodLabel } from "@/i18n/labels";
 
 const R = ({ children }: { children: ReactNode }) => <TableCell className="text-right">{children}</TableCell>;
 const H = ({ children }: { children: ReactNode }) => <TableHead className="text-right">{children}</TableHead>;
 
 function SimpleTable({ headers, rows, footer, empty }: { headers: ReactNode[]; rows: ReactNode[][]; footer?: ReactNode[]; empty: string }) {
-  return (
+  const num = (j: number) => typeof headers[j] === "string" && (headers[j] as string).startsWith(">");
+  const name = (j: number) => (num(j) ? (headers[j] as string).slice(1) : headers[j]);
+  const wide = headers.length > 3;
+  const blank = (c: ReactNode) => c === "" || c === null || c === undefined;
+  const table = (
     <TableWrap>
       <Table>
         <TableHeader>
@@ -43,20 +48,52 @@ function SimpleTable({ headers, rows, footer, empty }: { headers: ReactNode[]; r
       </Table>
     </TableWrap>
   );
+  if (!wide) return table;
+  // a phone: a card a row, every figure with its name — nothing hidden off to the side
+  const card = (r: ReactNode[], key: number | string, strong = false) => (
+    <li key={key} className={cn("rounded-2xl bg-card p-3.5 text-sm shadow-card ring-1 ring-foreground/[0.06]", strong && "bg-muted/60 shadow-none")}>
+      <p className="font-semibold">{r[0]}</p>
+      <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
+        {r.slice(1).map((c, j) =>
+          blank(c) ? null : (
+            <div key={j} className="min-w-0">
+              <dt className="text-xs text-muted-foreground">{name(j + 1)}</dt>
+              <dd className="font-medium break-words">{c}</dd>
+            </div>
+          ),
+        )}
+      </dl>
+    </li>
+  );
+  return (
+    <>
+      <ul className="flex flex-col gap-2 md:hidden print:hidden">
+        {rows.length === 0 && <li className="rounded-2xl bg-card py-8 text-center text-sm text-muted-foreground shadow-card ring-1 ring-foreground/[0.06]">{empty}</li>}
+        {rows.length > 0 && footer && card(footer, "total", true)}
+        {rows.map((r, i) => card(r, i))}
+      </ul>
+      <div className="hidden md:block print:block">{table}</div>
+    </>
+  );
 }
 
 const M = (p: number) => <Money paise={p} />;
 
-export function renderReport(kind: string, d: any, orgId: string, t: T): ReactNode {
+export function renderReport(kind: string, d: any, orgId: string, t: T, lang: Lang): ReactNode {
   const Simple = (p: { headers: ReactNode[]; rows: ReactNode[][]; footer?: ReactNode[] }) => <SimpleTable {...p} empty={t("rep.noData")} />;
   const h = (s: string) => `>${s}`;
   const total = t("rep.h.total");
+  /** a code from the API in the person's language (as it came when there are no words for it) */
+  const inWords = (group: string, code: string, fallback = code) => {
+    const s = t(`${group}.${code}` as Key);
+    return s.startsWith(group) ? fallback : s;
+  };
   switch (kind) {
     case "collections":
       return (
         <Simple
           headers={[t("rep.h.period"), ...d.categories.map((c: any) => `>${c.name}`), h(total)]}
-          rows={d.rows.map((r: any) => [r.period, ...d.categories.map((c: any) => M(r.byCategory[c.key] ?? 0)), <strong key="t">{M(r.totalPaise)}</strong>])}
+          rows={d.rows.map((r: any) => [/^\d{4}-\d{2}$/.test(r.period) ? monthName(lang, r.period, "short") : /^\d{4}-\d{2}-\d{2}$/.test(r.period) ? formatDate(r.period) : r.period, ...d.categories.map((c: any) => M(r.byCategory[c.key] ?? 0)), <strong key="t">{M(r.totalPaise)}</strong>])}
           footer={[total, ...d.categories.map((c: any) => M(d.rows.reduce((s: number, r: any) => s + (r.byCategory[c.key] ?? 0), 0))), M(d.totalPaise)]}
         />
       );
@@ -94,6 +131,7 @@ export function renderReport(kind: string, d: any, orgId: string, t: T): ReactNo
                 <CardTitle>{t("rep.byEvent")}</CardTitle>
               </CardHeader>
               <CardContent className="text-sm">
+                {!d.byEvent.length && <p className="text-muted-foreground">{t("rep.noData")}</p>}
                 {d.byEvent.map((e: any) => (
                   <div key={e.eventName} className="flex justify-between py-0.5">
                     <span>
@@ -109,6 +147,7 @@ export function renderReport(kind: string, d: any, orgId: string, t: T): ReactNo
                 <CardTitle>{t("rep.byMethod")}</CardTitle>
               </CardHeader>
               <CardContent className="text-sm">
+                {!d.byMethod.length && <p className="text-muted-foreground">{t("rep.noData")}</p>}
                 {d.byMethod.map((e: any) => (
                   <div key={e.method} className="flex justify-between py-0.5">
                     <span>
@@ -177,7 +216,7 @@ export function renderReport(kind: string, d: any, orgId: string, t: T): ReactNo
       return (
         <Simple
           headers={[t("rep.h.activity"), t("rep.h.section"), h(t("rep.h.inflow")), h(t("rep.h.outflow")), h(t("rep.h.net"))]}
-          rows={[[t("rep.opening"), "", "", "", M(d.openingCashPaise)], ...d.lines.map((l: any) => [l.name, l.section, M(l.inflowPaise), M(l.outflowPaise), <Money key="n" paise={l.netPaise} colored />])]}
+          rows={[[t("rep.opening"), "", "", "", M(d.openingCashPaise)], ...d.lines.map((l: any) => [inWords("txn.type", l.type, l.name), inWords("rep.sec", l.section), M(l.inflowPaise), M(l.outflowPaise), <Money key="n" paise={l.netPaise} colored />])]}
           footer={[t("rep.closing"), "", "", "", M(d.closingCashPaise)]}
         />
       );
@@ -185,7 +224,7 @@ export function renderReport(kind: string, d: any, orgId: string, t: T): ReactNo
       return (
         <Simple
           headers={[t("rep.h.account"), t("rep.h.type"), h(t("rep.h.opening")), h(t("rep.h.receipts")), h(t("rep.h.payments")), h(t("rep.h.closing"))]}
-          rows={d.rows.map((r: any) => [r.name, r.type, M(r.openingPaise), M(r.receiptsPaise), M(r.paymentsPaise), M(r.closingPaise)])}
+          rows={d.rows.map((r: any) => [r.name, methodLabel(t, r.type), M(r.openingPaise), M(r.receiptsPaise), M(r.paymentsPaise), M(r.closingPaise)])}
           footer={[total, "", M(d.totals.openingPaise), M(d.totals.receiptsPaise), M(d.totals.paymentsPaise), M(d.totals.closingPaise)]}
         />
       );
@@ -193,7 +232,7 @@ export function renderReport(kind: string, d: any, orgId: string, t: T): ReactNo
       return (
         <div className="flex flex-col gap-2">
           <p className="text-sm">{d.balanced ? <StatusBadge status="balanced" className="bg-success/15 text-success" /> : <StatusBadge status="unbalanced" className="bg-destructive/12 text-destructive" />}</p>
-          <Simple headers={[t("rep.h.account"), t("rep.h.class"), h(t("rep.h.debit")), h(t("rep.h.credit"))]} rows={d.lines.map((l: any) => [l.name, l.class, l.debitPaise ? M(l.debitPaise) : "", l.creditPaise ? M(l.creditPaise) : ""])} footer={[total, "", M(d.totalDebitPaise), M(d.totalCreditPaise)]} />
+          <Simple headers={[t("rep.h.account"), t("rep.h.class"), h(t("rep.h.debit")), h(t("rep.h.credit"))]} rows={d.lines.map((l: any) => [l.name, inWords("rep.cls", l.class), l.debitPaise ? M(l.debitPaise) : "", l.creditPaise ? M(l.creditPaise) : ""])} footer={[total, "", M(d.totalDebitPaise), M(d.totalCreditPaise)]} />
         </div>
       );
     case "balance-sheet":

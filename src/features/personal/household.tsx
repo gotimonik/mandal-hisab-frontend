@@ -194,7 +194,7 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
 
   return (
     <>
-      <Link href="/personal/household" className="mb-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+      <Link href="/personal/household" className="-mt-1 mb-1.5 inline-flex min-h-11 items-center gap-1 pr-3 text-sm font-semibold text-primary hover:underline">
         <ArrowLeft className="size-4" /> {t("ph.hh.title")}
       </Link>
       <div className="mb-4 flex items-center gap-3">

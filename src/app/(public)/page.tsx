@@ -263,7 +263,7 @@ const FAQ_TEASER = [
   },
   {
     q: "What is Personal Hisab?",
-    a: "A private income and expense book for your own money, inside the same app. Add what you spend and receive, keep wallets for cash, bank and UPI, set monthly budgets and get reminders for bills. Wallets aren't real bank accounts — just names to keep your hisab tidy and track every transaction yourself, with no bank details needed. Keep separate books for home and office, and share a passbook as a PDF. Only you can see it — never your Mandal — and you can use it even if you're not in a Mandal.",
+    a: "A private income and expense book for your own money, inside the same app. Add what you spend and receive, keep wallets for cash, bank and UPI, set monthly budgets and get reminders for bills. Wallets aren't real bank accounts — just names to keep your hisab tidy and track every transaction yourself, with no bank details needed. Keep separate books for home and office, and share a passbook as a PDF. Only you can see it — never your Mandal; a family book is shared only with the people you invite — and you can use it even if you're not in a Mandal.",
   },
   {
     q: "Does MandalHisab handle our money?",

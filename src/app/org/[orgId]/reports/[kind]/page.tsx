@@ -21,7 +21,7 @@ import { OrgLogo } from "@/components/app/org-logo";
 
 export default async function ReportPage({ params, searchParams }: PageProps<"/org/[orgId]/reports/[kind]">) {
   const { orgId, kind } = await params;
-  const { t } = await getT();
+  const { t, lang } = await getT();
   const meta = REPORTS.find((r) => r.kind === kind);
   if (!meta) notFound();
   const sp = await searchParams;
@@ -143,7 +143,7 @@ export default async function ReportPage({ params, searchParams }: PageProps<"/o
           <p className="text-sm">{period}</p>
         </div>
       </div>
-      {renderReport(kind, data, orgId, t)}
+      {renderReport(kind, data, orgId, t, lang)}
     </>
   );
 }

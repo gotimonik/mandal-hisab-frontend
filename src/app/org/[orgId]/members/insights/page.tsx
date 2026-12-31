@@ -162,10 +162,10 @@ export default async function MemberInsightsPage({ params }: PageProps<"/org/[or
           </p>
           <p className="text-muted-foreground">{t("insights.nextText")}</p>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/org/${orgId}/members/collect?month=${d.month}&wa1=1`} className="text-sm font-semibold text-primary underline underline-offset-4">
+            <Link href={`/org/${orgId}/members/collect?month=${d.month}&wa1=1`} className="-my-2 inline-block py-2 text-sm font-semibold text-primary underline underline-offset-4">
               {t("insights.nextRemind")}
             </Link>
-            <Link href={`/org/${orgId}/meetings/day-sheet`} className="text-sm font-semibold text-primary underline underline-offset-4">
+            <Link href={`/org/${orgId}/meetings/day-sheet`} className="-my-2 inline-block py-2 text-sm font-semibold text-primary underline underline-offset-4">
               {t("dsheet.title")}
             </Link>
           </div>

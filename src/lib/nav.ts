@@ -110,7 +110,7 @@ export interface QuickAction {
  * The "+" button in the phone bottom bar and the dashboard shortcut tiles. Each one deep-links
  * to the screen that does it, opening its form straight away where there is one (?new=1).
  */
-export function buildQuickActions(orgId: string, perms: string[], role: string, opts: { live: boolean; memberRequests?: boolean } = { live: true }, t: T = translator(undefined)): QuickAction[] {
+export function buildQuickActions(orgId: string, perms: string[], role: string, opts: { live: boolean; memberRequests?: boolean; /** false: a login no member record is tied to yet */ linked?: boolean } = { live: true }, t: T = translator(undefined)): QuickAction[] {
   const can = (p: string) => perms.includes(p);
   const base = `/org/${orgId}`;
   const live = opts.live;
@@ -124,8 +124,8 @@ export function buildQuickActions(orgId: string, perms: string[], role: string, 
     { key: "summary", label: t("quick.summary"), hint: "Who paid what", href: `${base}/monthly/report`, icon: "summary", tone: "violet", when: can("reports.view") && role !== "member" },
     { key: "meeting", label: t("quick.meeting"), hint: "Notify all members", href: `${base}/meetings?new=1`, icon: "meeting", tone: "sky", when: can("org.settings.manage") },
     // members
-    { key: "pay", label: t("quick.pay"), hint: "Tell the treasurer", href: `${base}/my?pay=1`, icon: "pay", tone: "indigo", when: live && role === "member" && can("self.view") },
-    { key: "request", label: t("quick.request"), hint: "From the Mandal", href: `${base}/my/upad?new=1`, icon: "request", tone: "orange", when: live && role === "member" && !!opts.memberRequests && can("self.view") },
+    { key: "pay", label: t("quick.pay"), hint: "Tell the treasurer", href: `${base}/my?pay=1`, icon: "pay", tone: "indigo", when: live && opts.linked !== false && role === "member" && can("self.view") },
+    { key: "request", label: t("quick.request"), hint: "From the Mandal", href: `${base}/my/upad?new=1`, icon: "request", tone: "orange", when: live && opts.linked !== false && role === "member" && !!opts.memberRequests && can("self.view") },
     { key: "statement", label: t("quick.statement"), hint: "Balance & receipts", href: `${base}/my/statement`, icon: "statement", tone: "emerald", when: role === "member" && can("self.view") },
   ];
   return items.filter((i) => i.when).map(({ when: _w, ...rest }) => rest);

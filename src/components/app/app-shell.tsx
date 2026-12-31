@@ -89,6 +89,8 @@ export interface ShellOrg {
 }
 
 export interface ShellData {
+  /** a platform admin looking in: nothing can be changed */
+  viewing?: boolean;
   org: ShellOrg;
   orgs: ShellOrg[];
   nav: NavItem[];
@@ -173,7 +175,7 @@ function NavLinks({ items, base }: { items: NavItem[]; base: string }) {
   );
 }
 
-function OrgSwitcher({ current, orgs, isPlatformAdmin, bar = false }: { current: ShellOrg; orgs: ShellOrg[]; isPlatformAdmin: boolean; /** in the phone's top bar */ bar?: boolean }) {
+function OrgSwitcher({ current, orgs, isPlatformAdmin, viewing = false, bar = false }: { viewing?: boolean; current: ShellOrg; orgs: ShellOrg[]; isPlatformAdmin: boolean; /** in the phone's top bar */ bar?: boolean }) {
   const router = useRouter();
   const t = useT();
   return (
@@ -183,7 +185,7 @@ function OrgSwitcher({ current, orgs, isPlatformAdmin, bar = false }: { current:
           <OrgAvatar name={current.name} logoUrl={current.logoUrl} />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium">{current.name}</span>
-            <span className="block text-xs text-muted-foreground">{roleLabel(t, current.role)}</span>
+            <span className="block text-xs text-muted-foreground">{roleLabel(t, viewing ? "viewer" : current.role)}</span>
           </span>
         </span>
         {bar ? <ChevronDown className="size-4 text-muted-foreground" /> : <ChevronsUpDown className="size-4 text-muted-foreground" />}
@@ -269,13 +271,13 @@ function UserMenu({ user }: { user: { name: string; email: string } }) {
   );
 }
 
-const roleLabel = (t: ReturnType<typeof useT>, role: string) => (role === "admin" || role === "manager" || role === "member" ? t(`shell.roles.${role}`) : role);
+const roleLabel = (t: ReturnType<typeof useT>, role: string) => (role === "admin" || role === "manager" || role === "member" || role === "viewer" ? t(`shell.roles.${role}`) : role);
 
 /** Computer: the menu down the left side. (Phones: the bottom bar and its More sheet.) */
 export function SidebarContent({ data }: { data: ShellData }) {
   return (
     <>
-      <OrgSwitcher current={data.org} orgs={data.orgs} isPlatformAdmin={data.user.isPlatformAdmin} />
+      <OrgSwitcher current={data.org} orgs={data.orgs} isPlatformAdmin={data.user.isPlatformAdmin} viewing={data.viewing} />
       {/* overscroll-contain: scrolling the menu to its end must not carry on and scroll the page behind it (Safari trackpad momentum) */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <NavLinks items={data.nav} base={`/org/${data.org.id}`} />
@@ -335,7 +337,7 @@ export function MobileHeaderContent({ data }: { data: ShellData }) {
       <BackButton hide={tabs} swipe className="-ml-2" />
       <div className="min-w-0 flex-1">
         {home ? (
-          <OrgSwitcher bar current={data.org} orgs={data.orgs} isPlatformAdmin={data.user.isPlatformAdmin} />
+          <OrgSwitcher bar current={data.org} orgs={data.orgs} isPlatformAdmin={data.user.isPlatformAdmin} viewing={data.viewing} />
         ) : (
           <div className="flex min-w-0 items-center gap-0.5">
             <span className="min-w-0">
@@ -388,7 +390,7 @@ export function BottomNavContent({ data }: { data: ShellData }) {
   const { open, setOpen } = use(MenuCtx);
   const [quickOpen, setQuickOpen] = useState(false);
   const base = `/org/${data.org.id}`;
-  const hasQuick = data.quick.length > 0;
+  const hasQuick = data.quick.some((a) => a.key !== "summary");
   const primary = data.nav.filter((n) => n.primary).slice(0, hasQuick ? 3 : 4);
   const here = closest(pathname, primary, base);
   const onTab = !!here;

@@ -104,7 +104,7 @@ function ActionForm({ inst }: { inst: Installment }) {
 export function InstallmentActionDialog({ inst }: { inst: Installment }) {
   const t = useT();
   return (
-    <FormDialog trigger={<SlidersHorizontal />} triggerVariant="ghost" triggerSize="xs" title={t("inst.a.title")} icon={<CalendarClock />} tone="indigo" description={t("inst.a.desc")}>
+    <FormDialog trigger={<SlidersHorizontal aria-label={t("inst.a.title")} />} triggerVariant="ghost" triggerSize="xs" title={t("inst.a.title")} icon={<CalendarClock />} tone="indigo" description={t("inst.a.desc")}>
       <ActionForm inst={inst} />
     </FormDialog>
   );

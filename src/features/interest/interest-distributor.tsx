@@ -130,7 +130,7 @@ export function InterestDistributor({ defaults, defaultPeriod }: { defaults: Int
         })}
       </ol>
       <FormError message={error} />
-      <div className="grid grid-cols-2 gap-3 rounded-2xl bg-muted/40 p-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 rounded-2xl bg-muted/40 p-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
         <Field label={tr("int.month")} htmlFor="i-period">
           <Input
             id="i-period"

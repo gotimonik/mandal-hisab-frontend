@@ -34,7 +34,7 @@ export interface MoneyFmt {
   code: string;
   /** "₹", "$", "£", "AED" */
   symbol: string;
-  /** ₹1,25,000.50 / $125,000.50 */
+  /** ₹1,25,000.50 / $125,000.50; whole amounts without ".00" */
   fmt(paise: number | null | undefined): string;
   /** drops ".00" for whole amounts: ₹1,25,000 */
   short(paise: number | null | undefined): string;
@@ -61,7 +61,7 @@ export function moneyFmt(code: string | null | undefined): MoneyFmt {
     const fmt = (p: number | null | undefined) => two.format((p ?? 0) / 100);
     const short = (p: number | null | undefined) => ((p ?? 0) % 100 === 0 ? zero.format((p ?? 0) / 100) : fmt(p));
     const compact = (p: number) => (Math.abs(p) >= 100_000_00 ? compactNf.format(p / 100) : Math.abs(p) >= 1000_00 ? zero.format(Math.round(p / 100)) : fmt(p));
-    m = { code: c, symbol, fmt, short, compact };
+    m = { code: c, symbol, fmt: short, short, compact };
   }
   cache.set(c, m);
   return m;

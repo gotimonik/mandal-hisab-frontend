@@ -351,7 +351,7 @@ function Home() {
       <section className="mb-4 lg:hidden" aria-label={t("pday.openAnything")}>
         <SectionTitle>{t("pday.openAnything")}</SectionTitle>
         <div className="rounded-[20px] bg-card px-1 py-2 ring-1 ring-border">
-          <PageTiles keys={["wallets", "report", "budgets", "household", "reminders", "goals", "passbook", "tools"]} label={t("pday.openAnything")} />
+          <PageTiles keys={["spend", "loans", "family", "week", "wallets", "report", "budgets", "reminders", "household", "goals", "passbook", "tools"]} label={t("pday.openAnything")} />
         </div>
       </section>
 

@@ -187,7 +187,7 @@ export default function HowItWorksPage() {
             <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">New · Personal Hisab</p>
             <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">And for your own money</h2>
             <p className="text-sm text-pretty text-muted-foreground sm:text-base">
-              Everyone with an account — admin, manager, member, or not in a Mandal at all — also gets a private Personal Hisab. Only you can see it.
+              Everyone with an account — admin, manager, member, or not in a Mandal at all — also gets a private Personal Hisab. Only you can see it, unless you share a family book.
             </p>
             <Link href="/guides/personal-hisab-track-your-own-money" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
               Guide: Personal Hisab <ArrowRight className="size-4" />

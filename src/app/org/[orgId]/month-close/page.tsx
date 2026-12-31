@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Lock, LockOpen } from "lucide-react";
 import { api } from "@/lib/server/api";
@@ -26,6 +27,7 @@ export default async function MonthRoutinePage({ params, searchParams }: PagePro
   const sp = await searchParams;
   const want = typeof sp.month === "string" && /^\d{4}-\d{2}$/.test(sp.month) ? sp.month : undefined;
   const [org, r, money, { t, lang }] = await Promise.all([getOrg(orgId), getRoutine(orgId, want), getMoney(orgId), getT()]);
+  if (org.myRole === "member") notFound();
   if (!r) {
     return (
       <div className="mx-auto max-w-2xl">

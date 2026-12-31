@@ -73,7 +73,7 @@ export function ChoicePills<V extends string | number>({ options, value, onChang
             role="radio"
             aria-checked={on}
             onClick={() => onChange(o.value)}
-            className={cn("flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition-colors [&_svg]:size-3.5", on ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-foreground/10 hover:bg-muted")}
+            className={cn("flex min-h-10 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold ring-1 transition-colors [&_svg]:size-3.5", on ? "bg-primary text-primary-foreground ring-primary" : "bg-card ring-foreground/10 hover:bg-muted")}
           >
             {o.icon}
             {o.label}

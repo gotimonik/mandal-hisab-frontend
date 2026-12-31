@@ -56,7 +56,7 @@ export async function apiCall<T>(path: string, init: Init = {}): Promise<T> {
 
 /**
  * For Server Components: fetch data, redirecting to /login on 401 and rendering
- * the not-found page on 404 (also used for cross-organization access attempts).
+ * the not-found page on 404 and 403 (also used for cross-organization access attempts).
  */
 export async function api<T>(path: string): Promise<T> {
   try {
@@ -64,7 +64,8 @@ export async function api<T>(path: string): Promise<T> {
   } catch (e) {
     if (e instanceof ApiError) {
       if (e.status === 401) redirect("/login?expired=1");
-      if (e.status === 404) notFound();
+      // not theirs to open is not a fault: "Try again" would never help
+      if (e.status === 404 || e.status === 403) notFound();
       if (e.status === 423) redirect("/onboarding");
     }
     throw e;

@@ -5,7 +5,7 @@ import { buildNav } from "@/lib/nav";
 
 describe("formatting", () => {
   it("formats paise as INR with Indian grouping", () => {
-    expect(formatINR(12500000)).toBe("₹1,25,000.00");
+    expect(formatINR(12500000)).toBe("₹1,25,000");
     expect(formatINR(1234567890)).toBe("₹1,23,45,678.90");
     expect(formatINR(-5050)).toBe("-₹50.50");
     expect(formatINRCompact(12500000)).toBe("₹1.25 L");

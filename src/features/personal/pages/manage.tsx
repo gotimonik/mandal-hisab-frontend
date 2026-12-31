@@ -36,7 +36,7 @@ function Gone({ back, label }: { back: string; label: string }) {
   const t = useT();
   return (
     <>
-      <Link href={back} className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+      <Link href={back} className="-mt-1 mb-1.5 inline-flex min-h-11 items-center gap-1 pr-3 text-sm font-medium text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {label}
       </Link>
       <EmptyState title={t("phOff.msg.vNotFound")} />
@@ -130,7 +130,7 @@ function WalletOne() {
   const name = walletName(t, w);
   return (
     <>
-      <Link href="/personal/wallets" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+      <Link href="/personal/wallets" className="-mt-1 mb-1.5 inline-flex min-h-11 items-center gap-1 pr-3 text-sm font-medium text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("ph.tabs.wallets")}
       </Link>
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -297,7 +297,7 @@ function CategoryOne() {
   const sixTotal = c.kind === "expense" ? six.totals.expensePaise : six.totals.incomePaise;
   return (
     <>
-      <Link href="/personal/categories" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">
+      <Link href="/personal/categories" className="-mt-1 mb-1.5 inline-flex min-h-11 items-center gap-1 pr-3 text-sm font-medium text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {t("ph.tabs.categories")}
       </Link>
       <div className="mb-4 flex flex-wrap items-center gap-3">
