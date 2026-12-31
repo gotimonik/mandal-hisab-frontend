@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // `npm run dev` opened from the Android emulator app (npm run cap:sync:android-local): without this Next.js
+  // refuses that address its scripts, so the page shows but no button works. Not used in production.
+  allowedDevOrigins: ["10.0.2.2"],
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
