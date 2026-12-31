@@ -12,6 +12,7 @@ import type { Tone } from "@/lib/tones";
 import type { CategoryTotal, EntryList, EntryType, PCategory, PEntry, PReminder, Repeat, ReminderList, Summary, UpiApp, WalletGoal, WalletKind } from "../types";
 import { byNewest, lookup, newObjectId, rupeesToPaise, toPEntry, type BookData, type RawEntry, type RawHousehold, type RawOccasion, type RawUdhar, type SyncWallet, udharBalance } from "./model";
 import { addedBy, isJoined, joinedMay } from "../family-rules";
+import { emiCovers, LOAN_KINDS, type RawLoan } from "./loans";
 import { HOUSEHOLD_KINDS, HOUSEHOLD_UNITS, monthBill } from "./household";
 
 /* ------------------------------------------------------------------ books */
@@ -63,7 +64,7 @@ export function newBookData(user: string, id: string, name: string, person: stri
   const wallets: SyncWallet[] = STARTER_WALLETS.map((w) => ({ _id: newObjectId(), name: w.name, key: w.key, kind: w.kind, upiApp: null, isArchived: false, openingBalancePaise: 0, balancePaise: 0, entryCount: 0 }));
   const categories: PCategory[] = STARTER_CATEGORIES.map((k) => ({ _id: newObjectId(), kind: k.kind, name: k.name, key: k.key, tone: k.tone, icon: k.icon, monthlyBudgetPaise: null, isArchived: false }));
   return {
-    book: { user, bookId: id, name, isMain: false, person, serverTime: null, wallets, categories, settings: { monthlyBudgetPaise: null, budgetAlerts: true }, reminders: { reminders: [], alerts: [] }, reminderDocs: [], household: [], udhar: [], occasions: [], mandalSync: { available: false, enabled: false, walletId: null, fromDate: null, mandals: [] }, mandalNames: {} },
+    book: { user, bookId: id, name, isMain: false, person, serverTime: null, wallets, categories, settings: { monthlyBudgetPaise: null, budgetAlerts: true }, reminders: { reminders: [], alerts: [] }, reminderDocs: [], household: [], udhar: [], occasions: [], loans: [], mandalSync: { available: false, enabled: false, walletId: null, fromDate: null, mandals: [] }, mandalNames: {} },
     starter: { wallets: Object.fromEntries(STARTER_WALLETS.map((w, i) => [w.key, wallets[i]._id])), categories: Object.fromEntries(STARTER_CATEGORIES.map((k, i) => [k.key, categories[i]._id])) },
   };
 }
@@ -270,7 +271,7 @@ export interface Local {
 export type Applied = { ok: true; book: BookData; body: Body; addEntry?: RawEntry; dropEntryIds?: string[]; data?: unknown; title: string; amountPaise?: number } | { ok: false; error: MsgKey };
 
 /** Messages the device can refuse with (keys in phOff.*). */
-export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vWeeklyMain" | "vFamilyOwner" | "vGoal" | "guestBook";
+export type MsgKey = "vNotReady" | "vName" | "vNameTaken" | "vKeepOneWallet" | "vNotFound" | "vCategoryKind" | "vBudgetIncome" | "vAmount" | "vRemDone" | "vRemPart" | "vRemRest" | "vRemLater" | "vRemLaterRepeat" | "vRemSkip" | "vAddWallet" | "vCategory" | "vTitle" | "vBookName" | "vBookTaken" | "vBookMax" | "vBookMain" | "vBookConfirm" | "vHhQty" | "vHhMax" | "vHhPaid" | "vUdMax" | "vPhone" | "vOcDates" | "vOcMax" | "vNudgeMain" | "vWeeklyMain" | "vFamilyOwner" | "vEmiLow" | "vLoanMax" | "vLoanDate" | "vGoal" | "guestBook";
 
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const paise = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? rupeesToPaise(v) : null);
@@ -700,6 +701,72 @@ function occasionRequest(l: Local, id: string | undefined, method: string, body:
   return { ok: false, error: "vNotFound" };
 }
 
+/* ------------------------------------------------------------------ loans (personal-loans.service) */
+
+function loanFields(l: Local, body: Body, base?: RawLoan): RawLoan | MsgKey {
+  const has = (k: string) => body[k] !== undefined;
+  const name = has("name") ? str(body.name) : (base?.name ?? "");
+  if (!name || name.length > 40) return "vName";
+  const kind = (has("kind") ? body.kind : base?.kind) as RawLoan["kind"];
+  if (!LOAN_KINDS.includes(kind)) return "vNotFound";
+  const leftPaise = has("left") ? paise(body.left) : base?.leftPaise;
+  const emiPaise = has("emi") ? (body.emi === null ? null : paise(body.emi)) : base?.emiPaise;
+  if (!leftPaise || emiPaise === undefined || emiPaise === 0) return "vAmount";
+  const rate = (has("rate") ? body.rate : base?.rate) as number;
+  const dueDay = (has("dueDay") ? body.dueDay : base?.dueDay) as number;
+  const asOf = has("asOf") ? body.asOf : base?.asOf;
+  if (typeof rate !== "number" || !(rate >= 0 && rate <= 100) || !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31 || !isDay(asOf)) return "vNotFound";
+  if (!emiCovers(leftPaise, rate, emiPaise)) return "vEmiLow";
+  const categoryId = has("categoryId") ? (body.categoryId as string) : (base?.categoryId ?? null);
+  if (!categoryId || !l.book.categories.some((k) => k._id === categoryId && k.kind === "expense")) return "vCategory";
+  const walletId = has("walletId") ? ((body.walletId as string | null) ?? null) : (base?.walletId ?? null);
+  if (walletId && !l.book.wallets.some((w) => w._id === walletId)) return "vNotFound";
+  return { _id: base?._id ?? (typeof body.id === "string" ? body.id : newObjectId()), name, kind, leftPaise, asOf, rate, emiPaise, dueDay, categoryId, walletId, paid: base?.paid ?? {}, extras: base?.extras ?? [] };
+}
+
+function loanRequest(l: Local, id: string | undefined, action: string | undefined, method: string, body: Body, today: string): Applied {
+  const list = l.book.loans ?? [];
+  const put = (x: RawLoan): BookData => ({ ...l.book, loans: list.some((y) => y._id === x._id) ? list.map((y) => (y._id === x._id ? x : y)) : [...list, x] });
+  if (!id && method === "POST") {
+    if (list.length >= 30) return { ok: false, error: "vLoanMax" };
+    const x = loanFields(l, body);
+    return typeof x === "string" ? { ok: false, error: x } : { ok: true, book: put(x), body: { ...body, id: x._id }, data: { item: x }, title: x.name };
+  }
+  const x = list.find((y) => y._id === id);
+  if (!x) return { ok: false, error: "vNotFound" };
+  if (!action && method === "PATCH") {
+    const next = loanFields(l, body, x);
+    return typeof next === "string" ? { ok: false, error: next } : { ok: true, book: put(next), body, data: { item: next }, title: next.name };
+  }
+  if (!action && method === "DELETE") return { ok: true, book: { ...l.book, loans: list.filter((y) => y._id !== id) }, body: {}, title: x.name };
+  if ((action !== "pay" && action !== "extra") || method !== "POST") return { ok: false, error: "vNotFound" };
+
+  const amount = paise(body.amount);
+  if (!amount) return { ok: false, error: "vAmount" };
+  const date = (body.date as string) || today;
+  const month = String(body.month);
+  if (action === "pay") {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { ok: false, error: "vNotFound" };
+    const before = x.paid[month];
+    if (before && before.entryId !== body.entryId && l.entries.some((e) => e._id === before.entryId)) return { ok: false, error: "vHhPaid" };
+  } else {
+    if (typeof body.id === "string" && x.extras.some((y) => y._id === body.id)) return { ok: true, book: l.book, body, title: x.name };
+    if (x.extras.length >= 200) return { ok: false, error: "vLoanMax" };
+    if (!isDay(date) || date < x.asOf) return { ok: false, error: "vLoanDate" };
+  }
+  let addEntry: RawEntry | undefined;
+  if (action === "pay" || body.record !== false) {
+    if (!x.categoryId || !l.book.categories.some((k) => k._id === x.categoryId)) return { ok: false, error: "vCategory" };
+    const walletId = (body.walletId as string) || x.walletId || l.book.wallets.find((w) => w.isDefault && !w.isArchived)?._id || l.book.wallets.find((w) => !w.isArchived)?._id;
+    if (!walletId) return { ok: false, error: "vAddWallet" };
+    addEntry = { _id: typeof body.entryId === "string" ? body.entryId : newObjectId(), type: "expense", amountPaise: amount, date, walletId, toWalletId: null, categoryId: x.categoryId, note: action === "pay" ? `${x.name} · ${month}` : x.name, bill: null, source: null, createdAt: new Date().toISOString() };
+  }
+  const entryId = addEntry?._id ?? null;
+  if (action === "pay") return { ok: true, book: put({ ...x, paid: { ...x.paid, [month]: { entryId: entryId!, amountPaise: amount, date } } }), body: { ...body, date, entryId }, addEntry, title: x.name, amountPaise: amount };
+  const extraId = typeof body.id === "string" ? body.id : newObjectId();
+  return { ok: true, book: put({ ...x, extras: [...x.extras, { _id: extraId, amountPaise: amount, date, entryId }] }), body: { ...body, date, id: extraId, ...(entryId ? { entryId } : {}) }, addEntry, title: x.name, amountPaise: amount };
+}
+
 /**
  * Apply one Personal Hisab request (as the API takes it) to the device's copy of a book.
  * Entries go through ./store's own functions; this covers everything else in a book.
@@ -716,6 +783,7 @@ export function applyRequest(l: Local, req: { path: string; method: string; body
   if (what === "settings" && method === "PATCH") return settingsUpdate(l, body);
   if (what === "household") return householdRequest(l, id, action, method, body, today);
   if (what === "udhar") return udharRequest(l, id, action, sub, method, body);
+  if (what === "loans" && !sub) return loanRequest(l, id, action, method, body, today);
   if (what === "occasions" && !action) return occasionRequest(l, id, method, body);
   if (what === "reminders") {
     if (!id && method === "POST") {

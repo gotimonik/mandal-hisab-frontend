@@ -147,7 +147,7 @@ export function PersonalHome() {
   );
 }
 
-const PERSONAL_NEW: FeatureId[] = ["spend", "family", "week", "personalShot"];
+const PERSONAL_NEW: FeatureId[] = ["spend", "loans", "family", "week"];
 
 function Home() {
   const t = useT();

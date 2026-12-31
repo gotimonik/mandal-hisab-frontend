@@ -12,6 +12,7 @@
 import { Capacitor } from "@capacitor/core";
 import { formatDate, formatINR } from "@/lib/format";
 import { dueAt, nextDue } from "./offline/local";
+import { loanStatus } from "./offline/loans";
 import { spendPlan } from "./offline/spend-plan";
 import { mondayOf, shiftDay, udharBalance, weekSpending, type BookData, type RawEntry } from "./offline/model";
 
@@ -31,6 +32,9 @@ export interface LocalWords {
   nudgeBody: string;
   udharBody: string;
   weekTitle: (spent: string) => string;
+  /** the day before a loan's EMI */
+  emiTitle: (amount: string) => string;
+  emiBody: (name: string) => string;
   /** a payment the money won't reach (offline/spend-plan) */
   shortTitle: (amount: string, title: string) => string;
   shortBody: (date: string) => string;
@@ -103,6 +107,14 @@ export function planLocalReminders(book: BookData | null, entries: RawEntry[], w
       const money = (p: number) => formatINR(p, { decimals: false });
       out.push({ id: idFor(`week:${monday}`), at, title: words.weekTitle(money(w.spentPaise)), body: words.weekBody(money(Math.abs(diff ?? 0)), diff), link: `/personal/week?w=${monday}` });
     }
+  }
+  const ids = new Set(entries.map((e) => e._id));
+  for (const l of book.loans ?? []) {
+    const next = loanStatus(l, ids, isoDay(now)).next;
+    const at = next ? dueAt(shiftDay(next.date, -1), "10:00") : 0;
+    // not when they already have a reminder for it
+    if (!next || at <= now || (book.reminderDocs ?? []).some((r) => r.isActive && r.kind !== "receive" && r.amountPaise === l.emiPaise && r.dueDate === next.date)) continue;
+    out.push({ id: idFor(`emi:${l._id}:${next.date}`), at, title: words.emiTitle(formatINR(next.paise, { decimals: false })), body: words.emiBody(l.name), link: "/personal/loans" });
   }
   // "₹2,300 short for Rent": three days before, at 10 in the morning (or the next morning when it is nearer)
   const short = spendPlan(book, entries, isoDay(now))?.short;

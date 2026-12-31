@@ -147,7 +147,7 @@ export function PersonalOffline({ guest = false }: { guest?: boolean }) {
     }
     if (Date.now() - last < 6 * 3_600_000) return;
     void navigator.serviceWorker.ready.then((reg) => {
-      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions", "/personal/books", "/personal/goals", "/personal/year", "/personal/week", "/personal/spend", "/personal/family", "/personal/tools", "/personal/shared", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
+      const urls = ["/personal", "/personal/entries", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/report", "/personal/passbook", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/occasions", "/personal/loans", "/personal/books", "/personal/goals", "/personal/year", "/personal/week", "/personal/spend", "/personal/family", "/personal/tools", "/personal/shared", ...(firstWallet ? [`/personal/wallets/${firstWallet}`] : []), ...(firstCategory ? [`/personal/categories/${firstCategory}`] : [])];
       reg.active?.postMessage({ type: "warm", urls });
       // the bill reader for this phone and language, so bills are read offline too (~7 MB, once)
       void import("../bill-ocr").then((m) => m.ocrFilesFor(lang)).then((urls) => reg.active?.postMessage({ type: "warm-ocr", urls })).catch(() => {});
@@ -178,6 +178,8 @@ export function PersonalOffline({ guest = false }: { guest?: boolean }) {
             udharBody: t("phLocal.udharBody"),
             shortTitle: (amount, title) => t("safe.shortFor", { amount, title }),
             shortBody: (date) => t("safe.shortBody", { date }),
+            emiTitle: (amount) => t("ploan.remindTitle", { amount }),
+            emiBody: (name) => t("ploan.remindBody", { name }),
             weekTitle: (spent) => t("phLocal.weekTitle", { spent }),
             weekBody: (amount, diff) => (diff === null ? t("phLocal.weekSee") : diff === 0 ? t("phLocal.weekSame") : t(diff < 0 ? "phLocal.weekLess" : "phLocal.weekMore", { amount })),
           }),

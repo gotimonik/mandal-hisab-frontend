@@ -7,6 +7,7 @@
 import type { CategoryTotal, EntryType, MandalSync, Overview, PBill, PCategory, PEntry, PWallet, PWalletWithBalance, ReminderList } from "../types";
 import type { HouseholdCalc, HouseholdKind, HouseholdUnit } from "./household";
 import type { BookList, RawReminder } from "./local";
+import type { RawLoan } from "./loans";
 import type { Family } from "../family-rules";
 
 /** An entry as the sync endpoint sends it: ids, not nested wallets / categories. */
@@ -149,6 +150,7 @@ export interface SyncPayload {
   household?: RawHousehold[];
   udhar?: RawUdhar[];
   occasions?: RawOccasion[];
+  loans?: RawLoan[];
 }
 
 /** Everything about one book except its entries, as last synced. */
@@ -175,6 +177,7 @@ export interface BookData {
   household?: RawHousehold[];
   udhar?: RawUdhar[];
   occasions?: RawOccasion[];
+  loans?: RawLoan[];
 }
 
 export function bookFromPayload(p: SyncPayload, previous?: BookData | null): BookData {
@@ -196,6 +199,7 @@ export function bookFromPayload(p: SyncPayload, previous?: BookData | null): Boo
     household: p.household ?? [],
     udhar: p.udhar ?? [],
     occasions: p.occasions ?? [],
+    loans: p.loans ?? [],
     mandals: p.mandals ?? (previous && previous.user === p.user && previous.bookId === p.book.id ? (previous.mandals ?? null) : null),
   };
 }

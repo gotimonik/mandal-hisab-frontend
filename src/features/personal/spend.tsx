@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { CalendarDays, Check, ChevronRight, HandCoins, House, Loader2, ReceiptText, TriangleAlert, Wallet } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, HandCoins, House, Landmark, Loader2, ReceiptText, TriangleAlert, Wallet } from "lucide-react";
 import { PageHeader } from "@/components/app/page-header";
 import { Money } from "@/components/app/money";
 import { SectionTitle } from "@/components/app/bits";
@@ -120,7 +120,7 @@ export function Alerts({ plan, className }: { plan: SpendPlan; className?: strin
   );
 }
 
-const KIND_ICON: Record<Kept["kind"], typeof House> = { bill: ReceiptText, hapta: HandCoins, upad: HandCoins, household: House, udhar: HandCoins };
+const KIND_ICON: Record<Kept["kind"], typeof House> = { bill: ReceiptText, hapta: HandCoins, upad: HandCoins, household: House, udhar: HandCoins, loan: Landmark };
 
 function Sums({ plan }: { plan: SpendPlan }) {
   const t = useT();
@@ -146,7 +146,7 @@ function Sums({ plan }: { plan: SpendPlan }) {
                   <li key={i} className="flex items-center gap-2.5">
                     <Icon className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{k.kind === "hapta" || k.kind === "upad" ? `${k.title} · ${t(`safe.${k.kind}`)}` : k.title}</span>
+                      <span className="block truncate font-semibold">{k.kind === "hapta" || k.kind === "upad" || k.kind === "loan" ? `${k.title} · ${t(`safe.${k.kind}`)}` : k.title}</span>
                       <span className={cn("block text-[13px]", k.late ? "text-destructive" : "text-muted-foreground")}>{k.late ? t("safe.late") : formatDate(k.date)}</span>
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums">{rs(k.paise)}</span>

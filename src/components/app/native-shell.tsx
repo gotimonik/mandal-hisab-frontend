@@ -19,7 +19,7 @@ import { APP_START, appLinkTarget, isWebOnlyPath } from "@/lib/native";
  * - Keeps Personal Hisab ready for opening without internet and without an account (public/sw.js).
  */
 const GUEST_WARMED = "mh-guest-warmed-3";
-const GUEST_SCREENS = ["/personal", "/personal/entries", "/personal/report", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/goals", "/personal/occasions", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/year", "/personal/week", "/personal/spend", "/personal/family", "/personal/tools", "/personal/passbook", "/personal/books", "/personal/shared", `/personal/wallets/${"0".repeat(24)}`, `/personal/categories/${"0".repeat(24)}`];
+const GUEST_SCREENS = ["/personal", "/personal/entries", "/personal/report", "/personal/wallets", "/personal/categories", "/personal/budgets", "/personal/goals", "/personal/occasions", "/personal/loans", "/personal/reminders", "/personal/household", "/personal/udhar", "/personal/year", "/personal/week", "/personal/spend", "/personal/family", "/personal/tools", "/personal/passbook", "/personal/books", "/personal/shared", `/personal/wallets/${"0".repeat(24)}`, `/personal/categories/${"0".repeat(24)}`];
 
 /** In the app, online: keep every Personal Hisab screen as drawn without an account (at most every 12 hours). */
 function keepGuestScreens() {

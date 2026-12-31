@@ -13,6 +13,8 @@ const words: LocalWords = {
   udharBody: "Udhar due",
   shortTitle: (a, x) => `${a} short for ${x}`,
   shortBody: (d) => d,
+  emiTitle: (a) => `EMI ${a}`,
+  emiBody: (n) => n,
   weekTitle: (s) => `Week ${s}`,
   weekBody: (a, d) => (d === null ? "see" : `${d < 0 ? "less" : "more"} ${a}`),
 };

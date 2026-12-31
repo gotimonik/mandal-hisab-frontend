@@ -8,11 +8,12 @@
 import type { PWalletWithBalance } from "../types";
 import { goalStatus } from "../goal-status";
 import { daysInMonth, monthBill } from "./household";
+import { loanPayments } from "./loans";
 import { nextDue } from "./local";
 import { shiftDay, shiftMonth, udharBalance, walletBalances, type BookData, type RawEntry } from "./model";
 
 export interface Kept {
-  kind: "bill" | "hapta" | "upad" | "household" | "udhar";
+  kind: "bill" | "hapta" | "upad" | "household" | "udhar" | "loan";
   /** the bill, Mandal, household item or person */
   title: string;
   /** when it is due; today when it is late */
@@ -56,10 +57,18 @@ export function toPay(b: BookData, entries: RawEntry[], today: string, until: st
   const mandalPaise = new Set(kept.map((k) => k.paise));
   const savings = new Set(b.categories.filter((k) => k.key === "savings").map((k) => k._id));
 
+  // loans: an EMI whose day has passed but isn't noted is still in the wallets' balance
+  const ids = new Set(entries.map((e) => e._id));
+  for (const p of loanPayments(b.loans, ids, today, until)) put("loan", p.loan.name, p.date, p.paise);
+  const loanCats = new Set(b.categories.filter((k) => k.key === "loan").map((k) => k._id));
+  const emis = new Set((b.loans ?? []).map((l) => l.emiPaise));
+
   for (const r of b.reminderDocs ?? []) {
     if (!r.isActive || r.kind === "receive") continue;
     // a reminder for the same hapta: the Mandal's own figure is already in
     if (r.categoryId && savings.has(r.categoryId) && r.amountPaise && mandalPaise.has(r.amountPaise)) continue;
+    // or for the same EMI
+    if (r.categoryId && loanCats.has(r.categoryId) && r.amountPaise && emis.has(r.amountPaise)) continue;
     let d = r.dueDate;
     if (r.repeat !== "once") {
       // one that was never marked paid counts once, not for every month missed
@@ -79,7 +88,6 @@ export function toPay(b: BookData, entries: RawEntry[], today: string, until: st
 
   // milk, maid …: last month's bill if it isn't paid, and this month's when it falls before the salary
   const month = today.slice(0, 7);
-  const ids = new Set(entries.map((e) => e._id));
   for (const h of b.household ?? []) {
     if (h.isArchived) continue;
     for (const m of [shiftMonth(month, -1), month]) {
@@ -154,7 +162,8 @@ export function spendPlan(b: BookData, entries: RawEntry[], today: string): Spen
   // a bill paid today came out of what was kept aside, not out of today's share
   const titles = new Set((b.reminderDocs ?? []).filter((r) => r.lastPaidDate === today).map((r) => r.title));
   const household = new Set((b.household ?? []).flatMap((h) => Object.values(h.paid).map((p) => p.entryId)));
-  const spentPaise = entries.reduce((a, e) => (e.type === "expense" && e.date === today && !e.source && !household.has(e._id) && !(e.note && titles.has(e.note)) ? a + e.amountPaise : a), 0);
+  const loans = new Set((b.loans ?? []).flatMap((l) => [...Object.values(l.paid), ...l.extras].map((p) => p.entryId)));
+  const spentPaise = entries.reduce((a, e) => (e.type === "expense" && e.date === today && !e.source && !household.has(e._id) && !loans.has(e._id) && !(e.note && titles.has(e.note)) ? a + e.amountPaise : a), 0);
 
   const net = havePaise - keptPaise - goalsPaise;
   const allowancePaise = tidy((net + spentPaise) / days);
