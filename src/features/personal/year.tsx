@@ -120,7 +120,7 @@ function Year() {
                 <p className="flex items-center gap-1 text-[12.5px] [&_svg]:size-3.5">
                   {x.icon} {x.label}
                 </p>
-                <p className="text-[18px] font-extrabold tabular-nums sm:text-[22px]">{money.short(x.value)}</p>
+                <p className="text-[1.125rem] font-extrabold tabular-nums sm:text-[1.375rem]">{money.short(x.value)}</p>
               </div>
             ))}
           </div>
@@ -131,7 +131,7 @@ function Year() {
 
           {/* month by month */}
           <section data-row className="mt-5">
-            <h2 className="mb-2 text-[15px] font-bold">{t("ph.year.byMonth")}</h2>
+            <h2 className="mb-2 text-[0.9375rem] font-bold">{t("ph.year.byMonth")}</h2>
             <div className="flex h-36 items-end gap-1.5 rounded-2xl bg-zinc-50 px-2 pt-3 pb-1 ring-1 ring-zinc-200">
               {months.map((m) => (
                 <div key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-0.5" title={`${monthName(lang, m.month)}: +${money.short(m.incomePaise)} / −${money.short(m.expensePaise)}`}>
@@ -172,7 +172,7 @@ function Year() {
 
           {/* where the money went */}
           <section data-row className="mt-5">
-            <h2 className="mb-2 text-[15px] font-bold">{t("ph.year.where")}</h2>
+            <h2 className="mb-2 text-[0.9375rem] font-bold">{t("ph.year.where")}</h2>
             {cats.length === 0 ? (
               <p className="rounded-2xl bg-zinc-50 px-3 py-3 text-sm text-zinc-500">{t("ph.year.nothing")}</p>
             ) : (
@@ -205,14 +205,14 @@ function Year() {
 
           {s.income.length > 0 && (
             <section data-row className="mt-5">
-              <h2 className="mb-2 text-[15px] font-bold">{t("ph.year.from")}</h2>
+              <h2 className="mb-2 text-[0.9375rem] font-bold">{t("ph.year.from")}</h2>
               <p className="text-[13.5px] text-zinc-700">{s.income.slice(0, 5).map((c) => `${categoryName(t, c.category)} ${money.short(c.totalPaise)}`).join(" · ")}</p>
             </section>
           )}
 
           {goals.length > 0 && (
             <section data-row className="mt-5">
-              <h2 className="mb-2 text-[15px] font-bold">{t("ph.goal.title")}</h2>
+              <h2 className="mb-2 text-[0.9375rem] font-bold">{t("ph.goal.title")}</h2>
               <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {goals.map((w) => {
                   const g = goalStatus(w, today);

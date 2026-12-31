@@ -24,7 +24,7 @@ async function Words() {
         <DoorClosed />
       </IconChip>
       <h1 className="text-xl font-bold">{t("misc.nf.siteTitle")}</h1>
-      <p className="text-[15px] text-muted-foreground">{t("misc.nf.siteDesc")}</p>
+      <p className="text-[0.9375rem] text-muted-foreground">{t("misc.nf.siteDesc")}</p>
       <Link href="/onboarding" className={buttonVariants({ size: "lg", className: "mt-2" })}>
         {t("misc.nf.home")}
       </Link>

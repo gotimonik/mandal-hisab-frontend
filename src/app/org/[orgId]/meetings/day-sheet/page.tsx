@@ -32,7 +32,7 @@ interface DaySheet {
 function Section({ title, total, tone, children }: { title: string; total?: string; tone: string; children: ReactNode }) {
   return (
     <section data-row className="mt-5 overflow-hidden rounded-2xl ring-1 ring-zinc-200">
-      <header className={cn("flex items-center justify-between gap-3 px-4 py-2.5 text-[15px] font-bold", tone)}>
+      <header className={cn("flex items-center justify-between gap-3 px-4 py-2.5 text-[0.9375rem] font-bold", tone)}>
         <span>{title}</span>
         {total !== undefined && <span className="tabular-nums">{total}</span>}
       </header>
@@ -104,8 +104,8 @@ export default async function DaySheetPage({ params, searchParams }: PageProps<"
               <span className="flex size-12 items-center justify-center rounded-full bg-indigo-700 text-2xl font-bold text-white">{s.mandal.slice(0, 1)}</span>
             </OrgLogo>
             <div className="min-w-0">
-              <h2 className="truncate text-[21px] leading-tight font-bold text-indigo-900">{s.mandal}</h2>
-              <p className="text-[15px] text-zinc-600">
+              <h2 className="truncate text-[1.3125rem] leading-tight font-bold text-indigo-900">{s.mandal}</h2>
+              <p className="text-[0.9375rem] text-zinc-600">
                 <b className="font-semibold text-zinc-800">{t("dsheet.heading")}</b> · {date}
               </p>
             </div>
@@ -115,7 +115,7 @@ export default async function DaySheetPage({ params, searchParams }: PageProps<"
             {tiles.map((x) => (
               <div key={x.label} className="rounded-2xl bg-zinc-50 px-3 py-3 text-center ring-1 ring-zinc-200">
                 <p className="text-[12.5px] text-zinc-500">{x.label}</p>
-                <p className={cn("text-[19px] font-extrabold tabular-nums sm:text-[22px]", x.cls)}>{money.short(x.value)}</p>
+                <p className={cn("text-[1.1875rem] font-extrabold tabular-nums sm:text-[1.375rem]", x.cls)}>{money.short(x.value)}</p>
               </div>
             ))}
           </div>

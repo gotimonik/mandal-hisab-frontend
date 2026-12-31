@@ -177,10 +177,10 @@ export default async function FundLoansPage({ params, searchParams }: PageProps<
               return (
                 <li key={r._id} className="px-3.5 py-3">
                   <div className="flex items-start gap-3">
-                    <span className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[15px] font-bold tabular-nums ${i === 0 ? "bg-primary text-primary-foreground" : "bg-secondary text-primary"}`}>{i + 1}</span>
+                    <span className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold tabular-nums ${i === 0 ? "bg-primary text-primary-foreground" : "bg-secondary text-primary"}`}>{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <p className="flex items-baseline justify-between gap-2">
-                        <span className="min-w-0 truncate text-[15px] font-semibold">{name}</span>
+                        <span className="min-w-0 truncate text-[0.9375rem] font-semibold">{name}</span>
                         <Money paise={r.amountPaise} short className="text-base font-bold" />
                       </p>
                       <p className="text-[13px] text-muted-foreground">

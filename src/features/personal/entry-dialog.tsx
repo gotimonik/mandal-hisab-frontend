@@ -337,7 +337,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
       <BillBox bill={bill} originalBillId={entry?.bill?._id ?? null} initialFile={initialBill} categories={allCategories} onChange={setBill} onScanned={applyScan} savedRef={billSaved} onBusy={setBillBusy} />
       <fieldset disabled={billBusy} aria-busy={billBusy} className={cn("grid min-w-0 grid-cols-1 gap-3 transition-opacity", billBusy && "pointer-events-none opacity-50 select-none")}>
         {/* spent / received / moved */}
-        <div className="grid grid-cols-[1fr_1fr_auto] gap-1.5 rounded-[18px] bg-muted p-1.5" role="radiogroup" aria-label={t("ph.list.type")}>
+        <div className="grid grid-cols-[1fr_1fr_auto] gap-1 rounded-2xl bg-muted p-1 sm:gap-1.5 sm:p-1.5" role="radiogroup" aria-label={t("ph.list.type")}>
           {(["expense", "income", "transfer"] as const).map((k) => (
             <button
               key={k}
@@ -350,7 +350,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                 setError(null);
               }}
               className={cn(
-                "flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-3 text-[15px] font-bold transition-colors [&_svg]:size-5",
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-[0.9375rem] font-bold sm:min-h-12 transition-colors [&_svg]:size-5",
                 type === k ? (k === "expense" ? "bg-destructive text-white" : k === "income" ? "bg-emerald-600 text-white" : "bg-sky-700 text-white") : "text-foreground hover:bg-card/60",
               )}
             >
@@ -362,14 +362,14 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
 
         <Field label={t("ph.entry.howMuch")} htmlFor="pe-amt" error={amountError ?? undefined} className="items-center text-center">
           <div className="relative w-full">
-            <span aria-hidden className={cn("pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-3xl font-bold", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}>₹</span>
+            <span aria-hidden className={cn("pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-2xl font-bold sm:text-3xl", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}>₹</span>
             <AmountInput
               id="pe-amt"
               autoFocus={!entry && !initialBill}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0"
-              className={cn("h-20 border-0 bg-muted/60 px-12 text-[44px] font-extrabold tracking-tight md:h-20 md:text-[40px]", voiceResult?.amountPaise && "ring-2 ring-emerald-500/50", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}
+              className={cn("h-16 border-0 bg-muted/60 px-12 text-[2.125rem] sm:h-20 sm:text-[2.75rem] font-extrabold tracking-tight md:h-20 md:text-[2.5rem]", voiceResult?.amountPaise && "ring-2 ring-emerald-500/50", type === "expense" ? "text-destructive" : type === "income" ? "text-emerald-700" : "text-sky-700")}
             />
             {!entry && type !== "transfer" && voice.supported && (
               <button
@@ -377,7 +377,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                 onClick={() => (voice.listening ? voice.stop() : listen())}
                 aria-label={t("ph.entry.voice")}
                 aria-pressed={voice.listening}
-                className={cn("absolute top-1/2 right-2.5 flex size-12 -translate-y-1/2 items-center justify-center rounded-full transition-colors [&_svg]:size-6", voice.listening ? "animate-pulse bg-destructive text-white" : "bg-card text-primary shadow-sm ring-1 ring-border hover:bg-muted")}
+                className={cn("absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full transition-colors [&_svg]:size-6", voice.listening ? "animate-pulse bg-destructive text-white" : "bg-card text-primary shadow-sm ring-1 ring-border hover:bg-muted")}
               >
                 {voice.listening ? <MicOff /> : <Mic />}
               </button>
@@ -419,20 +419,20 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                     setCategoryId(c._id);
                     setError(null);
                   }}
-                  className={cn("flex min-h-[84px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-[18px] px-1 py-2 text-center text-[13px] leading-tight font-semibold ring-1 transition-colors", categoryId === c._id ? "bg-secondary font-bold ring-2 ring-primary" : "bg-card ring-border hover:bg-muted")}
+                  className={cn("flex min-h-[4.25rem] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-center text-xs sm:min-h-[5.25rem] sm:gap-1.5 sm:py-2 sm:text-[13px] leading-tight font-semibold ring-1 transition-colors", categoryId === c._id ? "bg-secondary font-bold ring-2 ring-primary" : "bg-card ring-border hover:bg-muted")}
                 >
-                  <CategoryIcon category={c} className={cn("size-[26px] shrink-0", TONE_TEXT[c.tone])} aria-hidden />
+                  <CategoryIcon category={c} className={cn("size-[1.375rem] shrink-0 sm:size-[1.625rem]", TONE_TEXT[c.tone])} aria-hidden />
                   <span className="line-clamp-2 break-words">{categoryName(t, c)}</span>
                 </button>
               ))}
               {showAllCats && (
-                <Link href="/personal/categories" className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-foreground/20 px-1 py-2 text-center text-[13px] leading-tight font-semibold text-muted-foreground hover:bg-muted">
-                  <Settings2 className="size-[26px]" /> {t("ph.entry.editCategories")}
+                <Link href="/personal/categories" className="flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-foreground/20 px-1 py-1.5 text-center text-xs sm:min-h-[5.25rem] sm:gap-1.5 sm:py-2 sm:text-[13px] leading-tight font-semibold text-muted-foreground hover:bg-muted">
+                  <Settings2 className="size-[1.375rem] sm:size-[1.625rem]" /> {t("ph.entry.editCategories")}
                 </Link>
               )}
             </div>
             {cats.length > TOP_CATS && (
-              <button type="button" onClick={() => setShowAllCats((v) => !v)} aria-expanded={showAllCats} className="mt-1 flex min-h-11 items-center justify-center gap-1.5 rounded-2xl text-sm font-semibold text-primary hover:bg-muted">
+              <button type="button" onClick={() => setShowAllCats((v) => !v)} aria-expanded={showAllCats} className="flex min-h-9 items-center justify-center gap-1.5 rounded-2xl text-sm sm:mt-1 sm:min-h-11 font-semibold text-primary hover:bg-muted">
                 {showAllCats ? t("ph.entry.fewerCats") : t("ph.entry.allCats", { n: cats.length })}
                 <ChevronDown className={cn("size-4 transition-transform", showAllCats && "rotate-180")} />
               </button>
@@ -483,7 +483,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
                         role="radio"
                         aria-checked={walletId === w._id}
                         onClick={() => setWalletId(w._id)}
-                        className={cn("flex min-h-[52px] min-w-0 items-center justify-center gap-1.5 rounded-2xl px-2 text-[15px] font-semibold ring-1 transition-colors", walletId === w._id ? "bg-secondary font-bold ring-2 ring-primary" : "bg-card ring-border hover:bg-muted")}
+                        className={cn("flex min-h-11 min-w-0 items-center sm:min-h-[3.25rem] justify-center gap-1.5 rounded-2xl px-2 text-[0.9375rem] font-semibold ring-1 transition-colors", walletId === w._id ? "bg-secondary font-bold ring-2 ring-primary" : "bg-card ring-border hover:bg-muted")}
                       >
                         <span className="truncate">{walletName(t, w)}</span>
                         {w.isDefault && <span aria-hidden>★</span>}
@@ -550,7 +550,7 @@ function EntryForm({ book, type: startType, entry, defaults, initialBill, onDone
           </p>
         )}
 
-        <SubmitButton pending={false} icon={<CheckCircle2 />} className="min-h-[60px] text-lg font-extrabold">
+        <SubmitButton pending={false} icon={<CheckCircle2 />} className="font-bold sm:min-h-[3.75rem] sm:text-lg sm:font-extrabold">
           {(() => {
             const a = rupees.safeParse(amount);
             if (!a.success || entry) return t("ph.entry.save");
@@ -1000,7 +1000,7 @@ export function EntryRow({ entry, book, showDate = false }: { entry: PEntry; boo
       </SwipeRow>
       {!mine ? (
         <EntryDialogShell open={open} onOpenChange={setOpen} title={title} description={t("fam.addedBy", { name: who ?? "" })} tone={look.tone} icon={look.icon}>
-          <dl className="grid gap-2 text-[15px] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:font-semibold">
+          <dl className="grid gap-2 text-[0.9375rem] [&>div]:flex [&>div]:justify-between [&>div]:gap-4 [&_dt]:text-muted-foreground [&_dd]:min-w-0 [&_dd]:text-right [&_dd]:font-semibold">
             <div><dt>{t("fam.amount")}</dt><dd><EntryAmount entry={entry} /></dd></div>
             <div><dt>{t("fam.date")}</dt><dd>{formatDate(entry.date)}</dd></div>
             {entry.wallet && entry.type !== "transfer" && <div><dt>{t("ph.list.wallet")}</dt><dd>{walletName(t, entry.wallet)}</dd></div>}

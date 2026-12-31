@@ -74,7 +74,7 @@ function Results({ orgId, nav, canCollect, close }: { orgId: string; nav: NavIte
             <ul className="divide-y overflow-hidden rounded-2xl bg-card ring-1 ring-border">
               {screens.map((s) => (
                 <li key={s.href}>
-                  <Link href={s.href} onClick={close} className="flex min-h-12 items-center justify-between px-3.5 text-[15px] font-semibold active:bg-muted">
+                  <Link href={s.href} onClick={close} className="flex min-h-12 items-center justify-between px-3.5 text-[0.9375rem] font-semibold active:bg-muted">
                     {s.label} <ChevronRight className="size-4 text-muted-foreground" />
                   </Link>
                 </li>
@@ -92,7 +92,7 @@ function Results({ orgId, nav, canCollect, close }: { orgId: string; nav: NavIte
                   <Link href={`/org/${orgId}/members/${m._id}`} onClick={close} className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 active:bg-muted">
                     <MemberAvatar name={m.name} />
                     <span className="min-w-0">
-                      <span className="block truncate text-[15px] font-semibold">{m.name}</span>
+                      <span className="block truncate text-[0.9375rem] font-semibold">{m.name}</span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {m.membershipNumber} · {t("common.savings")} {money.short(m.balancePaise ?? 0)}
                       </span>

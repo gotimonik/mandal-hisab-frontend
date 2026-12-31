@@ -61,7 +61,7 @@ export function LinkUpadRequest({ token, latest, labels: l, symbol }: { token: s
   const status = latest && { pending: l.pending, approved: l.approved, rejected: l.rejected, cancelled: l.cancelled }[latest.status as "pending"];
 
   return (
-    <section className="rounded-[22px] bg-card p-[18px] ring-1 ring-border">
+    <section className="rounded-[22px] bg-card p-[1.125rem] ring-1 ring-border">
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-amber-500/15 text-amber-800">
           <HandCoins className="size-5" />

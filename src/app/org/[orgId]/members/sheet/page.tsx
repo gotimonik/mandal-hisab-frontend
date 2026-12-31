@@ -82,7 +82,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
                 <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", AVATAR[i % AVATAR.length])}>{r.name.slice(0, 1)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">
-                    <b className="truncate text-[15px] font-semibold">{r.name}</b>
+                    <b className="truncate text-[0.9375rem] font-semibold">{r.name}</b>
                     {r.shares > 1 && <span className="shrink-0 rounded-md bg-violet-100 px-1.5 text-[12px] font-semibold text-violet-800">{t("sheet.sharesX", { n: r.shares })}</span>}
                   </span>
                   <span className="block text-[12px] text-zinc-500 tabular-nums">
@@ -114,7 +114,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
         })}
         <li className="rounded-2xl bg-emerald-50 p-3 text-emerald-950 ring-1 ring-emerald-200">
           <div className="flex items-center justify-between gap-2">
-            <b className="text-[15px]">{t("sheet.total")}</b>
+            <b className="text-[0.9375rem]">{t("sheet.total")}</b>
             <span className="font-bold tabular-nums">{money.short(s.netTotalPaise)}</span>
           </div>
           <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-2 border-t border-emerald-100 pt-2 font-semibold tabular-nums">
@@ -156,10 +156,10 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
                 </span>
               </OrgLogo>
               <div className="min-w-0">
-                <h2 className="truncate text-[21px] leading-tight font-bold @3xl:text-[26px]" style={{ color: GREEN }}>
+                <h2 className="truncate text-[1.3125rem] leading-tight font-bold @3xl:text-[1.625rem]" style={{ color: GREEN }}>
                   {s.mandal}
                 </h2>
-                <p className="text-[15px] text-zinc-500">
+                <p className="text-[0.9375rem] text-zinc-500">
                   {t("sheet.title")} · {t("sheet.asOf", { date })}
                 </p>
               </div>
@@ -171,7 +171,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
           <section data-row aria-label={s.byShares ? t("dash.shareHapta") : t("dash.shareMember")} className="flex flex-col overflow-hidden rounded-2xl ring-1 ring-zinc-200 @2xl:flex-row">
             <div className="flex shrink-0 flex-col @2xl:w-64 justify-center gap-1 px-5 py-5 text-white" style={{ backgroundImage: "linear-gradient(135deg, #12805f 0%, #0d6b72 100%)" }}>
               <p className="text-[14px] text-white/85">{s.byShares ? t("dash.shareHapta") : t("dash.shareMember")}</p>
-              <p className="text-[30px] leading-tight font-extrabold tabular-nums @2xl:text-[34px]">{money.short(s.eachPaise)}</p>
+              <p className="text-[1.875rem] leading-tight font-extrabold tabular-nums @2xl:text-[2.125rem]">{money.short(s.eachPaise)}</p>
               <p className="text-[13.5px] text-white/85">
                 {s.byShares ? t("dash.shareDivShares", { total: money.short(s.totalPaise), shares: s.parts, n: s.members }) : t("dash.shareDiv", { total: money.short(s.totalPaise), n: s.parts })}
               </p>
@@ -203,7 +203,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
           {showCash && (
             <section data-row className={cn("mt-5 grid grid-cols-1 gap-3", moves.length > 0 && "@2xl:grid-cols-2")}>
               <div className="rounded-2xl px-4 py-3.5 ring-1 ring-zinc-200">
-                <h3 className="text-[15px] font-bold text-zinc-900">{t("sheet.holdersTitle")}</h3>
+                <h3 className="text-[0.9375rem] font-bold text-zinc-900">{t("sheet.holdersTitle")}</h3>
                 <ul className="mt-2 divide-y divide-zinc-100 text-[14px]">
                   {s.holders.map((h) => (
                     <li key={h.accountId} className="flex items-center justify-between gap-2 py-1.5">
@@ -219,7 +219,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
               </div>
               {moves.length > 0 && (
                 <div className="rounded-2xl px-4 py-3.5 ring-1 ring-zinc-200">
-                  <h3 className="text-[15px] font-bold text-zinc-900">{t("sheet.movesTitle")}</h3>
+                  <h3 className="text-[0.9375rem] font-bold text-zinc-900">{t("sheet.movesTitle")}</h3>
                   <ul className="mt-2 divide-y divide-zinc-100 text-[14px]">
                     {moves.map((m, i) => (
                       <li key={i} className="py-1.5">
@@ -303,7 +303,7 @@ export default async function HisabSheetPage({ params }: PageProps<"/org/[orgId]
               })}
             </tbody>
             <tfoot>
-              <tr data-row className="bg-emerald-50 text-[15px] font-bold text-emerald-950">
+              <tr data-row className="bg-emerald-50 text-[0.9375rem] font-bold text-emerald-950">
                 <td className={td} />
                 <td className={cn(td, "text-left")}>{t("sheet.total")}</td>
                 <td className={cn(td, "tabular-nums")}>{money.short(s.totals.savingsPaise)}</td>

@@ -101,7 +101,7 @@ function Start({ book }: { book: BookData }) {
       )}
       <Card>
         <h2 className="text-lg font-extrabold">{t("fam.make")}</h2>
-        <ul className="my-4 flex flex-col gap-3 text-[15px] [&_li]:flex [&_li]:items-start [&_li]:gap-3 [&_svg]:mt-0.5 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-primary">
+        <ul className="my-4 flex flex-col gap-3 text-[0.9375rem] [&_li]:flex [&_li]:items-start [&_li]:gap-3 [&_svg]:mt-0.5 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-primary">
           <li><PencilLine /> {t("fam.how1")}</li>
           <li><Eye /> {t("fam.how2")}</li>
           <li><Lock /> {t("fam.how3")}</li>
@@ -174,7 +174,7 @@ function Shared({ book, family }: { book: BookData; family: Family }) {
           {rows.map((r) => (
             <li key={r.id}>
               <Link href={`/personal/entries?by=${r.id}&from=${from}&to=${to}`} className="-mx-2 block rounded-xl px-2 py-2 active:bg-muted">
-                <span className="mb-1.5 flex items-center justify-between gap-3 text-[15px]">
+                <span className="mb-1.5 flex items-center justify-between gap-3 text-[0.9375rem]">
                   <span className="min-w-0 truncate font-semibold">{r.id === me ? t("fam.you") : r.name || t("fam.gone")}</span>
                   <Money paise={r.paise} short className="shrink-0 font-bold" />
                 </span>
@@ -250,7 +250,7 @@ function Invite({ book, family }: { book: BookData; family: Family }) {
           <p className="mb-3 text-sm text-muted-foreground">
             {t("fam.inviteDesc")} {t("fam.until", { date: formatDate(invite.expiresAt) })}
           </p>
-          <div className="flex flex-col gap-2 [&>*]:h-12 [&>*]:w-full [&>*]:text-[15px]">
+          <div className="flex flex-col gap-2 [&>*]:h-12 [&>*]:w-full [&>*]:text-[0.9375rem]">
             <WhatsAppButton text={`${text}\n${window.location.origin}${path}`} label={t("fam.whatsapp")} size="default" />
             <ShareButton title={t("fresh.family")} text={text} path={path} label={t("fam.other")} />
           </div>
@@ -338,7 +338,7 @@ export function FamilySpent() {
       </span>
       <span className="grid gap-1.5">
         {rows.map((r) => (
-          <span key={r.id} className="flex items-baseline justify-between gap-3 text-[15px]">
+          <span key={r.id} className="flex items-baseline justify-between gap-3 text-[0.9375rem]">
             <span className="min-w-0 truncate">{r.id === s.user ? t("fam.you") : r.name || t("fam.gone")}</span>
             <Money paise={r.paise} short className="shrink-0 font-bold" />
           </span>

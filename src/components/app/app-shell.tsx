@@ -165,7 +165,7 @@ function NavLinks({ items, base }: { items: NavItem[]; base: string }) {
               active && "bg-sidebar-accent font-semibold text-sidebar-accent-foreground",
             )}
           >
-            <Icon className={cn("size-[18px] shrink-0", active ? "text-primary" : "opacity-70")} />
+            <Icon className={cn("size-[1.125rem] shrink-0", active ? "text-primary" : "opacity-70")} />
             {it.label}
           </Link>
           </div>
@@ -245,7 +245,7 @@ function PersonalLink() {
   const t = useT();
   return (
     <Link href="/personal" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground lg:py-2">
-      <PiggyBank className="size-[18px] shrink-0 text-emerald-600 dark:text-emerald-400" />
+      <PiggyBank className="size-[1.125rem] shrink-0 text-emerald-600 dark:text-emerald-400" />
       <span className="min-w-0">
         <span className="block font-medium">{t("ph.open")}</span>
         <span className="block truncate text-[11px] text-muted-foreground">{t("ph.openDesc")}</span>
@@ -341,7 +341,7 @@ export function MobileHeaderContent({ data }: { data: ShellData }) {
         ) : (
           <div className="flex min-w-0 items-center gap-0.5">
             <span className="min-w-0">
-              <span className="block truncate text-[17px] leading-tight font-bold" aria-hidden>
+              <span className="block truncate text-[1.0625rem] leading-tight font-bold" aria-hidden>
                 {screen?.title ?? nearest?.label ?? data.org.name}
               </span>
               <span className="block truncate text-[11px] leading-tight text-muted-foreground">{data.org.name}</span>
@@ -367,7 +367,7 @@ export function MobileHeaderContent({ data }: { data: ShellData }) {
         </CurrencyProvider>
       )}
       <BottomSheet open={help && !!screen?.help} onOpenChange={setHelp} title={screen?.title ?? ""}>
-        <p className="pb-2 text-[15px] leading-relaxed text-muted-foreground">{screen?.help}</p>
+        <p className="pb-2 text-[0.9375rem] leading-relaxed text-muted-foreground">{screen?.help}</p>
       </BottomSheet>
     </>
   );
@@ -522,7 +522,7 @@ function MoreSheet({ data, close }: { data: ShellData; close: () => void }) {
   );
   const place = (href: string, icon: ReactNode, tone: Tone, title: string, sub: string) => (
     <Link href={href} onClick={close} className={cn(card, "flex min-w-0 items-center gap-2.5 p-3 active:bg-muted")}>
-      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-[18px]", TONE_CHIP[tone])}>{icon}</span>
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-[1.125rem]", TONE_CHIP[tone])}>{icon}</span>
       <span className="min-w-0">
         <span className="block truncate text-sm font-semibold">{title}</span>
         <span className="line-clamp-2 text-[11px] leading-tight text-muted-foreground">{sub}</span>

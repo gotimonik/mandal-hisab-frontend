@@ -98,17 +98,17 @@ function ListView({ book, today }: { book: BookData; today: string }) {
       <PageHeader title={t("ph.ud.title")} description={t("ph.ud.desc")} actions={<PersonDialog />} />
       <div className="mb-4 grid grid-cols-2 gap-2.5">
         <div className="rounded-[20px] bg-emerald-500/10 p-4">
-          <p className="flex items-center gap-1.5 text-[15px] font-semibold text-emerald-900">
+          <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-emerald-900">
             <ArrowDownLeft className="size-4" /> {t("ph.ud.totalGet")}
           </p>
-          <Money paise={totals.getPaise} className="text-[26px] font-extrabold text-[#0e6b4a]" />
+          <Money paise={totals.getPaise} className="text-[1.625rem] font-extrabold text-[#0e6b4a]" />
           <p className="text-[13px] text-emerald-900/80">{t("ph.ud.fromN", { n: active.filter((u) => udharBalance(u) > 0).length })}</p>
         </div>
         <div className="rounded-[20px] bg-[#fbecea] p-4">
-          <p className="flex items-center gap-1.5 text-[15px] font-semibold text-[#6e1f1f]">
+          <p className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-[#6e1f1f]">
             <ArrowUpRight className="size-4" /> {t("ph.ud.totalGive")}
           </p>
-          <Money paise={totals.givePaise} className="text-[26px] font-extrabold text-destructive" />
+          <Money paise={totals.givePaise} className="text-[1.625rem] font-extrabold text-destructive" />
           <p className="text-[13px] text-[#7a3a3a]">{t("ph.ud.toN", { n: active.filter((u) => udharBalance(u) < 0).length })}</p>
         </div>
       </div>
@@ -119,7 +119,7 @@ function ListView({ book, today }: { book: BookData; today: string }) {
           {active.length > 3 && (
             <div className="relative mb-3">
               <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ph.ud.search")} aria-label={t("ph.ud.search")} className="h-[52px] rounded-2xl pl-11 text-base" />
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ph.ud.search")} aria-label={t("ph.ud.search")} className="h-[3.25rem] rounded-2xl pl-11 text-base" />
             </div>
           )}
           <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-[20px] bg-card ring-1 ring-border">
@@ -127,10 +127,10 @@ function ListView({ book, today }: { book: BookData; today: string }) {
               const last = byDate(u).at(-1);
               return (
                 <li key={u._id}>
-                  <Link href={`/personal/udhar?p=${u._id}`} className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 active:bg-muted">
+                  <Link href={`/personal/udhar?p=${u._id}`} className="flex min-h-[4.75rem] items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 active:bg-muted">
                     <Avatar name={u.name} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[17px] font-bold">{u.name}</span>
+                      <span className="block truncate text-[1.0625rem] font-bold">{u.name}</span>
                       <span className="block truncate text-sm text-muted-foreground">
                         {due ? (
                           <span className="font-semibold text-amber-700 dark:text-amber-300">{bal > 0 ? t("ph.ud.askToday") : t("ph.ud.payToday")}</span>

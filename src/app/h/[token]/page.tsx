@@ -79,7 +79,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
   if (d.interestPaise > 0) insights.push({ key: "carry", icon: <Clock className="text-[#9a7414]" />, text: t("pub.insCarry", { amount: money.short(d.interestPaise) }) });
   if (st && st.shares > 0 && st.perSharePaise > 0) insights.push({ key: "share", icon: <TrendingUp className="text-primary" />, text: t("pub.insShare", { per: money.fmt(st.perSharePaise) }) });
 
-  const CARD = "rounded-[22px] bg-card p-[18px] ring-1 ring-border";
+  const CARD = "rounded-[22px] bg-card p-[1.125rem] ring-1 ring-border";
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-3.5 bg-background px-4 pt-4 pb-5">
@@ -121,7 +121,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
         </div>
         {d.totalPaise > 0 ? (
           <>
-            <p className="text-[44px] leading-none font-bold tabular-nums">{money.fmt(d.totalPaise)}</p>
+            <p className="text-[2.75rem] leading-none font-bold tabular-nums">{money.fmt(d.totalPaise)}</p>
             <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
               {d.haptaPaise > 0 && (
                 <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1">
@@ -146,7 +146,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
           </p>
         )}
         {call && (
-          <a href={`tel:${call}`} className="flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-white px-4 py-3 text-[15px] font-extrabold text-indigo-700">
+          <a href={`tel:${call}`} className="flex min-h-11 items-center justify-center gap-2 rounded-[14px] bg-white px-4 py-3 text-[0.9375rem] font-extrabold text-indigo-700">
             <Phone className="size-4" /> {t("pub.call")}
           </a>
         )}
@@ -177,7 +177,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               {t(st.netPaise >= 0 ? "pub.toGet" : "pub.toPayTag")}
             </span>
           </div>
-          <p className={cn("text-[34px] leading-none font-bold tabular-nums", st.netPaise >= 0 ? "text-emerald-700" : "text-destructive")}>
+          <p className={cn("text-[2.125rem] leading-none font-bold tabular-nums", st.netPaise >= 0 ? "text-emerald-700" : "text-destructive")}>
             {st.netPaise < 0 ? "−" : ""}
             {money.fmt(Math.abs(st.netPaise))}
           </p>
@@ -192,13 +192,13 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               <p className="text-[11px] font-bold tracking-[0.05em] text-emerald-700 uppercase">{t("pub.whatHave")}</p>
               {showSavings && <Line label={t("pub.savingsShort")} value={money.short(st.savingsPaise)} />}
               {st.shares > 0 && <Line label={t("pub.shareShort")} value={money.short(st.mandalSharePaise)} />}
-              <p className="mt-0.5 border-t border-[#d3e9dd] pt-2 text-[17px] font-bold text-[#0e6b4a] tabular-nums">{money.fmt(st.savingsPaise + st.mandalSharePaise)}</p>
+              <p className="mt-0.5 border-t border-[#d3e9dd] pt-2 text-[1.0625rem] font-bold text-[#0e6b4a] tabular-nums">{money.fmt(st.savingsPaise + st.mandalSharePaise)}</p>
             </div>
             <div className="flex flex-col gap-2 rounded-[14px] bg-[#fbefed] p-3">
               <p className="text-[11px] font-bold tracking-[0.05em] text-destructive uppercase">{t("pub.whatOwe")}</p>
               <Line label={t("pub.upadShort")} value={money.short(st.upadOwedPaise)} />
               <Line label={t("pub.interestShort")} value={money.short(st.interestDuePaise)} />
-              <p className="mt-0.5 border-t border-[#f2d6d2] pt-2 text-[17px] font-bold text-destructive tabular-nums">{money.fmt(owe)}</p>
+              <p className="mt-0.5 border-t border-[#f2d6d2] pt-2 text-[1.0625rem] font-bold text-destructive tabular-nums">{money.fmt(owe)}</p>
             </div>
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
@@ -219,7 +219,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
           </div>
           {insights.map((x) => (
             <p key={x.key} className="flex items-start gap-2.5 rounded-[14px] bg-[#f6f8f6] p-3 text-[13px] leading-snug">
-              <span className="mt-px shrink-0 [&_svg]:size-[18px]">{x.icon}</span>
+              <span className="mt-px shrink-0 [&_svg]:size-[1.125rem]">{x.icon}</span>
               <span>{x.text}</span>
             </p>
           ))}
@@ -295,7 +295,7 @@ export default async function MemberHisabPage({ params, searchParams }: { params
         <h2 className="mb-2 font-extrabold">{t("pub.recent")}</h2>
         {h.recent.length === 0 ? (
           <div className="flex flex-col items-center gap-1.5 px-2 py-4 text-center">
-            <span className="flex size-[42px] items-center justify-center rounded-full bg-muted text-muted-foreground">
+            <span className="flex size-[2.625rem] items-center justify-center rounded-full bg-muted text-muted-foreground">
               <ReceiptText className="size-5" />
             </span>
             <p className="text-sm font-bold">{t("pub.noEntries")}</p>
@@ -308,13 +308,13 @@ export default async function MemberHisabPage({ params, searchParams }: { params
               return (
                 <li key={i} className="flex items-center gap-3 py-3">
                   <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-[11px]", inflow ? "bg-emerald-500/12 text-emerald-700" : "bg-[#fbecea] text-destructive")}>
-                    {inflow ? <ArrowDownToLine className="size-[18px]" /> : <ArrowUpFromLine className="size-[18px]" />}
+                    {inflow ? <ArrowDownToLine className="size-[1.125rem]" /> : <ArrowUpFromLine className="size-[1.125rem]" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold">{kind(e.kind)}</span>
                     <span className="block text-xs text-muted-foreground">{formatDate(e.date)}</span>
                   </span>
-                  <span className={cn("shrink-0 text-[15px] font-bold tabular-nums", inflow ? "text-[#0e6b4a]" : "text-destructive")}>
+                  <span className={cn("shrink-0 text-[0.9375rem] font-bold tabular-nums", inflow ? "text-[#0e6b4a]" : "text-destructive")}>
                     {inflow ? "+ " : "− "}
                     {money.fmt(Math.abs(e.amountPaise))}
                   </span>

@@ -78,8 +78,8 @@ function Loans() {
         <div className="flex flex-col gap-4">
           {going.length > 0 && (
             <section className="bg-hero rounded-3xl p-5">
-              <p className="text-[15px] text-white/80">{t("ploan.totalLeft")}</p>
-              <Money paise={Math.round(left / 100) * 100} short className="block text-[34px] leading-tight font-extrabold" />
+              <p className="text-[0.9375rem] text-white/80">{t("ploan.totalLeft")}</p>
+              <Money paise={Math.round(left / 100) * 100} short className="block text-[2.125rem] leading-tight font-extrabold" />
               <p className="mt-1 text-sm text-white/80">{t("ploan.eachMonth", { amount: rs(monthly) })}</p>
             </section>
           )}
@@ -107,7 +107,7 @@ function LoanCard({ l, st, book, today, canEdit }: { l: RawLoan; st: LoanStatus;
           <look.icon />
         </IconChip>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[17px] font-extrabold">{l.name}</h2>
+          <h2 className="truncate text-[1.0625rem] font-extrabold">{l.name}</h2>
           <p className="text-[13px] text-muted-foreground">{t("ploan.rateLine", { rate: Math.round(l.rate * 100) / 100 })}</p>
         </div>
         <span className="shrink-0 text-right">
@@ -122,7 +122,7 @@ function LoanCard({ l, st, book, today, canEdit }: { l: RawLoan; st: LoanStatus;
         </p>
       ) : (
         <>
-          <dl className="mt-4 grid gap-2 text-[15px] [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&_dd]:text-right [&_dd]:font-semibold [&_dt]:text-muted-foreground">
+          <dl className="mt-4 grid gap-2 text-[0.9375rem] [&>div]:flex [&>div]:justify-between [&>div]:gap-3 [&_dd]:text-right [&_dd]:font-semibold [&_dt]:text-muted-foreground">
             {st.next && (
               <div>
                 <dt>{t(l.emiPaise === null ? "ploan.nextInterest" : "ploan.nextEmi")}</dt>
@@ -195,7 +195,7 @@ function WhatIf({ l, leftPaise, emiPaise }: { l: RawLoan; leftPaise: number; emi
     <div className="mt-4 rounded-2xl bg-muted/50 p-3">
       <SectionTitle>{t("ploan.whatIf")}</SectionTitle>
       <ChoicePills label={t("ploan.whatIf")} value={extra} onChange={setExtra} options={steps.map((s) => ({ value: s, label: `+${rs(s)}` }))} />
-      <p className="mt-3 text-[15px]" aria-live="polite">
+      <p className="mt-3 text-[0.9375rem]" aria-live="polite">
         {r.monthsSooner > 0 ? (
           <>
             {t("ploan.sooner", { time: howLong(t, r.monthsSooner) })} <b className="text-success">{t("ploan.saves", { amount: rs(r.savedPaise) })}</b>
@@ -251,7 +251,7 @@ function PayForm({ l, book, today, pay, leftPaise }: { l: RawLoan; book: BookDat
         <Input id="ln-date" type="date" value={date} max={today} min={pay ? undefined : l.asOf} onChange={(e) => setDate(e.target.value)} />
       </Field>
       {!pay && (
-        <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-medium">
+        <label className="flex min-h-11 items-center gap-2.5 text-[0.9375rem] font-medium">
           <input type="checkbox" checked={record} onChange={(e) => setRecord(e.target.checked)} className="size-5 accent-primary" /> {t("ploan.record")}
         </label>
       )}
@@ -346,7 +346,7 @@ function LoanForm({ book, today, item, leftPaise }: { book: BookData; today: str
       <Field label={t("ploan.leftNow")} htmlFor="ln-left" hint={t("ploan.leftHint")}>
         <Input id="ln-left" inputMode="decimal" value={left} onChange={(e) => setLeft(e.target.value)} placeholder="500000" />
       </Field>
-      <label className="flex min-h-11 items-center gap-2.5 text-[15px] font-medium">
+      <label className="flex min-h-11 items-center gap-2.5 text-[0.9375rem] font-medium">
         <input
           type="checkbox"
           checked={only}

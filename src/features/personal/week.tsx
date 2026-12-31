@@ -79,8 +79,8 @@ function Week() {
             <ChevronLeft />
           </button>
           <h2 className="min-w-0 text-center leading-tight" aria-live="polite">
-            {name && <span className="block text-[17px] font-extrabold">{name}</span>}
-            <span className={name ? "text-[13px] text-muted-foreground" : "text-[17px] font-extrabold"}>
+            {name && <span className="block text-[1.0625rem] font-extrabold">{name}</span>}
+            <span className={name ? "text-[13px] text-muted-foreground" : "text-[1.0625rem] font-extrabold"}>
               {formatDate(w.monday)} – {formatDate(w.sunday)}
             </span>
           </h2>

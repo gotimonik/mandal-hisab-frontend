@@ -224,6 +224,18 @@
   [data-slot="stat-value"] {
     font-variant-numeric: tabular-nums lining-nums;
   }
+  /* Phones: everything one step smaller, like a phone's own apps, so more fits on a screen. Sizes and
+     gaps are in rem, so this one number sets them for every page (design sizes = 16px, from sm up).
+     The small text sizes shrink less, to stay easy to read. Text boxes stay at 16px (ui/input,
+     ui/textarea, native-select): under that, iPhones zoom into the box when it is tapped. */
+  @media screen and (max-width: 39.99rem) {
+    html {
+      font-size: 90.625%; /* 14.5px */
+      --text-xs: 0.8276rem; /* 12px */
+      --text-sm: 0.9311rem; /* 13.5px */
+      --text-base: 1.0345rem; /* 15px */
+    }
+  }
   /* Never let the page scroll sideways (iOS widens it for any over-wide child, e.g. a <select>
      with a long option). `clip`, not `hidden`: it makes no scroll box, so sticky bars still stick. */
   @supports (overflow: clip) {
@@ -329,28 +341,31 @@ input[type="time"]::-webkit-date-and-time-value {
       scrollbar-color: color-mix(in oklch, var(--muted-foreground) 40%, transparent) transparent;
     }
   }
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-    background: transparent;
-  }
-  ::-webkit-scrollbar-track,
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    min-height: 40px;
-    border: 3px solid transparent;
-    border-radius: 9999px;
-    background: color-mix(in oklch, var(--muted-foreground) 35%, transparent) padding-box;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: color-mix(in oklch, var(--muted-foreground) 60%, transparent) padding-box;
-  }
-  /* dialogs and sheets have rounded corners: keep the thumb inside them */
-  [data-slot="dialog-content"]::-webkit-scrollbar-track,
-  [data-slot="sheet-content"]::-webkit-scrollbar-track {
-    margin-block: 18px;
+  /* with a mouse only: on phones the system's own thin bar shows while scrolling, then fades away */
+  @media (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+      background: transparent;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      min-height: 40px;
+      border: 3px solid transparent;
+      border-radius: 9999px;
+      background: color-mix(in oklch, var(--muted-foreground) 35%, transparent) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: color-mix(in oklch, var(--muted-foreground) 60%, transparent) padding-box;
+    }
+    /* dialogs and sheets have rounded corners: keep the thumb inside them */
+    [data-slot="dialog-content"]::-webkit-scrollbar-track,
+    [data-slot="sheet-content"]::-webkit-scrollbar-track {
+      margin-block: 18px;
+    }
   }
 }
 

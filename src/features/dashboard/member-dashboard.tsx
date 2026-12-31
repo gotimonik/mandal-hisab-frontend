@@ -51,7 +51,7 @@ export async function MemberDashboard({ orgId, data, org }: { orgId: string; dat
             { href: `/org/${orgId}/votes`, label: t("vote.title"), icon: <Vote />, tone: "violet" as const },
           ].map((x) => (
             <li key={x.href}>
-              <Link href={x.href} className="flex min-h-14 items-center gap-3 px-3.5 text-[15px] font-semibold active:bg-muted">
+              <Link href={x.href} className="flex min-h-14 items-center gap-3 px-3.5 text-[0.9375rem] font-semibold active:bg-muted">
                 <IconChip tone={x.tone} size="sm">
                   {x.icon}
                 </IconChip>

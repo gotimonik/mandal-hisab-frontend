@@ -170,7 +170,7 @@ function Report() {
                   <li key={m.month}>
                     <Link href={`/personal/entries?month=${m.month}`} className="flex min-h-14 items-center gap-3 px-4 py-2.5 active:bg-muted">
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold">{monthName(lang, m.month)}</span>
+                        <span className="block text-[0.9375rem] font-semibold">{monthName(lang, m.month)}</span>
                         <span className="block text-xs text-muted-foreground tabular-nums">
                           {t("ph.report.in")} <Money paise={m.incomePaise} short className="text-success" /> · {t("ph.report.out")} <Money paise={m.expensePaise} short />
                         </span>
@@ -193,7 +193,7 @@ function Report() {
           <BookText />
         </IconChip>
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold">{t("ph.passbook.title")}</span>
+          <span className="block text-[0.9375rem] font-semibold">{t("ph.passbook.title")}</span>
           <span className="block text-xs text-muted-foreground">{t("pday.passbookSub")}</span>
         </span>
         <ChevronRight className="size-4 text-muted-foreground" />
@@ -318,7 +318,7 @@ function Entries() {
           <Button type="button" variant="ghost" size="icon" aria-label={t("ph.prevMonth")} disabled={!month} onClick={() => month && pushQuery({ month: shiftMonth(month, -1), page: null })}>
             <ChevronLeft />
           </Button>
-          <h2 className="min-w-0 flex-1 truncate text-center text-[15px] font-bold">{month ? monthName(lang, month, "short") : t("ph.list.all")}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-center text-[0.9375rem] font-bold">{month ? monthName(lang, month, "short") : t("ph.list.all")}</h2>
           <Button type="button" variant="ghost" size="icon" aria-label={t("ph.nextMonth")} disabled={!month || month >= today.slice(0, 7)} onClick={() => month && pushQuery({ month: shiftMonth(month, 1) === today.slice(0, 7) ? null : shiftMonth(month, 1), page: null })}>
             <ChevronRight />
           </Button>

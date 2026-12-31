@@ -24,7 +24,7 @@ function Month({ x, t, money }: { x: ScheduleItem; t: T; money: MoneyFmt }) {
         {x.status === "paid" ? <Check /> : x.status === "overdue" ? <CircleAlert /> : <CalendarClock />}
       </IconChip>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold">{x.periodLabel}</span>
+        <span className="block text-[0.9375rem] font-semibold">{x.periodLabel}</span>
         <span className="block text-xs text-muted-foreground">{t("mine.due", { date: formatDate(x.dueDate) })}</span>
       </span>
       <span className="text-right">

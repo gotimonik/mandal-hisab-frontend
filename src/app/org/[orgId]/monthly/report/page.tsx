@@ -495,7 +495,7 @@ function DuesCard({ d, current, t, fmt }: { d: DueFigures; current: boolean; t: 
       <dl className="divide-y px-5 py-1.5">
         {lines.map((l) => (
           <div key={l.label} className="flex items-center justify-between gap-3 py-2.5">
-            <dt className="min-w-0 text-[15px]">
+            <dt className="min-w-0 text-[0.9375rem]">
               <span aria-hidden className="inline-block w-4 text-muted-foreground">
                 {l.sign}
               </span>

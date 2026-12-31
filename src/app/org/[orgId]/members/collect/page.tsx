@@ -108,7 +108,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
               <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold", AVATAR[i % AVATAR.length])}>{r.name.slice(0, 1)}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
-                  <b className="truncate text-[15px] font-semibold">{r.name}</b>
+                  <b className="truncate text-[0.9375rem] font-semibold">{r.name}</b>
                   {r.shares > 1 && <span className="shrink-0 rounded-md bg-violet-100 px-1.5 text-[12px] font-semibold text-violet-800">{t("sheet.sharesX", { n: r.shares })}</span>}
                 </span>
                 <span className="block text-[12px] text-zinc-500 tabular-nums">
@@ -138,7 +138,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
         ))}
         <li className="rounded-2xl bg-indigo-50 p-3 text-indigo-950 ring-1 ring-indigo-200">
           <div className="flex items-center justify-between gap-2">
-            <b className="text-[15px]">{t("collectSheet.total")}</b>
+            <b className="text-[0.9375rem]">{t("collectSheet.total")}</b>
             <span className="font-bold tabular-nums">{money.short(tot.totalPaise)}</span>
           </div>
           <dl className={cn("mt-2 grid gap-x-3 gap-y-2 border-t border-indigo-100 pt-2 font-semibold tabular-nums", showInst ? "grid-cols-4" : "grid-cols-3")}>
@@ -198,10 +198,10 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
                   </span>
                 </OrgLogo>
                 <div className="min-w-0">
-                  <h2 className="truncate text-[21px] leading-tight font-bold @3xl:text-[26px]" style={{ color: INK }}>
+                  <h2 className="truncate text-[1.3125rem] leading-tight font-bold @3xl:text-[1.625rem]" style={{ color: INK }}>
                     {s.mandal}
                   </h2>
-                  <p className="text-[15px] text-zinc-600">
+                  <p className="text-[0.9375rem] text-zinc-600">
                     <b className="font-semibold text-zinc-800">{t("collectSheet.forMonth", { month })}</b> · {t("collectSheet.asOf", { date })}
                   </p>
                 </div>
@@ -213,7 +213,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
             <section data-row aria-label={t("collectSheet.kpiTotal")} className="flex flex-col overflow-hidden rounded-2xl ring-1 ring-zinc-200 @2xl:flex-row">
               <div className="flex shrink-0 flex-col justify-center gap-1 px-5 py-5 text-white @2xl:w-64" style={{ backgroundImage: "linear-gradient(135deg, #4338ca 0%, #1e40af 100%)" }}>
                 <p className="text-[14px] text-white/85">{t("collectSheet.kpiTotal")}</p>
-                <p className="text-[30px] leading-tight font-extrabold tabular-nums @2xl:text-[34px]">{money.short(tot.totalPaise)}</p>
+                <p className="text-[1.875rem] leading-tight font-extrabold tabular-nums @2xl:text-[2.125rem]">{money.short(tot.totalPaise)}</p>
                 <p className="text-[13.5px] text-white/85">{t("collectSheet.forMonth", { month })}</p>
               </div>
               <div className="min-w-0 flex-1 px-4 py-3 @2xl:px-5">
@@ -303,7 +303,7 @@ export default async function CollectionSheetPage({ params, searchParams }: Page
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr data-row className="bg-indigo-50 text-[15px] font-bold text-indigo-950">
+                  <tr data-row className="bg-indigo-50 text-[0.9375rem] font-bold text-indigo-950">
                     <td className={td} />
                     <td className={cn(td, "text-left")}>{t("collectSheet.total")}</td>
                     <td className={cn(td, "tabular-nums")}>{money.short(tot.haptaPaise)}</td>

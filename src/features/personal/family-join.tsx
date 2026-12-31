@@ -29,7 +29,7 @@ export function FamilyJoin({ code, preview, failed }: { code: string; preview: F
         <span className="flex size-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25">
           <House className="size-7" />
         </span>
-        {preview && <p className="text-[15px] text-white/85">{t("fam.joinTitle", { name: preview.owner })}</p>}
+        {preview && <p className="text-[0.9375rem] text-white/85">{t("fam.joinTitle", { name: preview.owner })}</p>}
         <h1 className="text-2xl font-extrabold tracking-tight">{preview?.name ?? t("fresh.family")}</h1>
         {preview && <p className="text-sm text-white/80">{t("fam.joinPeople", { n: preview.people })}</p>}
       </div>
@@ -37,7 +37,7 @@ export function FamilyJoin({ code, preview, failed }: { code: string; preview: F
         <FormError message={error ?? failed ?? (preview ? null : t("fam.ended"))} />
         {preview ? (
           <>
-            <ul className="flex flex-col gap-3 text-[15px] [&_li]:flex [&_li]:items-start [&_li]:gap-3 [&_svg]:mt-0.5 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-primary">
+            <ul className="flex flex-col gap-3 text-[0.9375rem] [&_li]:flex [&_li]:items-start [&_li]:gap-3 [&_svg]:mt-0.5 [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-primary">
               <li><Eye /> {t("fam.join1")}</li>
               <li><PencilLine /> {t("fam.join2")}</li>
               <li><Lock /> {t("fam.join3")}</li>

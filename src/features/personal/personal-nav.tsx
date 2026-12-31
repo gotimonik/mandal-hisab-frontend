@@ -61,7 +61,7 @@ function TopTabs() {
   const path = usePathname();
   const label = (key: string) => pageName(t, key);
   const inMore = MORE_LINKS.find((l) => isActive(path, l.href));
-  const item = "flex h-10 items-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold transition-colors [&_svg]:size-[18px]";
+  const item = "flex h-10 items-center gap-2 rounded-xl px-3.5 text-[0.9375rem] font-semibold transition-colors [&_svg]:size-[1.125rem]";
   return (
     <nav aria-label={t("ph.title")} className="mb-3 hidden min-w-0 items-center gap-1 rounded-2xl bg-card p-1 ring-1 ring-border lg:flex">
       {MAIN_TABS.map((k) => SECTIONS.find((s) => s.key === k)!).map((s) => {
@@ -91,8 +91,8 @@ function TopTabs() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-64 p-1.5">
           {MORE_LINKS.map((l) => (
-            <DropdownMenuItem key={l.href} render={<Link href={l.href} />} className={cn("h-11 gap-3 rounded-lg px-2.5 text-[15px] font-medium", isActive(path, l.href) && "bg-accent font-semibold")}>
-              <l.icon className="size-[18px]! text-muted-foreground" />
+            <DropdownMenuItem key={l.href} render={<Link href={l.href} />} className={cn("h-11 gap-3 rounded-lg px-2.5 text-[0.9375rem] font-medium", isActive(path, l.href) && "bg-accent font-semibold")}>
+              <l.icon className="size-[1.125rem]! text-muted-foreground" />
               {label(l.key)}
             </DropdownMenuItem>
           ))}
@@ -169,14 +169,14 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
   return (
     <>
       <div data-bottom-bar className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <nav aria-label={t("ph.title")} className="mx-auto grid h-[72px] max-w-md grid-cols-5 items-end px-1 pb-1">
+        <nav aria-label={t("ph.title")} className="mx-auto grid h-[4.5rem] max-w-md grid-cols-5 items-end px-1 pb-1">
           {tab("/personal", t("ph.short.home"), Home)}
           {tab("/personal/entries", t("ph.short.entries"), ListOrdered)}
           <div className="flex h-full items-start justify-center">
             <button type="button" onClick={() => {
                 setDefaults(undefined);
                 setEntryType("expense");
-              }} aria-label={t("ph.addEntry")} aria-haspopup="dialog" className="-mt-6 flex size-[60px] items-center justify-center rounded-[20px] bg-hero text-gold shadow-lg shadow-indigo-950/35 ring-4 ring-card [&_svg]:text-gold transition-transform active:scale-95">
+              }} aria-label={t("ph.addEntry")} aria-haspopup="dialog" className="-mt-6 flex size-[3.75rem] items-center justify-center rounded-[20px] bg-hero text-gold shadow-lg shadow-indigo-950/35 ring-4 ring-card [&_svg]:text-gold transition-transform active:scale-95">
               <Plus className="size-8" strokeWidth={2.5} />
             </button>
           </div>
@@ -204,7 +204,7 @@ export function BottomBar({ book, user }: { book: Book; user?: AccountUser }) {
               { href: "/my-mandals", icon: <Layers />, title: t("ph.myMandals.title"), sub: t("ph.more.mandalsHint"), tone: "sky" as const },
             ].map((x) => (
               <Link key={x.href} href={x.href} onClick={close} className={cn(card, "flex min-w-0 items-center gap-2.5 p-3 active:bg-muted")}>
-                <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-[18px]", TONE_CHIP[x.tone])}>{x.icon}</span>
+                <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-[1.125rem]", TONE_CHIP[x.tone])}>{x.icon}</span>
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-sm leading-tight font-semibold">{x.title}</span>
                   {x.sub && <span className="line-clamp-2 text-[11px] leading-tight text-muted-foreground">{x.sub}</span>}

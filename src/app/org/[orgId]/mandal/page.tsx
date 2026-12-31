@@ -70,7 +70,7 @@ export default async function MandalPage({ params }: PageProps<"/org/[orgId]/man
         <SectionTitle>{t("mine.contact")}</SectionTitle>
         <div className={`${card} divide-y text-sm`}>
           {org.contactPhone ? (
-            <a href={`tel:${org.contactPhone.replace(/[^\d+]/g, "")}`} className="flex min-h-14 items-center gap-3 px-4 text-[15px] font-semibold text-primary active:bg-muted">
+            <a href={`tel:${org.contactPhone.replace(/[^\d+]/g, "")}`} className="flex min-h-14 items-center gap-3 px-4 text-[0.9375rem] font-semibold text-primary active:bg-muted">
               <Phone className="size-5" /> <span className="flex-1">{t("mine.call")}</span> <span className="tabular-nums">{org.contactPhone}</span>
             </a>
           ) : (

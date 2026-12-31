@@ -403,7 +403,7 @@ export default async function DashboardPage({ params }: PageProps<"/org/[orgId]"
         <Link href={`${base}/settings/import`} className="mb-4 flex items-center gap-3 rounded-2xl bg-emerald-500/10 p-4 text-sm ring-2 ring-emerald-500/30">
           <History className="size-6 shrink-0 text-emerald-700 dark:text-emerald-300" />
           <span className="min-w-0 flex-1">
-            <b className="text-[15px]">{tr("dash.runningTitle")}</b>
+            <b className="text-[0.9375rem]">{tr("dash.runningTitle")}</b>
             <span className="block text-xs text-muted-foreground">{tr("dash.runningSub")}</span>
           </span>
           <span className={buttonVariants({ size: "sm" })}>

@@ -25,7 +25,7 @@ export function CopyMandalButton({ orgId, name, className }: { orgId: string; na
   const label = t("copyM.button", { name });
   return (
     <>
-      <button type="button" aria-haspopup="dialog" aria-label={label} title={label} onClick={() => setOpen(true)} className={cn("flex size-10 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:size-[18px]", className)}>
+      <button type="button" aria-haspopup="dialog" aria-label={label} title={label} onClick={() => setOpen(true)} className={cn("flex size-10 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:size-[1.125rem]", className)}>
         <Copy />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

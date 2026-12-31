@@ -312,7 +312,7 @@ function GuestBanner() {
     <div className="bg-hero no-print mb-4 flex flex-col gap-3 rounded-2xl p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-4">
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 text-gold">
-          <Smartphone className="size-[18px]" />
+          <Smartphone className="size-[1.125rem]" />
         </span>
         <p className="min-w-0 flex-1 text-sm text-white/75">
           <b className="block font-semibold text-white">{t("phGuest.title")}</b>

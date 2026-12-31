@@ -48,7 +48,7 @@ export function MonthSwitcher({ month, label, base, prev, next }: { month: strin
       <Link href={`${base}?month=${prev}`} aria-label={t("monthly.prevMonth")} className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "rounded-xl")}>
         <ChevronLeft />
       </Link>
-      <label className="relative flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-[15px] font-bold hover:bg-muted">
+      <label className="relative flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-[0.9375rem] font-bold hover:bg-muted">
         <CalendarDays className="size-4 text-primary" />
         {label}
         <input

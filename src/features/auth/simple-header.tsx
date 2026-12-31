@@ -26,7 +26,7 @@ export function SimpleHeader({ account }: { account?: ReactNode }) {
       <div className="flex min-w-0 items-center gap-1">
       <BackButton swipe className="-ml-2" />
       {title && (
-        <span aria-hidden className="truncate text-[17px] font-bold lg:hidden">
+        <span aria-hidden className="truncate text-[1.0625rem] font-bold lg:hidden">
           {title}
         </span>
       )}

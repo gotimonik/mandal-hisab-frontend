@@ -28,7 +28,7 @@ export function PinButton({ orgId, name, pinned, className }: { orgId: string; n
           router.refresh();
         })
       }
-      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:size-[18px]", className)}
+      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full transition-colors [&_svg]:size-[1.125rem]", className)}
     >
       {pending ? <Loader2 className="animate-spin" /> : <Pin className={cn(pinned && "fill-current")} />}
     </button>

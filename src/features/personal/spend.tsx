@@ -47,7 +47,7 @@ function Spend() {
       <PageHeader title={t("safe.title")} description={t("safe.desc")} />
       {book.family ? (
         <Card>
-          <p className="text-[15px]">{t("safe.notFamily")}</p>
+          <p className="text-[0.9375rem]">{t("safe.notFamily")}</p>
         </Card>
       ) : !plan ? (
         <SpendSetup />
@@ -60,7 +60,7 @@ function Spend() {
           <Sums plan={plan} />
           <BalanceCheck wallets={live} bookId={book.bookId} />
           <Card>
-            <label htmlFor="salary-day" className="block text-[17px] font-extrabold">
+            <label htmlFor="salary-day" className="block text-[1.0625rem] font-extrabold">
               {t("safe.when")}
             </label>
             <p className="mt-1 mb-3 text-sm text-muted-foreground">{t("safe.whenHint")}</p>
@@ -79,8 +79,8 @@ export function SpendNumber({ plan }: { plan: SpendPlan }) {
   const none = plan.allowancePaise === 0;
   return (
     <>
-      <p className="text-[15px] text-white/80">{t(over && !none ? "safe.over" : "safe.title")}</p>
-      <Money paise={over ? (none ? 0 : -plan.leftPaise) : plan.leftPaise} short className="block text-[40px] leading-tight font-extrabold" />
+      <p className="text-[0.9375rem] text-white/80">{t(over && !none ? "safe.over" : "safe.title")}</p>
+      <Money paise={over ? (none ? 0 : -plan.leftPaise) : plan.leftPaise} short className="block text-[2.5rem] leading-tight font-extrabold" />
       <p className="mt-1 text-sm text-white/80">
         {none && plan.havePaise <= 0 && plan.keptPaise === 0
           ? t("safe.noMoney")
@@ -112,7 +112,7 @@ export function Alerts({ plan, className }: { plan: SpendPlan; className?: strin
       {plan.salaryMissing && (
         <Link href="/personal?add=income" className="flex min-h-14 items-center gap-3 rounded-[20px] bg-card px-4 py-3 ring-1 ring-border active:bg-muted">
           <HandCoins className="size-5 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1 text-[15px] font-semibold">{t("safe.salaryAsk")}</span>
+          <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold">{t("safe.salaryAsk")}</span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
         </Link>
       )}
@@ -124,7 +124,7 @@ const KIND_ICON: Record<Kept["kind"], typeof House> = { bill: ReceiptText, hapta
 
 function Sums({ plan }: { plan: SpendPlan }) {
   const t = useT();
-  const line = "flex items-baseline justify-between gap-3 text-[15px]";
+  const line = "flex items-baseline justify-between gap-3 text-[0.9375rem]";
   return (
     <Card>
       <SectionTitle>{t("safe.how")}</SectionTitle>
@@ -226,7 +226,7 @@ export function SpendSetup({ compact = false }: { compact?: boolean }) {
   const t = useT();
   return (
     <section className={cn("rounded-[20px] bg-card p-4 ring-1 ring-border", compact && "mb-3")}>
-      <h2 className="text-[17px] font-extrabold">{t("safe.setTitle")}</h2>
+      <h2 className="text-[1.0625rem] font-extrabold">{t("safe.setTitle")}</h2>
       <p className="mt-1 mb-3 text-sm text-muted-foreground">{t("safe.setDesc")}</p>
       <label htmlFor="salary-day" className="mb-1.5 block text-sm font-semibold">
         {t("safe.when")}
@@ -276,7 +276,7 @@ export function CashAsk({ wallets, bookId }: { wallets: PWalletWithBalance[]; bo
   if (!cash || (!due && !below)) return null;
   return (
     <section className="mb-3 rounded-[20px] bg-card p-4 ring-1 ring-border">
-      <p className="text-[15px] font-semibold">{t(below ? "safe.belowAsk" : "safe.stillAsk", { name: walletName(t, cash), amount: rs(cash.balancePaise) })}</p>
+      <p className="text-[0.9375rem] font-semibold">{t(below ? "safe.belowAsk" : "safe.stillAsk", { name: walletName(t, cash), amount: rs(cash.balancePaise) })}</p>
       <div className={cn("mt-3 grid gap-2", !below && "grid-cols-2")}>
         {!below && (
           <Button variant="outline" size="lg" onClick={() => markChecked(bookId)}>

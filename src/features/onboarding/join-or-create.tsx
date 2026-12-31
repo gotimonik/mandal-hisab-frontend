@@ -26,11 +26,11 @@ export function JoinOrCreate({ initial, code }: { initial?: Tab; code?: string }
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5">
-        <button type="button" aria-haspopup="dialog" onClick={() => show("create")} className={cn(buttonVariants(), "h-12 min-w-0 rounded-2xl px-2 text-[15px] font-semibold md:h-12")}>
+        <button type="button" aria-haspopup="dialog" onClick={() => show("create")} className={cn(buttonVariants(), "h-12 min-w-0 rounded-2xl px-2 text-[0.9375rem] font-semibold md:h-12")}>
           <Plus className="size-5" /> <span className="truncate">{t("onb.tabCreate")}</span>
         </button>
-        <button type="button" aria-haspopup="dialog" onClick={() => show("join")} className={cn(buttonVariants({ variant: "outline" }), "h-12 min-w-0 rounded-2xl px-2 text-[15px] font-semibold text-primary md:h-12")}>
-          <Search className="size-[18px]" /> <span className="truncate">{t("onb.tabJoin")}</span>
+        <button type="button" aria-haspopup="dialog" onClick={() => show("join")} className={cn(buttonVariants({ variant: "outline" }), "h-12 min-w-0 rounded-2xl px-2 text-[0.9375rem] font-semibold text-primary md:h-12")}>
+          <Search className="size-[1.125rem]" /> <span className="truncate">{t("onb.tabJoin")}</span>
         </button>
       </div>
       <Dialog

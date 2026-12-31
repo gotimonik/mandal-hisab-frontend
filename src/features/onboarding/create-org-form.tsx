@@ -55,7 +55,7 @@ const DURATION_KEY: Record<string, Key> = { "": "onb.dur.none", "12": "onb.dur.y
 function Section({ icon, tone, title, children }: { icon: React.ReactNode; tone: Tone; title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 rounded-2xl bg-muted/40 p-4 ring-1 ring-foreground/[0.05]">
-      <h3 className="flex items-center gap-2.5 text-[15px] font-bold">
+      <h3 className="flex items-center gap-2.5 text-[0.9375rem] font-bold">
         <IconChip tone={tone} size="sm">
           {icon}
         </IconChip>
@@ -72,7 +72,7 @@ function KindCard({ icon, tone, title, desc, onClick }: { icon: React.ReactNode;
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl bg-muted/40 p-4 text-left ring-1 ring-foreground/[0.06] transition-colors hover:bg-muted hover:ring-primary/30 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none">
       <IconChip tone={tone}>{icon}</IconChip>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold">{title}</span>
+        <span className="block text-[0.9375rem] font-bold">{title}</span>
         <span className="block text-sm text-muted-foreground">{desc}</span>
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
@@ -113,7 +113,7 @@ export function CreateOrgForm() {
   if (!chosen) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-[15px] font-semibold">{t("onb.kindQ")}</p>
+        <p className="text-[0.9375rem] font-semibold">{t("onb.kindQ")}</p>
         <KindCard icon={<Sparkles />} tone="indigo" title={t("onb.kindNew")} desc={t("onb.kindNewDesc")} onClick={() => pick("new")} />
         <KindCard icon={<BookOpenCheck />} tone="emerald" title={t("onb.kindRunning")} desc={t("onb.kindRunningDesc")} onClick={() => pick("running")} />
       </div>
@@ -222,7 +222,7 @@ export function CreateOrgForm() {
             <MapPin />
           </IconChip>
           <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-bold">{t("onb.secMore")}</span>
+            <span className="block text-[0.9375rem] font-bold">{t("onb.secMore")}</span>
             <span className="block text-xs text-muted-foreground">{t("onb.secMoreHint")}</span>
           </span>
           <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />

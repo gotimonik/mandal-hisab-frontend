@@ -98,8 +98,8 @@ function ListView({ book, today, entryIds }: { book: BookData; today: string; en
       ) : (
         <>
           <div className="bg-hero mb-4 rounded-[20px] p-5">
-            <p className="text-[15px] text-white/80">{t("ph.hh.monthSoFar", { month: monthName(lang, month) })}</p>
-            <Money paise={soFar} className="text-[30px] leading-tight font-extrabold" />
+            <p className="text-[0.9375rem] text-white/80">{t("ph.hh.monthSoFar", { month: monthName(lang, month) })}</p>
+            <Money paise={soFar} className="text-[1.875rem] leading-tight font-extrabold" />
           </div>
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {active.map((h) => {
@@ -113,7 +113,7 @@ function ListView({ book, today, entryIds }: { book: BookData; today: string; en
                     <div className="flex items-center gap-3">
                       <HhIcon kind={h.kind} size="md" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[17px] font-bold">{h.name}</span>
+                        <span className="block truncate text-[1.0625rem] font-bold">{h.name}</span>
                         <span className="block truncate text-sm text-muted-foreground">{usualLine(t, h)}</span>
                       </span>
                       <span className="shrink-0 text-right">
@@ -269,7 +269,7 @@ function ItemView({ h, book, month, today, entryIds }: { h: RawHousehold; book: 
                 onClick={() => setDay(date)}
                 aria-label={`${formatDate(date)}: ${fmtQty(q)} ${unitName(t, h.unit)}`}
                 className={cn(
-                  "flex h-12 flex-col items-center justify-center rounded-xl text-[15px] ring-1 ring-border transition-colors sm:h-14",
+                  "flex h-12 flex-col items-center justify-center rounded-xl text-[0.9375rem] ring-1 ring-border transition-colors sm:h-14",
                   before ? "opacity-30" : "hover:bg-muted active:scale-95",
                   future && !set && "opacity-60",
                   date === today && "ring-2 ring-primary",

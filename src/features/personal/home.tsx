@@ -195,11 +195,11 @@ function Home() {
       {/* phones start with the money: reminders due show below it, and all of them are under More */}
       <header className="mb-4 flex items-center justify-between gap-3 max-lg:sr-only">
         <div className="min-w-0">
-          <p className="text-[15px] text-muted-foreground">{t("ph.home.hello")}</p>
-          <h1 className="truncate text-[26px] leading-tight font-extrabold tracking-tight">{t("ph.home.title")}</h1>
+          <p className="text-[0.9375rem] text-muted-foreground">{t("ph.home.hello")}</p>
+          <h1 className="truncate text-[1.625rem] leading-tight font-extrabold tracking-tight">{t("ph.home.title")}</h1>
         </div>
         <Link href="/personal/reminders" aria-label={due ? t("ph.home.remindersN", { n: due }) : t("ph.tabs.reminders")} className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl bg-card ring-1 ring-border">
-          <Bell className="size-[22px]" />
+          <Bell className="size-[1.375rem]" />
           {due > 0 && <span className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-destructive text-[11px] font-bold text-white">{due}</span>}
         </Link>
       </header>
@@ -216,8 +216,8 @@ function Home() {
           </Link>
         ) : (
           <>
-        <p className="text-[15px] text-white/80">{family ? t("fam.spentIn", { month: monthName(lang, o.month) }) : t("ph.home.have")}</p>
-        <Money paise={family ? m.expensePaise : o.totalBalancePaise} short className="text-[40px] leading-none font-extrabold" />
+        <p className="text-[0.9375rem] text-white/80">{family ? t("fam.spentIn", { month: monthName(lang, o.month) }) : t("ph.home.have")}</p>
+        <Money paise={family ? m.expensePaise : o.totalBalancePaise} short className="text-[2.5rem] leading-none font-extrabold" />
           </>
         )}
         <div className={cn("flex flex-wrap gap-2 text-sm", family && o.totalBalancePaise <= 0 && "hidden")}>
@@ -264,7 +264,7 @@ function Home() {
           </span>
           {perDay > 0 && !plan && (
             <span className="shrink-0 rounded-2xl bg-emerald-500/10 px-3 py-2 text-right text-emerald-800">
-              <b className="block text-[15px] tabular-nums">{t("pday.todayCan", { amount: formatINR(perDay, { decimals: false }) })}</b>
+              <b className="block text-[0.9375rem] tabular-nums">{t("pday.todayCan", { amount: formatINR(perDay, { decimals: false }) })}</b>
               <span className="block text-xs">{t("pday.todayCanSub")}</span>
             </span>
           )}
@@ -273,7 +273,7 @@ function Home() {
         {week.spentPaise > 0 && (
           <Link href="/personal/week" className="mx-4 flex min-h-12 items-center gap-3 border-t border-border text-sm active:opacity-70">
             <span className="min-w-0 flex-1 font-semibold text-muted-foreground">{t("pweek.this")}</span>
-            <Money paise={week.spentPaise} short className="text-[15px] font-extrabold" />
+            <Money paise={week.spentPaise} short className="text-[0.9375rem] font-extrabold" />
             <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
           </Link>
         )}
@@ -307,7 +307,7 @@ function Home() {
           <button type="button" onClick={() => goMonth(-1)} aria-label={t("ph.prevMonth")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
             <ChevronLeft />
           </button>
-          <h2 className="text-[17px] font-extrabold">{monthName(lang, o.month)}</h2>
+          <h2 className="text-[1.0625rem] font-extrabold">{monthName(lang, o.month)}</h2>
           {!isThisMonth && (
             <button type="button" onClick={() => goMonth(1)} aria-label={t("ph.nextMonth")} className={buttonVariants({ variant: "ghost", size: "icon" })}>
               <ChevronRight />
@@ -323,7 +323,7 @@ function Home() {
           ].map((x) => (
             <Link key={x.label} href={x.href} className="min-w-0 px-2 py-1 first:pl-0 last:pr-0 active:opacity-70">
               <span className="block text-[13px] text-muted-foreground">{x.label}</span>
-              <Money paise={Math.round(x.paise / 100) * 100} short className={cn("text-[17px] font-extrabold tracking-tight min-[380px]:text-lg", x.cls)} />
+              <Money paise={Math.round(x.paise / 100) * 100} short className={cn("text-[1.0625rem] font-extrabold tracking-tight min-[380px]:text-lg", x.cls)} />
             </Link>
           ))}
         </div>
@@ -341,7 +341,7 @@ function Home() {
           </Link>
         ) : isJoined(family, s.user) ? null : (
           <Link href="/personal/budgets" className="mt-3 -mb-1.5 flex min-h-11 items-center gap-2 border-t border-border pt-1.5 text-sm font-semibold text-primary">
-            <Target className="size-[18px]" /> {t("ph.budget.setOne")}
+            <Target className="size-[1.125rem]" /> {t("ph.budget.setOne")}
             <ChevronRight className="ms-auto size-5 text-muted-foreground" />
           </Link>
         )}
@@ -360,14 +360,14 @@ function Home() {
         <section className="mb-4 grid grid-cols-2 gap-2.5">
           {(ud.getPaise > 0 || ud.givePaise > 0) && (
             <Link href="/personal/udhar" className="flex flex-col gap-1 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99] only:col-span-2">
-              <span className="text-[15px] font-bold">{t("ph.tabs.udhar")}</span>
+              <span className="text-[0.9375rem] font-bold">{t("ph.tabs.udhar")}</span>
               {ud.getPaise > 0 && <span className="text-[13px] text-muted-foreground">{t("ph.home.willGet")} <Money paise={ud.getPaise} short className="block text-xl font-extrabold text-[#0e6b4a]" /></span>}
               {ud.givePaise > 0 && <span className="text-[13px] text-muted-foreground">{t("ph.home.willGive")} <Money paise={ud.givePaise} short className={cn("font-extrabold text-destructive", ud.getPaise > 0 ? "" : "block text-xl")} /></span>}
             </Link>
           )}
           {hhSoFar !== null && (
             <Link href="/personal/household" className="flex flex-col gap-1 rounded-[20px] bg-card p-4 ring-1 ring-border active:scale-[0.99] only:col-span-2">
-              <span className="text-[15px] font-bold">{t("ph.tabs.household")}</span>
+              <span className="text-[0.9375rem] font-bold">{t("ph.tabs.household")}</span>
               <span className="text-[13px] text-muted-foreground">{t("ph.home.hhSub")}</span>
               <Money paise={hhSoFar} short className="text-xl font-extrabold" />
               <span className="text-[13px] text-muted-foreground">{t("ph.hh.soFar")}</span>
@@ -458,7 +458,7 @@ function Home() {
           <IconChip tone="violet" size="sm">
             <Building2 />
           </IconChip>
-          <span className="min-w-0 flex-1 text-[15px]">
+          <span className="min-w-0 flex-1 text-[0.9375rem]">
             <b>{t("ph.mandal.nudgeTitle")}</b>
             <span className="block text-sm text-muted-foreground">{t("ph.mandal.nudgeDesc")}</span>
           </span>
@@ -535,7 +535,7 @@ function VoiceQuickAdd({ book }: { book: Book }) {
           <Mic className="size-5" />
         </span>
         <span className="min-w-0">
-          <span className="block text-[15px] font-bold">{t("ph.home.sayIt")}</span>
+          <span className="block text-[0.9375rem] font-bold">{t("ph.home.sayIt")}</span>
           <span className="block truncate text-[13px] text-white/80">{t(englishOnly ? "ph.home.sayItSubEn" : "ph.home.sayItSub")}</span>
         </span>
       </button>

@@ -69,7 +69,7 @@ export function StepBody({ step, r, next, text, opens }: { step: MonthRoutine["s
         {step.state === "done" ? <Check strokeWidth={3} /> : step.state === "later" ? <Clock /> : ICON[step.key]}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn("block text-[15px] leading-snug", step.state === "later" ? "font-medium text-muted-foreground" : "font-semibold")}>{text.title}</span>
+        <span className={cn("block text-[0.9375rem] leading-snug", step.state === "later" ? "font-medium text-muted-foreground" : "font-semibold")}>{text.title}</span>
         {text.sub && <span className={cn("block text-[13px] leading-snug", text.warn ? "font-medium text-destructive" : "text-muted-foreground")}>{text.sub}</span>}
         {step.key === "collect" && step.state !== "done" && r.collect.asked > 0 && (
           <span aria-hidden className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted">
@@ -103,7 +103,7 @@ export async function RoutineCard({ orgId, money }: { orgId: string; money: Mone
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] text-muted-foreground">{t("routine.card", { month: monthName(lang, r.month) })}</span>
-        <span className="block text-[15px] leading-snug font-bold">{text.title}</span>
+        <span className="block text-[0.9375rem] leading-snug font-bold">{text.title}</span>
         {text.sub && <span className={cn("block truncate text-[13px]", text.warn ? "text-destructive" : "text-muted-foreground")}>{text.sub}</span>}
       </span>
       <ChevronRight className="size-5 shrink-0 text-muted-foreground" />

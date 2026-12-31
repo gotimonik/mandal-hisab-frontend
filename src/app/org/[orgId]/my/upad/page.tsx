@@ -203,7 +203,7 @@ export default async function MyUpadPage({ params, searchParams }: PageProps<"/o
           </Rows>
         </section>
       )}
-      <Link href={`/org/${orgId}/tools/upad-calculator`} className="mt-5 flex min-h-12 items-center gap-3 rounded-2xl bg-card px-3.5 text-[15px] font-semibold text-primary shadow-card ring-1 ring-foreground/[0.06] active:bg-muted">
+      <Link href={`/org/${orgId}/tools/upad-calculator`} className="mt-5 flex min-h-12 items-center gap-3 rounded-2xl bg-card px-3.5 text-[0.9375rem] font-semibold text-primary shadow-card ring-1 ring-foreground/[0.06] active:bg-muted">
         <Calculator className="size-5" /> <span className="flex-1">{t("mine.tCalc")}</span> <ChevronRight className="size-5 text-muted-foreground" />
       </Link>
     </MyFrame>

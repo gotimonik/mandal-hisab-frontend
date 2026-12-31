@@ -33,7 +33,7 @@ export function FullHisab({ children }: { children: ReactNode }) {
   };
   return (
     <>
-      <button type="button" onClick={toggle} aria-expanded={open} aria-controls="full-hisab" className="no-print mt-4 flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-card text-[15px] font-semibold text-primary shadow-card ring-1 ring-foreground/[0.06] active:bg-muted lg:hidden">
+      <button type="button" onClick={toggle} aria-expanded={open} aria-controls="full-hisab" className="no-print mt-4 flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-card text-[0.9375rem] font-semibold text-primary shadow-card ring-1 ring-foreground/[0.06] active:bg-muted lg:hidden">
         {open ? t("go.lessHisab") : t("go.fullHisab")}
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
       </button>

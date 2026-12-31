@@ -76,9 +76,9 @@ function Switcher({ list, t }: { list: BookList; t: ReturnType<typeof useT> }) {
       {/* phones: with a single book there is nothing to switch, so the page starts with the money (a second book is under More › Books) */}
       <div className={cn("no-print mb-3 flex items-center gap-2", list.books.length === 1 && "max-lg:hidden")}>
         <DropdownMenu>
-          <DropdownMenuTrigger aria-label={t("ph.books.switch")} className="flex h-12 max-w-full shrink-0 items-center gap-2.5 rounded-2xl bg-card p-1 pr-3.5 text-[15px] ring-1 ring-border transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
+          <DropdownMenuTrigger aria-label={t("ph.books.switch")} className="flex h-12 max-w-full shrink-0 items-center gap-2.5 rounded-2xl bg-card p-1 pr-3.5 text-[0.9375rem] ring-1 ring-border transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-              {pending ? <Loader2 className="size-[18px] animate-spin" /> : active.shared ? <UsersRound className="size-[18px]" /> : <BookOpen className="size-[18px]" />}
+              {pending ? <Loader2 className="size-[1.125rem] animate-spin" /> : active.shared ? <UsersRound className="size-[1.125rem]" /> : <BookOpen className="size-[1.125rem]" />}
             </span>
             <span className="truncate font-semibold">{bookName(t, active)}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
