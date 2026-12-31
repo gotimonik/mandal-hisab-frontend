@@ -16,6 +16,7 @@ import { SocialSignIn } from "./social-sign-in";
 import { AuthSwitch, PasswordInput } from "./auth-switch";
 import { LoginSchema } from "./schemas";
 import { useT } from "@/i18n/client";
+import { useReady } from "@/lib/use-ready";
 import { track } from "@/lib/analytics";
 
 import { GuestStartCard, useGuestData } from "@/features/personal/guest-start";
@@ -23,6 +24,7 @@ import { GuestStartCard, useGuestData } from "@/features/personal/guest-start";
 export function LoginForm() {
   const router = useRouter();
   const t = useT();
+  const ready = useReady();
   const sp = useSearchParams();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +83,7 @@ export function LoginForm() {
         </>
       }
     >
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         <AuthSwitch current="signin" next={next} />
         {joining && !justVerified && (
           <p role="note" className="flex items-start gap-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-sky-900 dark:text-sky-100">
@@ -116,13 +118,13 @@ export function LoginForm() {
         <Field label={t("auth.password")} htmlFor="password" error={form.formState.errors.password?.message}>
           <PasswordInput id="password" autoComplete="current-password" aria-invalid={!!form.formState.errors.password} {...form.register("password")} />
         </Field>
-        <Button type="submit" disabled={pending} size="lg">
+        <Button type="submit" disabled={!ready || pending} size="lg">
           {pending && <Loader2 className="animate-spin" />} {t("auth.signIn")}
         </Button>
         <Link href="/forgot-password" className="mx-auto inline-flex min-h-8 items-center px-2 text-center text-sm text-muted-foreground hover:underline">
           {t("auth.forgot")}
         </Link>
-        {!guestData && !next && <GuestStartCard className="mt-1" />}
+        {!sp.get("next") && <GuestStartCard className="mt-1" />}
       </form>
     </AuthCard>
   );

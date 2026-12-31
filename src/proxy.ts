@@ -35,7 +35,8 @@ function route(request: NextRequest) {
   const hasSession = request.cookies.has("mh_session");
 
   if (isWebOnlyPath(pathname) && (request.headers.get("user-agent") ?? "").includes(NATIVE_APP_UA)) {
-    return NextResponse.redirect(new URL(hasSession ? APP_START : "/login", request.url));
+    // (using Personal Hisab without an account: the app opens there again)
+    return NextResponse.redirect(new URL(hasSession ? APP_START : request.cookies.has(GUEST_COOKIE) ? "/personal" : "/login", request.url));
   }
 
   if (SIGNED_OUT_ONLY.includes(pathname)) {
@@ -48,6 +49,16 @@ function route(request: NextRequest) {
     }
     if (hasSession) return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get("next")) ?? APP_START, request.url));
     return NextResponse.next();
+  }
+
+  // "Use Personal Hisab without an account", tapped before the page's code had loaded
+  // (features/personal/guest-start.tsx does the same on the device): the pass, then the page
+  if (pathname === "/personal" && request.nextUrl.searchParams.get("guest") === "1") {
+    const clean = request.nextUrl.clone();
+    clean.searchParams.delete("guest");
+    const res = NextResponse.redirect(clean);
+    if (!hasSession) res.cookies.set(GUEST_COOKIE, "1", { secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+    return res;
   }
 
   // a Personal Hisab link for a particular book (e.g. a reminder from "Office"): switch this

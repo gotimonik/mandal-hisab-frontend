@@ -9,6 +9,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Check, KeyRound } from "lucide-react";
 import { SubmitButton } from "@/components/app/form-bits";
+import { useReady } from "@/lib/use-ready";
 import { Input } from "@/components/ui/input";
 import { Field, FormError } from "@/components/app/field";
 import { useApiSubmit } from "@/components/app/use-api-form";
@@ -42,12 +43,14 @@ const PwSchema = z.object({ currentPassword: z.string().min(1, "Required"), newP
 export function PasswordForm() {
   const router = useRouter();
   const t = useT();
+  const ready = useReady();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const form = useForm<z.infer<typeof PwSchema>>({ resolver: zodResolver(PwSchema), defaultValues: { currentPassword: "", newPassword: "", confirm: "" } });
   const e = form.formState.errors;
   return (
     <form
+      method="post"
       noValidate
       className="flex flex-col gap-3"
       onSubmit={form.handleSubmit((v) =>
@@ -69,7 +72,7 @@ export function PasswordForm() {
       <Field label={t("setx.acc.pwConfirm")} htmlFor="pw-conf" error={e.confirm?.message}>
         <Input id="pw-conf" type="password" autoComplete="new-password" {...form.register("confirm")} />
       </Field>
-      <SubmitButton page pending={pending} icon={<KeyRound />}>
+      <SubmitButton page pending={pending} disabled={!ready} icon={<KeyRound />}>
         {t("setx.acc.pwButton")}
       </SubmitButton>
     </form>

@@ -17,11 +17,13 @@ import { useGuestData } from "@/features/personal/guest-start";
 import { AuthSwitch, PasswordInput } from "./auth-switch";
 import { RegisterSchema } from "./schemas";
 import { useT } from "@/i18n/client";
+import { useReady } from "@/lib/use-ready";
 import { track } from "@/lib/analytics";
 
 export function RegisterForm() {
   const router = useRouter();
   const t = useT();
+  const ready = useReady();
   const sp = useSearchParams();
   // a hisab made on this phone without an account: after signing up, open Personal Hisab so it moves across
   const guestData = useGuestData();
@@ -80,7 +82,7 @@ export function RegisterForm() {
         </>
       }
     >
-      <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
         {!invited && <AuthSwitch current="signup" next={next} />}
         {!invited && (
           <ul className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -116,7 +118,7 @@ export function RegisterForm() {
             <Field label={t("auth.password")} htmlFor="password" error={e.password?.message} hint={t("auth.passwordHint")}>
               <PasswordInput id="password" autoComplete="new-password" aria-invalid={!!e.password} {...form.register("password")} />
             </Field>
-            <Button type="submit" disabled={pending} size="lg">
+            <Button type="submit" disabled={!ready || pending} size="lg">
               {pending && <Loader2 className="animate-spin" />} {t("auth.createAccountBtn")}
             </Button>
           </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/i18n/client";
+import { useReady } from "@/lib/use-ready";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -20,6 +21,7 @@ const Schema = z.object({ password, confirm: z.string() }).refine((v) => v.passw
 
 export function ResetForm() {
   const t = useT();
+  const ready = useReady();
   const token = useSearchParams().get("token") ?? "";
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
@@ -43,7 +45,7 @@ export function ResetForm() {
           </Link>
         </p>
       ) : (
-        <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <form method="post" onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
           <FormError message={error} />
           <Field label={t("misc.auth.newPw")} htmlFor="password" error={form.formState.errors.password?.message}>
             <Input id="password" type="password" autoComplete="new-password" {...form.register("password")} />
@@ -51,7 +53,7 @@ export function ResetForm() {
           <Field label={t("misc.auth.confirmPw")} htmlFor="confirm" error={form.formState.errors.confirm?.message}>
             <Input id="confirm" type="password" autoComplete="new-password" {...form.register("confirm")} />
           </Field>
-          <Button type="submit" disabled={pending || !token}>
+          <Button type="submit" disabled={!ready || pending || !token}>
             {pending && <Loader2 className="animate-spin" />} {t("misc.auth.update")}
           </Button>
         </form>

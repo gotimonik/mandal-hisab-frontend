@@ -66,6 +66,22 @@ describe("Personal Hisab without an account", () => {
     expect(goesTo(proxy(guest("/org/abc")))).toBe("/login?next=%2Forg%2Fabc");
   });
 
+  it("a tap before the page's code has loaded: gets the pass and opens it", () => {
+    const res = proxy(req("/personal?guest=1", false));
+    expect(goesTo(res)).toBe("/personal");
+    expect(res.headers.get("set-cookie")).toMatch(/mh_guest=1;/);
+    // someone signed in just gets their own
+    const mine = proxy(req("/personal?guest=1", true));
+    expect(goesTo(mine)).toBe("/personal");
+    expect(mine.headers.get("set-cookie") ?? "").not.toMatch(/mh_guest=1/);
+  });
+
+  it("the app opens on it again next time", () => {
+    const app = (cookie: string) => new NextRequest("https://mandalhisab.com/", { headers: { cookie, "user-agent": "Mozilla/5.0 MandalHisabApp" } });
+    expect(goesTo(proxy(app("mh_guest=1")))).toBe("/personal");
+    expect(goesTo(proxy(app("x=1")))).toBe("/login");
+  });
+
   it("once signed in, the pass is removed", () => {
     const res = proxy(guest("/personal", true));
     expect(goesTo(res)).toBeNull();

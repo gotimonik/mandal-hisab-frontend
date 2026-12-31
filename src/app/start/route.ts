@@ -14,7 +14,8 @@ import type { Me } from "@/lib/types";
  */
 export async function GET(request: NextRequest) {
   const go = (path: string) => NextResponse.redirect(new URL(path, request.url), 307);
-  if (!request.cookies.has("mh_session")) return go("/login");
+  // no session: sign in — or Personal Hisab again, for someone using it without an account (src/proxy.ts)
+  if (!request.cookies.has("mh_session")) return go(request.cookies.has("mh_guest") ? "/personal" : "/login");
   try {
     const [me, invitations] = await Promise.all([apiCall<Me>("/auth/me"), apiCall<unknown[]>("/invitations/mine")]);
     const active = me.organizations.filter((o) => o.membershipStatus === "active" && o.status !== "suspended");
