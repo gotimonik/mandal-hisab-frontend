@@ -8,6 +8,7 @@
 
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import type { FirebaseAnalyticsPlugin } from "@capacitor-firebase/analytics";
+import { noteForReview } from "@/lib/app-review";
 
 type Params = Record<string, string | number | boolean | undefined>;
 type Gtag = (command: "event" | "set", name: string, params?: Record<string, unknown>) => void;
@@ -47,6 +48,8 @@ export function track(name: string, params: Params = {}) {
     const p: Record<string, string | number> = {};
     for (const [k, v] of Object.entries(clean)) p[k] = typeof v === "boolean" ? String(v) : v;
     firebase().logEvent({ name, params: p }).catch(() => {});
+    // after enough good moments, the phone's own rating card
+    noteForReview(name);
     return;
   }
   const g = gtag();

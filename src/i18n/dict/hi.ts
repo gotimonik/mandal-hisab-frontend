@@ -1944,6 +1944,8 @@ export const hi: Dict = {
     pushMutedDesc: "आपके अकाउंट के लिए पुश सूचनाएँ बंद हैं। यहाँ फिर भी दिखेंगी।",
     pushMutedLink: "चालू करें →",
     thisPhone: "यह फ़ोन",
+    rate: "MandalHisab को रेटिंग दें",
+    rateSub: "आपके रिव्यू से दूसरे मंडलों को यह ऐप ढूँढने में मदद मिलती है",
     pushPhoneNotAllowed: "इस फ़ोन ने अभी सूचनाओं की अनुमति नहीं दी है।",
     pushSettingWeb: "ये आपके फ़ोन में MandalHisab ऐप में आती हैं।",
     turnOn: "चालू करें",

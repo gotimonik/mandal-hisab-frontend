@@ -15,4 +15,5 @@ ext {
     cordovaAndroidVersion = '14.0.1'
     // Firebase BoM keeps all Firebase libraries on matching versions (https://firebase.google.com/support/release-notes/android)
     firebaseBomVersion = '35.1.0'
+    playReviewVersion = '2.0.2'
 }

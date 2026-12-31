@@ -48,3 +48,8 @@ Don't run `npx @capacitor/assets generate`: it would drop the dark, tinted and t
 ## App-only code
 
 `src/components/app/native-shell.tsx` (Android back button, status bar colour). It does nothing on the website.
+
+**Asking for a rating** (`src/lib/app-review.ts`; native: `AppReviewPlugin.java`, and `AppReviewPlugin` in
+`WebPrintPlugin.swift`): the phone's own rating card, after a week of real use and just after something went
+well. Apple and Google decide whether it shows, so it may not appear while testing. Never call it from a
+button: "Rate MandalHisab" on the Account page opens the store instead.

@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WebPrintPlugin.class);
         registerPlugin(SharedImagePlugin.class);
         registerPlugin(AppShortcutsPlugin.class);
+        registerPlugin(AppReviewPlugin.class);
         super.onCreate(savedInstanceState);
         // a fresh start only, not when Android brings the screen back (e.g. after a settings change)
         if (savedInstanceState == null && getBridge() != null) showLaunchAnimation();

@@ -1942,6 +1942,8 @@ export const en = {
     pushMutedDesc: "Push notifications are turned off for your account. They still show here.",
     pushMutedLink: "Turn on →",
     thisPhone: "This phone",
+    rate: "Rate MandalHisab",
+    rateSub: "Your review helps other Mandals find the app",
     pushPhoneNotAllowed: "This phone hasn't allowed notifications yet.",
     pushSettingWeb: "They arrive in the MandalHisab app on your phone.",
     turnOn: "Turn on",

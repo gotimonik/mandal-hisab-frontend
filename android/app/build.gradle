@@ -52,6 +52,9 @@ dependencies {
     // Firebase Analytics (configured by google-services.json; the google-services plugin is applied below)
     implementation platform("com.google.firebase:firebase-bom:$firebaseBomVersion")
     implementation "com.google.firebase:firebase-analytics"
+
+    // Google Play's rating card (AppReviewPlugin.java)
+    implementation "com.google.android.play:review:$playReviewVersion"
 }
 
 apply from: 'capacitor.build.gradle'

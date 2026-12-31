@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import StoreKit
 import Capacitor
 
 /// Print / Save as PDF for the app. The in-app web view doesn't handle window.print(), so the page
@@ -77,10 +78,34 @@ public class AppShortcutsPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// Apple's own rating card. When to ask is decided by the page (src/lib/app-review.ts); whether it
+/// really shows is up to the App Store (three times a year at most), which doesn't say.
+@objc(AppReviewPlugin)
+public class AppReviewPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AppReviewPlugin"
+    public let jsName = "AppReview"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "ask", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func ask(_ call: CAPPluginCall) {
+        call.resolve()
+        DispatchQueue.main.async {
+            guard let scene = self.bridge?.webView?.window?.windowScene else { return }
+            if #available(iOS 16.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+        }
+    }
+}
+
 /// The app's web view controller: registers the app's own plugins (set in Main.storyboard).
 class AppViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(WebPrintPlugin())
         bridge?.registerPluginInstance(AppShortcutsPlugin())
+        bridge?.registerPluginInstance(AppReviewPlugin())
     }
 }
