@@ -93,12 +93,14 @@ function WalletForm({ wallet }: { wallet?: PWalletWithBalance }) {
       className="grid grid-cols-1 gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        const o = rupeesOrZero.safeParse(opening);
+        // left as it was: not sent (it can be below zero after "correct the balance")
+        const asWas = !!wallet && opening === paiseToRupeeInput(wallet.openingBalancePaise);
+        const o = rupeesOrZero.safeParse(asWas ? "0" : opening);
         if (!o.success) return setError(o.error.issues[0].message);
         if (!name.trim()) return setError(t("ph.settings.vName"));
         // a starter wallet keeps its translated name unless the person actually changed it
         const nameChanged = !wallet || name.trim() !== walletName(t, wallet);
-        const body = { ...(nameChanged ? { name: name.trim() } : {}), kind, upiApp: kind === "upi" ? upiApp : null, openingBalance: o.data };
+        const body = { ...(nameChanged ? { name: name.trim() } : {}), kind, upiApp: kind === "upi" ? upiApp : null, ...(asWas ? {} : { openingBalance: o.data }) };
         run(wallet ? { path: `/me/personal/wallets/${wallet._id}`, method: "PATCH", body } : { path: "/me/personal/wallets", body });
       }}
     >

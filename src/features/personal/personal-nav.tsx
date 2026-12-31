@@ -49,6 +49,7 @@ const MORE_LINKS: { href: string; key: string; icon: typeof Wallet }[] = [
   { href: "/personal/tools", key: "tools", icon: Calculator },
   { href: "/personal/passbook", key: "passbook", icon: BookText },
   { href: "/personal/books", key: "books", icon: BookOpen },
+  { href: "/personal/spend", key: "spend", icon: HandCoins },
   { href: "/personal/week", key: "week", icon: CalendarDays },
   { href: "/personal/family", key: "family", icon: UsersRound },
   { href: "/personal/shared", key: "shared", icon: ScanLine },
@@ -102,11 +103,11 @@ function TopTabs() {
 
 /** The More sheet's cards (keys of SECTIONS, plus two more pages). */
 const MORE_GROUPS: { title: Key; keys: string[] }[] = [
-  { title: "ph.more.money", keys: ["entries", "wallets", "report", "passbook", "udhar", "household", "categories", "family", "week", "year", "shared"] },
+  { title: "ph.more.money", keys: ["entries", "wallets", "report", "passbook", "udhar", "household", "categories", "spend", "family", "week", "year", "shared"] },
   { title: "ph.more.plan", keys: ["budgets", "goals", "reminders", "occasions", "tools", "books"] },
 ];
-const PAGES: { href: string; key: string; icon: typeof Wallet; tone: Tone }[] = [...SECTIONS, { href: "/personal/passbook", key: "passbook", icon: BookText, tone: "slate" }, { href: "/personal/books", key: "books", icon: BookOpen, tone: "emerald" }, { href: "/personal/shared", key: "shared", icon: ScanLine, tone: "sky" }, { href: "/personal/week", key: "week", icon: CalendarDays, tone: "emerald" }, { href: "/personal/family", key: "family", icon: UsersRound, tone: "rose" }];
-const pageName = (t: T, key: string) => (key === "passbook" ? t("ph.passbook.title") : key === "books" ? t("ph.books.title") : key === "shared" ? t("shot.tile") : key === "family" ? t("fam.title") : key === "week" ? t("pweek.title") : t(`ph.tabs.${key}` as Key));
+const PAGES: { href: string; key: string; icon: typeof Wallet; tone: Tone }[] = [...SECTIONS, { href: "/personal/passbook", key: "passbook", icon: BookText, tone: "slate" }, { href: "/personal/books", key: "books", icon: BookOpen, tone: "emerald" }, { href: "/personal/shared", key: "shared", icon: ScanLine, tone: "sky" }, { href: "/personal/week", key: "week", icon: CalendarDays, tone: "emerald" }, { href: "/personal/spend", key: "spend", icon: HandCoins, tone: "amber" }, { href: "/personal/family", key: "family", icon: UsersRound, tone: "rose" }];
+const pageName = (t: T, key: string) => (key === "passbook" ? t("ph.passbook.title") : key === "books" ? t("ph.books.title") : key === "shared" ? t("shot.tile") : key === "spend" ? t("safe.tile") : key === "family" ? t("fam.title") : key === "week" ? t("pweek.title") : t(`ph.tabs.${key}` as Key));
 
 /** Personal Hisab pages as icons, four in a row (the More sheet and the home page). */
 export function PageTiles({ keys, onPick, label }: { keys: string[]; onPick?: () => void; label: string }) {

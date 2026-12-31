@@ -16,7 +16,7 @@ import { categoryName, walletName } from "./types";
 import { summary } from "./offline/local";
 import { OfflineGate, pushQuery } from "./offline/personal-offline";
 import { useLocal } from "./offline/ui";
-import { goalStatus } from "./goals";
+import { goalStatus } from "./goal-status";
 
 /**
  * Year summary: the whole year on one page — what came in, what went out, what was saved, month

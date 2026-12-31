@@ -46,6 +46,8 @@ export interface MandalSnapshot {
     upadInstallmentDuePaise: number;
     payNowPaise: number;
     nextHapta: { dueDate: string; amountPaise: number } | null;
+    /** next month's upad interest and installment (absent from an older copy) */
+    nextUpad?: { dueDate: string; amountPaise: number } | null;
   }[];
 }
 
@@ -133,7 +135,7 @@ export interface SyncPayload {
   person: string;
   wallets: SyncWallet[];
   categories: PCategory[];
-  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null; /** the week's spending on Sunday evening */ weekly?: boolean };
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null; /** the week's spending on Sunday evening */ weekly?: boolean; /** "you can spend today": 1–31, 0 = no fixed salary day, null = not set up */ salaryDay?: number | null };
   reminders: ReminderList;
   reminderDocs: RawReminder[];
   mandalSync: MandalSync | null;
@@ -162,7 +164,7 @@ export interface BookData {
   serverTime: string | null;
   wallets: SyncWallet[];
   categories: PCategory[];
-  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null; /** the week's spending on Sunday evening */ weekly?: boolean };
+  settings: { monthlyBudgetPaise: number | null; budgetAlerts: boolean; nudgeTime?: string | null; /** the week's spending on Sunday evening */ weekly?: boolean; /** "you can spend today": 1–31, 0 = no fixed salary day, null = not set up */ salaryDay?: number | null };
   /** alerts only (reminders themselves are worked out from reminderDocs) */
   reminders: ReminderList;
   reminderDocs: RawReminder[];

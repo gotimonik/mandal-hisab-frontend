@@ -11,6 +11,8 @@ const words: LocalWords = {
   nudgeTitle: "Nudge",
   nudgeBody: "Note today",
   udharBody: "Udhar due",
+  shortTitle: (a, x) => `${a} short for ${x}`,
+  shortBody: (d) => d,
   weekTitle: (s) => `Week ${s}`,
   weekBody: (a, d) => (d === null ? "see" : `${d < 0 ? "less" : "more"} ${a}`),
 };
@@ -72,5 +74,13 @@ describe("reminders rung by the phone itself", () => {
     expect(planLocalReminders(book({}), rows, words, NOW)).toEqual([]);
     // Sunday evening, after it rang: nothing more for this week
     expect(planLocalReminders(on, rows, words, ist("2026-12-13", "19:30"))).toEqual([]);
+  });
+  it("warns three days before a payment the money won't reach", () => {
+    const rent = { _id: "r", kind: "pay", title: "Rent", amountPaise: 900_000, repeat: "once", dueDate: "2026-12-20", time: "09:00", anchorDay: 20, remindBeforeMinutes: 0, isActive: true, notifiedFor: "2026-12-20", categoryId: null };
+    const b = (rupees: number, over = {}) => book({ settings: { monthlyBudgetPaise: null, budgetAlerts: true, salaryDay: 1 }, categories: [], wallets: [{ _id: "w", openingBalancePaise: rupees * 100, isArchived: false }], reminderDocs: [{ ...rent, ...over }] } as unknown as Partial<BookData>);
+    expect(planLocalReminders(b(7000), [], words, NOW)).toEqual([expect.objectContaining({ at: ist("2026-12-17", "10:00"), title: "₹2,000 short for Rent", link: "/personal/spend" })]);
+    expect(planLocalReminders(b(9000), [], words, NOW)).toEqual([]);
+    // nearer than that: tomorrow morning
+    expect(planLocalReminders(b(0, { dueDate: "2026-12-10", notifiedFor: "2026-12-10" }), [], words, NOW)[0].at).toBe(ist("2026-12-10", "10:00"));
   });
 });

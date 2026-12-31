@@ -314,6 +314,7 @@ function walletUpdate(l: Local, id: string, body: Body): Applied {
   if (next.kind !== "upi") next.upiApp = null;
   else if (body.upiApp !== undefined) next.upiApp = (body.upiApp as UpiApp | null) ?? null;
   if (body.openingBalance !== undefined) next.openingBalancePaise = paise(body.openingBalance) ?? 0;
+  if (typeof body.openingPaise === "number") next.openingBalancePaise = body.openingPaise;
   const goal = goalOf(body.goal);
   if (goal === false) return { ok: false, error: "vGoal" };
   if (goal !== undefined) next.goal = goal;
@@ -386,6 +387,11 @@ function settingsUpdate(l: Local, body: Body): Applied {
     if (!book.isMain) return { ok: false, error: "vNudgeMain" };
     if (body.nudgeTime !== null && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(body.nudgeTime))) return { ok: false, error: "vNotFound" };
     book = { ...book, settings: { ...book.settings, nudgeTime: (body.nudgeTime as string | null) ?? null } };
+  }
+  if (body.salaryDay !== undefined) {
+    const d = body.salaryDay;
+    if (d !== null && !(Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 31)) return { ok: false, error: "vNotFound" };
+    book = { ...book, settings: { ...book.settings, salaryDay: d as number | null } };
   }
   if (body.weekly !== undefined) {
     if (!book.isMain) return { ok: false, error: "vWeeklyMain" };

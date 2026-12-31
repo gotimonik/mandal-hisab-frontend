@@ -15,7 +15,8 @@ import { TONE_SOLID } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { formatDate, formatDateTime, formatINR, newIdempotencyKey, paiseToRupeeInput, todayISO } from "@/lib/format";
 import { AddEntryTiles, EntryRow, NewEntryDialog, type Book } from "./entry-dialog";
-import { GoalCard, goalStatus } from "./goals";
+import { GoalCard } from "./goals";
+import { goalStatus } from "./goal-status";
 import { useVoice } from "@/features/collect-day/use-voice";
 import { DailyChart } from "./charts";
 import { categoryName, type CategoryTotal } from "./types";
@@ -26,6 +27,8 @@ import { frequentEntries, monthRange, netWorth, mondayOf, occasionStatus, overvi
 import { PageTiles } from "./personal-nav";
 import { WhatsNew, type FeatureId } from "@/components/app/whats-new";
 import { FamilySpent } from "./family";
+import { Alerts, CashAsk, SpendNumber } from "./spend";
+import { spendPlan } from "./offline/spend-plan";
 import { isJoined } from "./family-rules";
 import { VsLastMonth } from "./vs-last-month";
 import { MonthCardButton, NudgeControl } from "./month-card";
@@ -144,7 +147,7 @@ export function PersonalHome() {
   );
 }
 
-const PERSONAL_NEW: FeatureId[] = ["family", "week", "personalShot"];
+const PERSONAL_NEW: FeatureId[] = ["spend", "family", "week", "personalShot"];
 
 function Home() {
   const t = useT();
@@ -168,6 +171,8 @@ function Home() {
   // an occasion on now, or starting within three weeks
   const occasion = (s.book!.occasions ?? []).map((x) => ({ x, st: occasionStatus(x, s.entries, today) })).filter(({ st }) => st.state === "on" || (st.state === "upcoming" && (st.daysToGo ?? 99) <= 21)).sort((a, b) => a.x.from.localeCompare(b.x.from))[0]?.x;
   const nothingYet = o.recent.length === 0;
+  // what can be spent today, once the salary's day is set (never in a family book)
+  const plan = useMemo(() => spendPlan(s.book!, s.entries, today), [s.book, s.entries, today]);
   const goMonth = (n: number) => pushQuery({ month: shiftMonth(o.month, n) === today.slice(0, 7) ? null : shiftMonth(o.month, n) });
 
   // the money you have, split the way people think of it: cash in hand, and money in the bank / UPI
@@ -202,9 +207,25 @@ function Home() {
       {/* the money you have */}
       <section aria-label={family ? family.people.map((p) => p.name).join(", ") : t("ph.home.have")} className="bg-hero mb-3 flex flex-col gap-3.5 rounded-3xl p-5">
         {/* a family book is mostly what everyone spent: the month's spending first (its wallets only once money is put in them) */}
+        {plan ? (
+          <Link href="/personal/spend" className="flex items-center gap-3 active:opacity-80">
+            <span className="min-w-0 flex-1">
+              <SpendNumber plan={plan} />
+            </span>
+            <ChevronRight className="size-6 shrink-0 text-white/70" />
+          </Link>
+        ) : (
+          <>
         <p className="text-[15px] text-white/80">{family ? t("fam.spentIn", { month: monthName(lang, o.month) }) : t("ph.home.have")}</p>
         <Money paise={family ? m.expensePaise : o.totalBalancePaise} short className="text-[40px] leading-none font-extrabold" />
+          </>
+        )}
         <div className={cn("flex flex-wrap gap-2 text-sm", family && o.totalBalancePaise <= 0 && "hidden")}>
+          {plan && plan.keptPaise + plan.goalsPaise > 0 && (
+            <Link href="/personal/spend" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/15">
+              {t("safe.kept")} <b>{formatINR(Math.round((plan.keptPaise + plan.goalsPaise) / 100) * 100, { decimals: false })}</b>
+            </Link>
+          )}
           <Link href="/personal/wallets" className="rounded-full bg-white/10 px-3 py-1.5 hover:bg-white/15">
             {t("ph.home.cash")} <Money paise={cashPaise} short className="font-bold" />
           </Link>
@@ -226,7 +247,9 @@ function Home() {
         <VoiceQuickAdd book={book} />
       </section>
 
-      {!nothingYet && <WhatsNew ids={family ? PERSONAL_NEW.filter((x) => x !== "family") : PERSONAL_NEW} className="mb-3" />}
+      {plan && <Alerts plan={plan} className="mb-3" />}
+      {plan && <CashAsk wallets={o.wallets} bookId={s.book!.bookId} />}
+      {!nothingYet && <WhatsNew ids={family ? PERSONAL_NEW.filter((x) => x !== "family" && x !== "spend") : plan ? PERSONAL_NEW.filter((x) => x !== "spend") : PERSONAL_NEW} className="mb-3" />}
 
       {isThisMonth && <AddAgain entries={s.entries} book={book} today={today} />}
 
@@ -239,7 +262,7 @@ function Home() {
             <Money paise={o.todayTotals.expensePaise} short className="block text-2xl leading-tight font-extrabold" />
             <span className="block text-[13px] text-muted-foreground">{t("pday.spentYesterday", { amount: formatINR(yesterdayPaise, { decimals: yesterdayPaise % 100 !== 0 }) })}</span>
           </span>
-          {perDay > 0 && (
+          {perDay > 0 && !plan && (
             <span className="shrink-0 rounded-2xl bg-emerald-500/10 px-3 py-2 text-right text-emerald-800">
               <b className="block text-[15px] tabular-nums">{t("pday.todayCan", { amount: formatINR(perDay, { decimals: false }) })}</b>
               <span className="block text-xs">{t("pday.todayCanSub")}</span>

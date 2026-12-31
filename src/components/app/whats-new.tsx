@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { CalendarCheck, CalendarDays, ChevronRight, House, Handshake, UsersRound, Vote, ListOrdered, ScanLine, Sparkles, X } from "lucide-react";
+import { CalendarCheck, CalendarDays, ChevronRight, House, Handshake, UsersRound, Vote, ListOrdered, ScanLine, Sparkles, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconChip } from "@/components/app/bits";
 import { useT } from "@/i18n/client";
@@ -16,6 +16,7 @@ import { track } from "@/lib/analytics";
  * id where the card is placed. The oldest can go once their date has passed.
  */
 const FEATURES = {
+  spend: { icon: Wallet, tone: "amber", until: "2027-06-30", href: () => "/personal/spend" },
   family: { icon: House, tone: "rose", until: "2027-05-31", href: () => "/personal/family" },
   week: { icon: CalendarDays, tone: "emerald", until: "2027-04-30", href: () => "/personal/week" },
   guarantor: { icon: Handshake, tone: "orange", until: "2027-04-30", href: (b: string) => `${b}/settings` },

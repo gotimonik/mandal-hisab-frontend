@@ -12,6 +12,7 @@
 import { Capacitor } from "@capacitor/core";
 import { formatDate, formatINR } from "@/lib/format";
 import { dueAt, nextDue } from "./offline/local";
+import { spendPlan } from "./offline/spend-plan";
 import { mondayOf, shiftDay, udharBalance, weekSpending, type BookData, type RawEntry } from "./offline/model";
 
 const TAG = "mh-ph";
@@ -30,6 +31,9 @@ export interface LocalWords {
   nudgeBody: string;
   udharBody: string;
   weekTitle: (spent: string) => string;
+  /** a payment the money won't reach (offline/spend-plan) */
+  shortTitle: (amount: string, title: string) => string;
+  shortBody: (date: string) => string;
   /** `diff` in rupees less (negative) or more than last week; null when there is nothing to compare with */
   weekBody: (amount: string, diff: number | null) => string;
 }
@@ -99,6 +103,13 @@ export function planLocalReminders(book: BookData | null, entries: RawEntry[], w
       const money = (p: number) => formatINR(p, { decimals: false });
       out.push({ id: idFor(`week:${monday}`), at, title: words.weekTitle(money(w.spentPaise)), body: words.weekBody(money(Math.abs(diff ?? 0)), diff), link: `/personal/week?w=${monday}` });
     }
+  }
+  // "₹2,300 short for Rent": three days before, at 10 in the morning (or the next morning when it is nearer)
+  const short = spendPlan(book, entries, isoDay(now))?.short;
+  if (short) {
+    let day = shiftDay(short.date, -3);
+    if (dueAt(day, "10:00") <= now) day = shiftDay(isoDay(now), 1);
+    if (day <= short.date) out.push({ id: idFor(`short:${short.title}:${short.date}`), at: dueAt(day, "10:00"), title: words.shortTitle(formatINR(short.paise, { decimals: false }), short.title), body: words.shortBody(formatDate(short.date)), link: "/personal/spend" });
   }
   return out.sort((a, b) => a.at - b.at).slice(0, MAX);
 }
